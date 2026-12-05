@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f1eef5">
+<title>Fall Line Yeti</title>
+<style>
+/* Look from the character sheets (Yeti Fall Line characters.pdf): lavender snow light, deep navy type,
+   ember orange and glacier teal accents, heavy rounded display type. System fonts only, so nothing loads from the network. */
+:root{
+  --bg:#f1eef5; --card:#fbfafd; --ink:#2a2848; --ink-2:#3e3a5c; --ink-soft:#6a6585;
+  --orange:#e8562a; --orange-deep:#b8401c; --teal:#2a8c93; --aqua:#3fb6b0; --gold:#edb65a; --gold-deep:#c08a2e;
+  --lav:#b3abc9; --violet:#6e5bc9;
+  --line:rgba(42,40,72,.14); --pill:rgba(251,250,253,.9); --lift:0 3px 0 rgba(42,40,72,.10);
+  --display:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',system-ui,sans-serif;
+  --body:-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink-2);font-family:var(--body);font-size:16px;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+
+#stage{position:relative;height:100%;overflow:hidden;touch-action:none}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* HUD: pills inside the safe area so the numbers read over a bright sky */
+.hud{position:absolute;inset:0 0 auto 0;display:grid;gap:8px;padding-top:calc(var(--st) + 8px);padding-left:calc(var(--sl) + 14px);padding-right:calc(var(--sr) + 14px);pointer-events:none}
+.hud-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hud-row>div:first-child{background:var(--pill);border-radius:18px;padding:6px 14px 8px;box-shadow:var(--lift)}
+.dist{font-family:var(--display);font-weight:900;font-size:clamp(1.8rem,7.5vw,2.5rem);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.dist small{font-family:var(--body);font-weight:800;font-size:.42em;margin-left:4px;letter-spacing:.08em;color:var(--ink-soft)}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:3px;font-weight:800;font-size:1.02rem;color:var(--violet);font-variant-numeric:tabular-nums}
+.flk{display:inline-flex;align-items:center;gap:5px}
+.flk svg{width:16px;height:16px}
+.chip{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--aqua);color:#fff}
+.chip.hot{background:var(--gold);color:var(--ink)}
+.hud-btns{display:flex;gap:8px}
+.icon{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;background:var(--pill);border:0;border-radius:14px;padding:0;box-shadow:var(--lift);transition:transform .12s}
+.icon:active{transform:scale(.9)}
+.icon svg{width:20px;height:20px}
+.gap{width:min(100%,360px);justify-self:center;background:var(--pill);border-radius:16px;padding:5px 12px 9px;box-shadow:var(--lift)}
+.gap-lab{display:flex;justify-content:space-between;font-weight:800;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);font-variant-numeric:tabular-nums}
+.gap-bar{height:12px;margin-top:3px;background:rgba(42,40,72,.12);border-radius:99px;overflow:hidden}
+.gap-fill{height:100%;width:100%;background:var(--teal);border-radius:99px;transition:background-color .2s,width .25s ease-out}
+.gap.warn .gap-fill{background:var(--gold)}
+.gap.danger .gap-fill{background:var(--orange)}
+.gap.danger .gap-lab{color:var(--orange-deep)}
+.gap.danger{animation:nudge .5s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:clamp(1.5rem,7vw,2.3rem);text-align:center;white-space:nowrap;color:var(--orange);background:var(--pill);padding:4px 20px 6px;border-radius:99px;box-shadow:0 4px 0 rgba(42,40,72,.12);pointer-events:none;animation:pop 1.3s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-75%) scale(.95)}}
+
+#dbg{position:absolute;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 10px);font:600 11px/1.35 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--pill);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre}
+
+/* Screens */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  padding-top:calc(var(--st) + 16px);padding-bottom:calc(var(--sb) + 16px);padding-left:calc(var(--sl) + 16px);padding-right:calc(var(--sr) + 16px);
+  background:linear-gradient(180deg,rgba(241,238,245,.55),rgba(241,238,245,.1) 45%,rgba(241,238,245,.75))}
+.card{width:min(100%,440px);margin:auto;display:grid;gap:14px;min-width:0}
+.card.boxed{background:rgba(251,250,253,.96);border-radius:24px;padding:20px;box-shadow:0 6px 0 rgba(42,40,72,.08)}
+.eyebrow{margin:0;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;color:var(--ink-soft)}
+h1,h2{font-family:var(--display);font-weight:900;margin:0;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(2.8rem,14vw,4.4rem);line-height:.9;text-transform:uppercase;letter-spacing:-.01em}
+h1 span{display:inline-block;color:var(--orange);animation:bob 2.8s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+h2{font-size:1.6rem;line-height:1}
+h2.big{font-size:clamp(2.2rem,10vw,3.2rem)}
+p{margin:0}
+.field{display:grid;gap:7px;min-width:0}
+.lab{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;color:var(--ink-soft)}
+.rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate{display:grid;justify-items:center;gap:5px;padding:10px 4px 8px;background:var(--card);color:var(--ink);border:0;border-radius:16px;font-weight:800;font-size:.95rem;letter-spacing:.02em;opacity:.6;box-shadow:var(--lift);transition:opacity .15s,transform .2s cubic-bezier(.2,.9,.3,1.4)}
+.rate svg{height:22px;width:auto;display:block}
+.rate[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 3px var(--violet),var(--lift);transform:translateY(-3px)}
+.hint{font-size:.98rem;font-weight:600;color:var(--ink-2);min-height:2.9em}
+.actions{display:grid;gap:10px}
+.actions .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{font-family:var(--display);font-weight:900;font-size:1.35rem;padding:13px 16px;background:var(--orange);color:#fff;border:0;border-radius:18px;box-shadow:0 5px 0 var(--orange-deep);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 var(--orange-deep)}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line),var(--lift)}
+.btn.ghost:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.small{font-family:var(--body);font-weight:800;font-size:1.02rem;letter-spacing:.01em;padding:10px 14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.best{font-weight:800;font-size:1.02rem;color:var(--teal);font-variant-numeric:tabular-nums}
+.how{font-size:.93rem;font-weight:600;color:var(--ink-soft);max-width:60ch}
+#menu .card{background:rgba(251,250,253,.8);border-radius:26px;padding:20px;box-shadow:0 6px 0 rgba(42,40,72,.07)}
+
+.chead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.tabs button{font-weight:800;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;padding:9px;background:transparent;border:0;color:var(--ink-soft)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.cap{font-size:.88rem;font-weight:600;color:var(--ink-soft);margin-top:-8px}
+#fields{display:grid;gap:14px}
+.opts{display:flex;flex-wrap:wrap;gap:9px}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--c);padding:0;transition:transform .15s cubic-bezier(.2,.9,.3,1.4)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--ink);transform:scale(1.08)}
+.chipb{font-weight:800;font-size:1rem;padding:8px 14px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.chipb[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;user-select:text;-webkit-user-select:text}
+
+.story{font-size:1.05rem;font-weight:600}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.stats3 dt{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.74rem;color:var(--ink-soft)}
+.stats3 dd{margin:0;font-family:var(--display);font-weight:900;font-size:1.45rem;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* customizer and game over: a bottom sheet under a 3D preview in the top 40% */
+#custom,#over{inset:40% 0 0 0;padding-top:18px;background:rgba(251,250,253,.99);border-top:2px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 0 rgba(42,40,72,.06)}
+#over{inset:42% 0 0 0}
+#custom .card.boxed,#over .card.boxed{background:transparent;border:0;padding:0;margin:0 auto;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}.rate,.btn,.sw{transition:none}h1 span,.gap.danger{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" role="img" aria-label="Snowboard slope in 3D"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="hud-row">
+      <div>
+        <div class="dist"><span id="hDist">0</span><small>M</small></div>
+        <div class="sub">
+          <span class="flk"><svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#6e5bc9" stroke-width="2.4" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14"/></g></svg><span id="hFlakes">0</span></span>
+          <span class="chip" id="hShield" hidden>Shield</span>
+          <span class="chip hot" id="hWax" hidden>Hot wax</span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon" id="bMute" type="button" aria-label="Mute sound" aria-pressed="false">
+          <svg id="icoOn" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z" fill="#2a2848"/><path d="M13.5 7a4.2 4.2 0 0 1 0 6M15.6 4.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="#2a2848" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg id="icoOff" viewBox="0 0 20 20" aria-hidden="true" hidden><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z" fill="#2a2848"/><path d="m13.5 7.5 5 5m0-5-5 5" fill="none" stroke="#e8562a" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon" id="bPause" type="button" aria-label="Pause">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="2" fill="#2a2848"/><rect x="11.5" y="3.5" width="4" height="13" rx="2" fill="#2a2848"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="gap" id="gapBox">
+      <div class="gap-lab"><span>Yeti gap</span><span id="hGap">24 m</span></div>
+      <div class="gap-bar"><div class="gap-fill" id="gapFill"></div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <div id="dbg" hidden></div>
+
+  <section class="screen" id="menu" aria-label="Main menu">
+    <div class="card">
+      <p class="eyebrow">One mountain. One yeti. No brakes.</p>
+      <h1>Fall Line <span>Yeti</span></h1>
+      <div class="field">
+        <div class="lab" id="rateLab">Trail rating</div>
+        <div class="rates" role="group" aria-labelledby="rateLab">
+          <button class="rate" id="rate-blue" type="button" data-d="blue" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" fill="#3d74c9"/></svg><span>Blue</span></button>
+          <button class="rate" id="rate-black" type="button" data-d="black" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 19 10 10 19 1 10z" fill="#2a2848"/></svg><span>Black</span></button>
+          <button class="rate" id="rate-double" type="button" data-d="double" aria-pressed="false"><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M10 1 19 10 10 19 1 10zM28 1l9 9-9 9-9-9z" fill="#2a2848"/></svg><span>Double</span></button>
+        </div>
+        <p class="hint" id="rateHint"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="bPlay" type="button">Drop in</button>
+        <button class="btn ghost small" id="bCustom" type="button">Customize rider and yeti</button>
+      </div>
+      <p class="best" id="menuBest"></p>
+      <p class="how">Slide your thumb left and right and the rider follows. Flick up to jump logs and rocks, flick down to tuck under gates. Every crash lets the yeti close the gap.</p>
+    </div>
+  </section>
+
+  <section class="screen" id="custom" aria-label="Customize characters" hidden>
+    <div class="card boxed">
+      <div class="chead"><h2>Customize</h2><button class="btn small" id="bDone" type="button">Done</button></div>
+      <div class="tabs" role="tablist" aria-label="Character">
+        <button role="tab" id="tab-rider" type="button" aria-selected="true">Rider</button>
+        <button role="tab" id="tab-yeti" type="button" aria-selected="false">Yeti</button>
+      </div>
+      <p class="cap" id="previewCap">Changes show on the model above as you pick them.</p>
+      <div id="fields"></div>
+      <div class="actions"><div class="row">
+        <button class="btn ghost small" id="bRandom" type="button">Randomize</button>
+        <button class="btn ghost small" id="bReset" type="button">Reset</button>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="pause" aria-label="Paused" hidden>
+    <div class="card">
+      <h2 class="big">Paused</h2>
+      <div class="actions">
+        <button class="btn" id="bResume" type="button">Keep riding</button>
+        <button class="btn ghost small" id="bQuit" type="button">End run</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="over" aria-label="Run over" hidden>
+    <div class="card boxed">
+      <p class="eyebrow" id="overDiff"></p>
+      <h2 class="big">Caught.</h2>
+      <p class="story" id="overStory"></p>
+      <dl class="stats3">
+        <div><dt>Distance</dt><dd id="oDist">0 m</dd></div>
+        <div><dt>Flakes</dt><dd id="oFlakes">0</dd></div>
+        <div><dt>Score</dt><dd id="oScore">0</dd></div>
+      </dl>
+      <p class="best" id="oBest"></p>
+      <div class="actions">
+        <button class="btn" id="bAgain" type="button">Run it back</button>
+        <div class="row">
+          <button class="btn ghost small" id="bOverCustom" type="button">Customize</button>
+          <button class="btn ghost small" id="bOverMenu" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Bundled locally (Three.js r128, MIT) so the game runs offline inside the iOS app -->
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[(Math.random()*a.length) | 0];
+const seeded = s => () => (s = (s*16807) % 2147483647) / 2147483647;
+const TAU = Math.PI*2;
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const DEBUG = /[?&]debug\b/.test(location.search) || !!window.__FLY_DEBUG;
+
+/* ---------- native bridge (iOS shell) ---------- */
+// Inside the iOS app the page runs in a WKWebView that registers a 'fly' message handler.
+// In a plain browser NB is undefined and these calls do nothing.
+const NB = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fly;
+function native(msg){ if(NB){ try{ NB.postMessage(msg); }catch(e){} } }
+const haptic = kind => native({type:'haptic', kind});
+// Safari 16.4+: mix with the player's music and stay silent when the ringer switch is off
+try{ if(navigator.audioSession) navigator.audioSession.type = 'ambient'; }catch(e){}
+
+/* ---------- options ---------- */
+// Every option is [value, spoken name]; the name is the VoiceOver label for color swatches.
+const JACKET = [['#e8562a','Ember orange'],['#edb65a','Honey'],['#3fb6b0','Glacier teal'],['#6e5bc9','Violet'],['#d94a7a','Raspberry'],['#3a4250','Slate'],['#f1eef5','Snow white'],['#5aa45e','Pine green']];
+const PANTS  = [['#2a8c93','Deep teal'],['#3a4250','Slate'],['#5a6378','Storm grey'],['#6e5bc9','Violet'],['#b8401c','Rust'],['#2b2f3a','Charcoal'],['#d8d2e6','Frost']];
+const HELMET = [['#3a4250','Slate'],['#f1eef5','Snow white'],['#e8562a','Ember orange'],['#6e5bc9','Violet'],['#2a8c93','Deep teal'],['#edb65a','Honey']];
+const GAITER = [['#3fb6b0','Glacier teal'],['#edb65a','Honey'],['#e8562a','Ember orange'],['#d94a7a','Raspberry'],['#f1eef5','Snow white'],['#3a4250','Slate']];
+const LENS   = [['#6e5bc9','Sunset violet'],['#e0a030','Amber'],['#3fb6b0','Ice'],['#d94a7a','Rose'],['#5a6378','Smoke']];
+const SKIN   = [['#f2cfb3','Light'],['#e8b48c','Light medium'],['#c98d62','Medium'],['#9a6240','Medium deep'],['#6a4028','Deep']];
+const BOARD  = [['#edb65a','Honey'],['#e8562a','Ember orange'],['#3fb6b0','Glacier teal'],['#6e5bc9','Violet'],['#f1eef5','Snow white'],['#3a4250','Slate'],['#d94a7a','Raspberry']];
+const FUR    = [['#f7f3ee','Snow white'],['#e6dcf0','Lilac'],['#d7e4ee','Ice blue'],['#f3e3d3','Cream'],['#c9c2db','Dusk grey'],['#9c93b8','Storm lavender']];
+const HIDE   = [['#5a6378','Slate'],['#3e4458','Night'],['#6b5a4e','Bark'],['#7d7590','Dusk']];
+const EYES   = [['#e0a030','Amber'],['#c2483a','Ember'],['#5fb0c9','Ice'],['#8fbf5a','Moss'],['#2a1418','Black']];
+
+const DEF = {
+  rider: {name:'Will', jacket:'#e8562a', pants:'#2a8c93', headgear:'helmet', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', skin:'#e8b48c', board:'#edb65a', boardStyle:'solid', extra:'none'},
+  yeti:  {name:'Mogul', fur:'#f7f3ee', hide:'#5a6378', eyes:'#e0a030', acc:'none'}
+};
+const SCHEMA = {
+  rider: [
+    ['name','text','Name'],
+    ['jacket','color','Jacket',JACKET],
+    ['pants','color','Pants',PANTS],
+    ['headgear','chip','Headgear',[['helmet','Helmet'],['beanie','Beanie'],['hood','Hood']]],
+    ['helmet','color','Helmet or hat',HELMET],
+    ['lens','color','Goggle lens',LENS],
+    ['gaiter','color','Gaiter',GAITER],
+    ['skin','color','Skin tone',SKIN],
+    ['board','color','Board',BOARD],
+    ['boardStyle','chip','Board graphic',[['solid','Solid'],['stripe','Stripes'],['split','Split']]],
+    ['extra','chip','Extra',[['none','None'],['pack','Backpack']]]
+  ],
+  yeti: [
+    ['name','text','Name'],
+    ['fur','color','Fur',FUR],
+    ['hide','color','Face, hands and feet',HIDE],
+    ['eyes','color','Eyes',EYES],
+    ['acc','chip','Headwear',[['none','None'],['horns','Horns'],['mohawk','Mohawk'],['muffs','Earmuffs']]]
+  ]
+};
+const DIFFS = {
+  blue:   {label:'Blue Square',   v0:20, vMax:34, ramp:0.008, soft:.26, hard:.48, rec:.06,  rowT0:1.25, rowT1:.8,  thr:[11,16], startGap:.82,
+           hint:'Open slope and a patient yeti. Good for learning to carve.'},
+  black:  {label:'Black Diamond', v0:23, vMax:42, ramp:0.012, soft:.36, hard:.62, rec:.04,  rowT0:1.08, rowT1:.62, thr:[6,10],  startGap:.72,
+           hint:'The pace builds fast and snowballs come often. One tree and he is on your tail.'},
+  double: {label:'Double Black',  v0:27, vMax:50, ramp:0.015, soft:.5,  hard:1,   rec:.028, rowT0:.95,  rowT1:.52, thr:[4,7],   startGap:.62,
+           hint:'Top speed and tight lines. Hit a tree or a snowcat and the run is over.'}
+};
+
+/* ---------- saved state ---------- */
+// The iOS shell injects window.__FLY_SAVED from UserDefaults before this runs and stores every save.
+// In a browser, localStorage is used instead. v1 saves still load: their scores, difficulty and mute carry over,
+// and any look that is not in the new palettes falls back to the default.
+const KEY = 'fall-line-yeti.v2', OLD_KEY = 'fall-line-yeti.v1';
+const S = { rider:{...DEF.rider}, yeti:{...DEF.yeti}, diff:'black', best:{blue:0,black:0,double:0}, muted:false };
+function readSaved(){
+  if(window.__FLY_SAVED && typeof window.__FLY_SAVED === 'object') return window.__FLY_SAVED;
+  try{ return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); }catch(e){ return null; }
+}
+function load(){
+  const s = readSaved();
+  if(!s) return;
+  for(const who of ['rider','yeti']) for(const [k,type,,opts] of SCHEMA[who]){
+    const v = (s[who] || {})[k];
+    if(typeof v !== 'string' || !v) continue;
+    if(type === 'text') S[who][k] = v.trim().slice(0,12) || DEF[who][k];
+    else if(opts.some(o => o[0] === v)) S[who][k] = v;
+  }
+  if(DIFFS[s.diff]) S.diff = s.diff;
+  for(const k in S.best) if(s.best && Number.isFinite(s.best[k])) S.best[k] = s.best[k];
+  S.muted = !!s.muted;
+}
+function save(){
+  const json = JSON.stringify(S);
+  native({type:'save', json});
+  try{ localStorage.setItem(KEY, json); }catch(e){}
+}
+
+/* ---------- sound ---------- */
+let AC = null;
+function tone(f,d,type,vol,slide){
+  if(S.muted) return;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    // iOS can leave the context 'interrupted' (not just 'suspended') after a call or backgrounding
+    if(AC.state !== 'running'){ const r = AC.resume(); if(r && r.catch) r.catch(() => {}); }
+    const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime;
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f+slide), t0+d);
+    g.gain.setValueAtTime(vol || .06, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+d);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0+d+.02);
+  }catch(e){}
+}
+const sfx = {
+  jump:  () => tone(300,.18,'triangle',.07,280),
+  duck:  () => tone(220,.12,'triangle',.05,-90),
+  flake: () => tone(900+Math.random()*140,.08,'sine',.045,320),
+  hit:   () => { tone(130,.3,'sawtooth',.1,-80); tone(70,.25,'square',.06,-20); },
+  roar:  () => { tone(95,.75,'sawtooth',.11,-45); tone(61,.85,'square',.06,-20); },
+  power: () => { tone(520,.12,'square',.05,300); tone(780,.2,'triangle',.05,300); },
+  warn:  () => tone(640,.1,'square',.035,0),
+  tick:  () => tone(520,.05,'triangle',.04,60)
+};
+
+
+/* ================= 3D ================= */
+
+const HALF = 5.3, SPAWN_Z = -135, SPAN = 150;
+const stage = $('stage'), cv = $('game');
+const V = {W:300, H:500, pr:1};
+let renderer, scene, camera, world, gtex, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, bannerMat, ringMat;
+const decor = [];
+const GEO = {}, MAT = {};
+const geo = (k,f) => GEO[k] || (GEO[k] = f());
+const mat = c => MAT[c] || (MAT[c] = new THREE.MeshLambertMaterial({color:c}));
+const glow = c => MAT['g'+c] || (MAT['g'+c] = new THREE.MeshBasicMaterial({color:c}));
+const sh = (h,k) => '#' + new THREE.Color(h).multiplyScalar(Math.min(1,k)).getHexString();
+const lt = (h,k) => '#' + new THREE.Color(h).lerp(new THREE.Color('#ffffff'),k).getHexString();
+const r3 = v => Math.round(v*1000)/1000;
+const box = (w,h,d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w,h,d));
+const sph = (r,ws=12,hs=10) => geo(`s${r},${ws},${hs}`, () => new THREE.SphereGeometry(r,ws,hs));
+const cone = (r,h,s=7) => geo(`c${r},${h},${s}`, () => new THREE.ConeGeometry(r,h,s));
+const cyl = (a,b,h,s=8) => geo(`y${a},${b},${h},${s}`, () => new THREE.CylinderGeometry(a,b,h,s));
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const V3 = (x,y,z) => new THREE.Vector3(x,y,z), UP = V3(0,1,0);
+function mk(g,m,x,y,z,p){ const o = new THREE.Mesh(g, typeof m === 'string' ? mat(m) : m); o.position.set(x||0,y||0,z||0); if(p) p.add(o); return o; }
+function blob(r,p,rz){ const m = new THREE.Mesh(geo('circ', () => new THREE.CircleGeometry(1,18)), shadowMat); m.rotation.x = -Math.PI/2; m.position.y = .03; m.scale.set(r, rz||r, 1); if(p) p.add(m); return m; }
+// a tapered tube from point a (radius ra) to point b (radius rb)
+function limb(a,b,ra,rb,c,p){
+  const d = new THREE.Vector3().subVectors(b,a), len = r3(d.length());
+  const m = mk(cyl(rb,ra,len,10),c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,p);
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+  return m;
+}
+function canvasTex(w,h,draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'),w,h); return new THREE.CanvasTexture(c); }
+
+/* ---------- palette (world) ---------- */
+const SNOW = '#f8f6fb', NAVY = '#2b2f3a', CLAW = '#e6dac4', MOUTH = '#2a1418', FUR_SHADE = '#b3abc9';
+
+/* ---------- fur ---------- */
+// Fur is one shape set: a hashed displacement roughens the silhouette (turbulence), longer strands hang on the
+// underside, vertex colors put lavender into the creases and underside (never grey), and a strand texture adds direction.
+const hash3 = (x,y,z) => { const s = Math.sin(x*127.1 + y*311.7 + z*74.7)*43758.5453; return s - Math.floor(s); };
+function furGeo(ws,hs,amp){
+  return geo(`fur${ws},${hs},${amp}`, () => {
+    const g = new THREE.SphereGeometry(1,ws,hs), p = g.attributes.position, col = [];
+    const shade = new THREE.Color(FUR_SHADE), lit = new THREE.Color('#ffffff'), c = new THREE.Color();
+    for(let i=0;i<p.count;i++){
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      // hash the rounded position so duplicated seam and pole vertices move together (no cracks)
+      const kx = Math.round(x*1e4), ky = Math.round(y*1e4), kz = Math.round(z*1e4);
+      const n = hash3(kx,ky,kz), n2 = hash3(kz,kx,ky);
+      const out = 1 + amp*(n*.9 - .25);
+      const hang = y < .25 ? amp*n2*.9*(.25 - y) : 0;
+      p.setXYZ(i, x*out, y*out - hang, z*out);
+      const ao = clamp(.5 - y*.55 + (n - .5)*.4, 0, 1);
+      c.copy(lit).lerp(shade, ao*.8); col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+let FURTEX = null;
+function furTex(){
+  if(FURTEX) return FURTEX;
+  const r = seeded(7);
+  FURTEX = canvasTex(128,128,(x,w,h) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0,0,w,h);
+    for(let i=0;i<460;i++){
+      const px = r()*w, py = r()*h, len = 6 + r()*24, lav = r() < .55;
+      x.strokeStyle = lav ? `rgba(140,128,186,${.16 + r()*.3})` : `rgba(255,255,255,${.5 + r()*.5})`;
+      x.lineWidth = .6 + r()*1.4;
+      x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px + (r()-.5)*4, py + len*.5, px + (r()-.5)*6, py + len); x.stroke();
+    }
+  });
+  FURTEX.wrapS = FURTEX.wrapT = THREE.RepeatWrapping; FURTEX.repeat.set(3,2);
+  return FURTEX;
+}
+const furMat = c => MAT['fur'+c] || (MAT['fur'+c] = new THREE.MeshLambertMaterial({color:c, map:furTex(), vertexColors:true}));
+const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = new THREE.MeshPhongMaterial({color:c, shininess:70, specular:0x9aa2b8}));
+// mirrored goggle lens: reflects the sunset sky (lens color at top, rose, then peach)
+const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = new THREE.MeshBasicMaterial({map: canvasTex(64,64,(x,w,h) => {
+  const g = x.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,c); g.addColorStop(.5,'#e58fb0'); g.addColorStop(1,'#f6b47a');
+  x.fillStyle = g; x.fillRect(0,0,w,h);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.moveTo(w*.18,0); x.lineTo(w*.32,0); x.lineTo(w*.2,h); x.lineTo(w*.06,h); x.fill();
+})}));
+
+/* ---------- models ---------- */
+function makeTree(a,b,c){
+  const g = new THREE.Group();
+  mk(cyl(.14,.18,.7,8),'#6b4a3a',0,.35,0,g);
+  // three tiers, each with snow resting on top (as in the key art)
+  for(const [r,h,y,col] of [[1.05,1.3,.95,a],[.82,1.15,1.7,b],[.56,.95,2.4,c]]){
+    mk(cone(r,h,8),col,0,y,0,g);
+    mk(cone(r3(r*.5),r3(h*.48),8),SNOW,0,y+h*.27,0,g);
+  }
+  return g;
+}
+function makePower(col){
+  const g = new THREE.Group(), c = new THREE.Group(); c.position.y = .8; g.add(c);
+  mk(geo('ico', () => new THREE.IcosahedronGeometry(.32,1)), glow(col),0,0,0,c);
+  mk(geo('tor', () => new THREE.TorusGeometry(.5,.06,8,24)), glow('#ffffff'),0,0,0,c);
+  blob(.5,g);
+  g.userData.spin = c; g.userData.base = .8; return g;
+}
+const MAKE = {
+  tree(){ const g = makeTree('#3f7a5c','#4a8766','#5a9573'); blob(1,g); return g; },
+  rock(){ const g = new THREE.Group(), rg = geo('rock', () => new THREE.DodecahedronGeometry(.8,1));
+    const r = mk(rg,'#9c93b8',0,.38,0,g); r.scale.set(1,.7,.95); r.rotation.y = Math.random()*3;
+    mk(rg,SNOW,0,.72,0,g).scale.set(.75,.28,.72); blob(1,g); return g; },
+  log(){ const g = new THREE.Group();
+    mk(cyl(.32,.32,3,12),'#8a5a3c',0,.32,0,g).rotation.z = Math.PI/2;
+    mk(box(2.8,.12,.36),SNOW,0,.64,0,g);
+    for(const s of [-1,1]) mk(cyl(.26,.26,.02,12),'#e6c79a',s*1.51,.32,0,g).rotation.z = Math.PI/2;
+    blob(1.7,g,.5); return g; },
+  gate(){ const g = new THREE.Group();
+    for(const s of [-1,1]){ mk(cyl(.08,.08,2.2,8),'#edb65a',s*1.75,1.1,0,g); mk(sph(.14),'#e8562a',s*1.75,2.25,0,g); }
+    mk(box(3.5,.75,.08),bannerMat,0,1.8,0,g); return g; },
+  cat(){ const g = new THREE.Group();
+    for(const s of [-1,1]) mk(box(.6,.6,3.5),NAVY,s*1.2,.3,0,g);
+    mk(box(2.5,.9,3.1),'#e8562a',0,1,0,g);
+    mk(box(1.8,.85,1.5),'#c2461f',0,1.85,-.3,g);
+    mk(box(1.6,.5,.06),'#b7c4e6',0,1.9,.46,g);
+    mk(box(3.3,.55,.16),'#e9e4f0',0,.32,1.85,g);
+    for(const s of [-1,1]) mk(sph(.14),glow('#fff1cf'),s*.9,1.1,1.56,g);
+    mk(sph(.13),glow('#edb65a'),0,2.36,-.3,g);
+    blob(2,g,2.2); return g; },
+  skier(e){ const g = new THREE.Group();
+    for(const s of [-1,1]){ mk(box(.1,.04,1.5),NAVY,s*.14,.03,0,g); mk(cyl(.07,.07,.55,8),'#3a4250',s*.12,.33,0,g); }
+    mk(sph(.25,12,10),e.hue,0,.85,0,g).scale.set(1,1.15,.8); mk(sph(.18,12,10),'#f2cfb3',0,1.28,0,g);
+    mk(geo('skhat', () => new THREE.SphereGeometry(.19,12,6,0,TAU,0,Math.PI*.5)),e.hue,0,1.31,0,g);
+    blob(.5,g); return g; },
+  flake(){ const g = new THREE.Group(); g.userData.spin = mk(geo('oct', () => new THREE.OctahedronGeometry(.26,0)), glow('#a9c4f2'),0,.7,0,g); g.userData.base = .7; return g; },
+  shield(){ return makePower('#7fd6d0'); },
+  wax(){ return makePower('#edb65a'); }
+};
+
+// The rider (character sheet 02): athletic carving stance, knees loaded, arms out for balance,
+// board nose down the fall line. About 1.3 units tall in stance. Each piece is a flat base color,
+// with folds only at the knees, elbows and waist.
+function buildRider(r){
+  const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
+  // board: colored deck over a darker base, rounded tips
+  const base = sh(r.board,.45), dk = sh(r.board,.72);
+  mk(box(.3,.025,1.24),base,0,.025,0,tilt); mk(box(.3,.03,1.24),r.board,0,.05,0,tilt);
+  for(const z of [-.62,.62]){ mk(cyl(.15,.15,.025,14),base,0,.025,z,tilt); mk(cyl(.15,.15,.03,14),r.board,0,.05,z,tilt); }
+  if(r.boardStyle === 'stripe') for(const z of [-.4,0,.4]) mk(box(.305,.032,.1),dk,0,.05,z,tilt);
+  else if(r.boardStyle === 'split') mk(box(.305,.032,.62),dk,0,.05,.31,tilt);
+
+  // body local frame: feet along x (x+ is the board nose, pointing downhill), chest faces +z
+  const body = new THREE.Group(); body.rotation.y = 1.7; tilt.add(body);
+  for(const s of [-1,1]){
+    mk(box(.15,.12,.3),NAVY,s*.22,.12,0,body);              // boots
+    mk(box(.16,.15,.035),'#1e2230',s*.22,.16,-.15,body);     // binding highbacks
+  }
+  const legs = new THREE.Group(); body.add(legs);
+  const kneeC = sh(r.pants,.86);
+  for(const s of [-1,1]){
+    const A = V3(s*.22,.17,0), K = V3(s*.19,.37,.12), H = V3(s*.11,.55,-.02);
+    limb(A,K,.07,.078,r.pants,legs); limb(K,H,.082,.1,r.pants,legs);
+    mk(sph(.084,10,8),kneeC,K.x,K.y,K.z,legs);              // knee fold
+  }
+  mk(sph(1,14,10),r.pants,0,.56,-.02,legs).scale.set(.2,.12,.14);
+
+  const upper = new THREE.Group(); upper.position.y = .56; upper.rotation.y = -.35; body.add(upper);
+  mk(cyl(.17,.17,.06,14),sh(r.jacket,.78),0,.03,0,upper);   // waist fold
+  mk(sph(1,18,14),r.jacket,0,.22,0,upper).scale.set(.19,.23,.15);
+  // puffer baffles, a light chest stripe and a zipper
+  const baf = geo('baffle', () => new THREE.TorusGeometry(1,.035,6,24)), bafC = sh(r.jacket,.84);
+  for(const y of [.13,.31]){ const m = mk(baf,bafC,0,y,0,upper); m.rotation.x = Math.PI/2; m.scale.set(.18,.142,1); }
+  mk(box(.28,.026,.05),lt(r.jacket,.45),0,.33,.13,upper);
+  mk(box(.012,.36,.012),sh(r.jacket,.5),0,.22,.15,upper);
+  mk(sph(.1,12,10),sh(r.jacket,.92),0,.42,-.07,upper);      // collar
+  mk(cyl(.075,.09,.09,14),r.gaiter,0,.47,.01,upper);         // gaiter
+  mk(sph(1,14,10),r.gaiter,0,.53,.045,upper).scale.set(.1,.055,.095);
+  if(r.extra === 'pack') mk(sph(1,12,10),'#3a4250',0,.26,-.17,upper).scale.set(.15,.19,.09);
+
+  const arms = [], elbowC = sh(r.jacket,.86);
+  for(const s of [-1,1]){
+    const a = new THREE.Group(); a.position.set(s*.18,.37,0); upper.add(a);
+    const E = V3(s*.15,-.1,.05), W = V3(s*.29,-.07,.1);
+    limb(V3(0,0,0),E,.065,.06,r.jacket,a); limb(E,W,.06,.052,r.jacket,a);
+    mk(sph(.062,10,8),elbowC,E.x,E.y,E.z,a);                // elbow fold
+    mk(sph(1,12,10),NAVY,s*.33,-.06,.11,a).scale.set(.065,.07,.06);   // mitt
+    a.userData.s = s; arms.push(a);
+  }
+
+  const head = new THREE.Group(); head.position.set(0,.62,.02); head.rotation.y = .6; upper.add(head);
+  mk(sph(.115,18,14),r.skin,0,0,0,head);
+  mk(sph(.024,8,6),sh(r.skin,.9),0,-.045,.112,head);         // nose under the goggles
+  if(r.headgear === 'hood'){
+    mk(geo('hood', () => new THREE.SphereGeometry(.15,16,10,Math.PI*.15,Math.PI*1.7)),sh(r.jacket,.92),0,.01,-.01,head).rotation.y = Math.PI;
+  } else if(r.headgear === 'beanie'){
+    mk(geo('bean', () => new THREE.SphereGeometry(.13,16,8,0,TAU,0,Math.PI*.52)),r.helmet,0,.02,0,head);
+    mk(cyl(.133,.133,.04,16),lt(r.helmet,.5),0,.015,0,head);
+    mk(sph(.05,12,10),lt(r.helmet,.7),0,.155,0,head);
+  } else {
+    // helmet: one specular highlight from the key light (Phong), plus a painted gloss mark
+    mk(geo('helm', () => new THREE.SphereGeometry(.135,20,12,0,TAU,0,Math.PI*.58)),helmMat(r.helmet),0,.01,-.005,head);
+    mk(sph(1,10,8),glow('#d9deea'),.045,.115,.05,head).scale.set(.04,.014,.028);
+  }
+  // goggles worn over the eyes: dark frame, mirrored lens, strap round the back
+  mk(geo('gogF', () => new THREE.CylinderGeometry(.143,.143,.08,22,1,true,-1.05,2.1)),'#1e2230',0,.028,0,head);
+  mk(geo('gogL', () => new THREE.CylinderGeometry(.147,.147,.06,22,1,true,-.92,1.84)),lensMat(r.lens),0,.028,0,head);
+  mk(geo('gogS', () => new THREE.CylinderGeometry(.14,.14,.034,22,1,true,1.05,TAU-2.1)),'#1e2230',0,.028,0,head);
+
+  root.userData = {tilt, upper, legs, arms, head};
+  return root;
+}
+function pose(u,cr,t){
+  u.upper.position.y = .56 - .18*cr; u.upper.rotation.x = cr*.5; u.legs.scale.y = 1 - .35*cr;
+  for(const a of u.arms) a.rotation.z = a.userData.s*(.12 - cr*.55 + Math.sin(t*7 + a.userData.s)*.05);
+}
+
+// The yeti (character sheet 01): a hunched, 3.2-unit ape of the high snow. Long arms, heavy shoulders,
+// small deep-set eyes. Bare hide on the face, hands and feet carries the read at small sizes.
+function buildYeti(y){
+  const g = new THREE.Group(), fm = furMat(y.fur), hide = y.hide, hideDk = sh(hide,.72), arms = [];
+  blob(1.6,g,1.25);
+  const bodyG = new THREE.Group(); g.add(bodyG);
+  const F = (ws,hs,amp,x,yy,z,sx,sy,sz,p) => { const m = mk(furGeo(ws,hs,amp),fm,x,yy,z,p || bodyG); m.scale.set(sx,sy,sz); return m; };
+  const footG = geo('foot', () => new THREE.SphereGeometry(1,16,8,0,TAU,0,Math.PI/2));
+  for(const s of [-1,1]){
+    F(14,12,.22, s*.42,.8,0, .4,.62,.42);                                  // short thick legs
+    mk(footG,hide,s*.45,0,.14,bodyG).scale.set(.4,.26,.56);                // flat-soled hide feet
+    for(let k=-1;k<=1;k++) mk(cone(.035,.16,5),CLAW,s*.45+k*.13,.05,.7,bodyG).rotation.x = Math.PI/2;
+  }
+  F(18,14,.18, 0,1.4,0, .85,.5,.7);                                        // haunches
+  const torso = F(36,28,.11, 0,2.05,.02, 1.0,.98,.85); torso.rotation.x = .18;   // hunched coat
+  for(const s of [-1,1]) F(18,14,.2, s*.62,2.5,.05, .62,.55,.6);           // heavy shoulders
+  F(20,16,.18, 0,2.8,.18, .58,.5,.5);                                      // fur hood round the face
+  for(const [x,z,r] of [[-.2,.24,.15],[0,.16,.18],[.2,.24,.15]]) F(10,8,.35, x,3.18,z, r,r*1.8,r);   // crown tufts
+
+  const hg = new THREE.Group(); hg.position.set(0,2.7,.8); bodyG.add(hg);
+  mk(sph(1,20,16),hide,0,0,0,hg).scale.set(.34,.36,.22);                   // face shield
+  mk(sph(1,16,10),hideDk,0,.14,.14,hg).scale.set(.3,.08,.11);              // brow ridge
+  mk(sph(1,16,12),lt(hide,.1),0,-.12,.12,hg).scale.set(.2,.14,.12);        // muzzle
+  for(const s of [-1,1]){
+    mk(sph(1,10,8),MOUTH,s*.13,.04,.19,hg).scale.set(.085,.06,.04);        // deep-set sockets
+    mk(sph(.036,10,8),y.eyes,s*.13,.04,.212,hg);
+    mk(sph(.018,8,6),'#140a0c',s*.13,.04,.238,hg);
+    mk(sph(.009,6,4),glow('#ffffff'),s*.13+.013,.054,.246,hg);
+  }
+  mk(sph(1,12,8),hideDk,0,-.05,.225,hg).scale.set(.07,.042,.04);           // nose
+  mk(sph(1,16,10),MOUTH,0,-.19,.2,hg).scale.set(.15,.07,.06);              // open mouth
+  for(const s of [-1,1]) mk(cone(.022,.075,5),CLAW,s*.085,-.15,.245,hg).rotation.x = Math.PI;   // fangs
+  if(y.acc === 'horns'){ for(const s of [-1,1]) mk(cone(.12,.45,8),'#f3e2c2',s*.42,.42,-.2,hg).rotation.z = -s*.5; }
+  else if(y.acc === 'mohawk'){ for(let i=-2;i<=2;i++) mk(cone(.09,.36,6),y.eyes,0,.58-Math.abs(i)*.05,-.25+i*.15,hg); }
+  else if(y.acc === 'muffs'){
+    for(const s of [-1,1]) mk(sph(.2,12,10),'#e8562a',s*.58,.05,-.22,hg);
+    mk(geo('band', () => new THREE.TorusGeometry(.6,.05,8,20,Math.PI)),'#edb65a',0,.05,-.22,hg);
+  }
+
+  // long arms hanging to the knees, hide hands with claws
+  const handG = sph(1,16,12), crease = geo('crease', () => new THREE.TorusGeometry(.1,.012,6,12,Math.PI));
+  for(const s of [-1,1]){
+    const a = new THREE.Group(); a.position.set(s*.98,2.55,.12); a.rotation.z = s*.1; bodyG.add(a);
+    F(16,14,.2, 0,-.85,0, .36,.95,.36, a);
+    mk(handG,hide,0,-1.82,.05,a).scale.set(.3,.32,.27);
+    const c = mk(crease,hideDk,0,-1.76,.3,a); c.rotation.z = Math.PI;
+    for(let k=-1;k<=1;k++) mk(cone(.03,.16,5),CLAW,k*.1,-2.17,.1,a).rotation.x = Math.PI;
+    arms.push(a);
+  }
+  g.userData = {arms, bodyG};
+  return g;
+}
+function applyLooks(){
+  if(rider) world.remove(rider); if(yeti) world.remove(yeti);
+  rider = buildRider(S.rider); yeti = buildYeti(S.yeti);
+  world.add(rider); world.add(yeti);
+}
+
+/* ---------- scene ---------- */
+const PN = 160, P = {v:new Float32Array(PN*3), life:new Float32Array(PN), i:0};
+const TN = 18, TSTEP = .4, hist = []; let trailOff = 0;
+const SNN = RM ? 0 : 240;
+let thermal = 0;
+
+function initGL(){
+  renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, powerPreference:'high-performance'});
+  renderer.setClearColor(0xf1eef5);
+  scene = new THREE.Scene();
+  // key art sky: lavender overhead, rose, then a peach glow at the horizon
+  scene.background = canvasTex(4,256,(x,w,h) => { const g = x.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#bcaedb'); g.addColorStop(.2,'#cdbde2'); g.addColorStop(.32,'#e4c8dc'); g.addColorStop(.4,'#f6d6c4'); g.addColorStop(.46,'#ecdfeb'); g.addColorStop(1,'#ece4f0');
+    x.fillStyle = g; x.fillRect(0,0,w,h); });
+  scene.fog = new THREE.Fog(0xe9dfee, 50, 132);
+  camera = new THREE.PerspectiveCamera(62,1,.1,700);
+  world = new THREE.Group(); world.rotation.x = -.13; scene.add(world);
+  // one key light from the upper right, lavender bounce from below so shadows stay lavender, never grey
+  scene.add(new THREE.HemisphereLight(0xfff6ee,0xb3abc9,.95));
+  const sun = new THREE.DirectionalLight(0xfff0e0,.55); sun.position.set(6,10,4); scene.add(sun);
+
+  shadowMat = new THREE.MeshBasicMaterial({color:0x8a7fb5, transparent:true, opacity:.22, depthWrite:false});
+  ringMat = new THREE.MeshBasicMaterial({color:0xe8562a, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false});
+  bannerMat = new THREE.MeshLambertMaterial({map: canvasTex(256,64,(x,w,h) => {
+    x.fillStyle = '#e8562a'; x.fillRect(0,0,w,h); x.fillStyle = '#ffffff'; x.fillRect(0,0,w,5); x.fillRect(0,h-5,w,5);
+    x.font = '900 40px ui-rounded,"Arial Rounded MT Bold",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('DUCK!',w/2,h/2+2); })});
+  // soft round dot for snowfall and spray
+  dotTex = canvasTex(32,32,(x,w,h) => { const g = x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.55,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0,0,w,h); });
+
+  // two ranges of lavender peaks with snowcaps, and a low peach sun glow behind them
+  const rr = seeded(9);
+  const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(60,32), new THREE.MeshBasicMaterial({color:0xffe4c8, transparent:true, opacity:.55, fog:false, depthWrite:false}));
+  sunGlow.position.set(40,10,-470); scene.add(sunGlow);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(16,32), new THREE.MeshBasicMaterial({color:0xfff2de, transparent:true, opacity:.8, fog:false, depthWrite:false}));
+  sunDisc.position.set(40,12,-469); scene.add(sunDisc);
+  for(let layer=0;layer<2;layer++){
+    const n = layer ? 8 : 7, col = layer ? 0xa99bd0 : 0xc2b5de, z0 = layer ? -340 : -420;
+    for(let i=0;i<n;i++){
+      const h = (layer ? 45 : 80) + rr()*60, rad = h*(.75 + rr()*.3), ry = Math.PI/4 + (rr()-.5)*.3;
+      const x0 = -340 + i*(680/(n-1)) + (rr()-.5)*40;
+      const m = new THREE.Mesh(geo(`mtn${layer}${i}`, () => new THREE.ConeGeometry(rad,h,4)), new THREE.MeshBasicMaterial({color:col, fog:false}));
+      m.position.set(x0, -44+h/2, z0 - rr()*30); m.rotation.y = ry; scene.add(m);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad*.26,h*.26,4), new THREE.MeshBasicMaterial({color:0xf6f2fa, fog:false}));
+      cap.position.set(m.position.x, -44+h-h*.13+.3, m.position.z+.5); cap.rotation.y = ry; scene.add(cap);
+    }
+  }
+
+  // slope: white snow with lavender streaks
+  gtex = canvasTex(128,128,(x,w,h) => { x.fillStyle = SNOW; x.fillRect(0,0,w,h);
+    for(let i=0;i<110;i++){ x.fillStyle = `rgba(160,150,200,${.07+rr()*.15})`; x.fillRect(rr()*w, rr()*h, 1+rr()*2, 3+rr()*12); } });
+  gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(15,34);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90,204), new THREE.MeshLambertMaterial({map:gtex}));
+  ground.rotation.x = -Math.PI/2; ground.position.z = -90; world.add(ground);
+
+  for(let i=0;i<46;i++){
+    const side = i%2 ? 1 : -1, t = makeTree('#467f62','#528b6c','#62987a');
+    t.scale.setScalar(.9+rr()*.7); t.position.set(side*(6.8+Math.pow(rr(),1.4)*15),0,-138+i*(SPAN/46)+rr()*2);
+    world.add(t); decor.push(t);
+  }
+  for(let i=0;i<24;i++){
+    const p = mk(cyl(.06,.06,1.2,8),i%4 < 2 ? '#e8562a' : '#edb65a',(i%2?1:-1)*5.95,.6,-138+Math.floor(i/2)*12.5,world); decor.push(p);
+  }
+
+  rShadow = blob(.6,world,.45);
+  bubble = new THREE.Mesh(new THREE.SphereGeometry(1.0,20,16), new THREE.MeshBasicMaterial({color:0x7fd6d0, transparent:true, opacity:.28, depthWrite:false}));
+  world.add(bubble);
+
+  // carve trail
+  for(let i=0;i<TN;i++) hist.push({x:0,w:0});
+  const tg = new THREE.BufferGeometry(), idx = [];
+  trailAttr = new THREE.BufferAttribute(new Float32Array((TN+1)*6),3); tg.setAttribute('position',trailAttr);
+  for(let i=0;i<TN;i++){ const a = i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); }
+  tg.setIndex(idx);
+  trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color:0xdcd5ec, transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false}));
+  trail.frustumCulled = false; world.add(trail);
+
+  // spray
+  const pg = new THREE.BufferGeometry(); ptsAttr = new THREE.BufferAttribute(new Float32Array(PN*3),3);
+  for(let i=0;i<PN;i++) ptsAttr.array[i*3+1] = -50;
+  pg.setAttribute('position',ptsAttr);
+  pts = new THREE.Points(pg, new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.26, transparent:true, opacity:.95, depthWrite:false}));
+  pts.frustumCulled = false; world.add(pts);
+  // snowfall
+  const sg = new THREE.BufferGeometry(); snowAttr = new THREE.BufferAttribute(new Float32Array(SNN*3),3);
+  for(let i=0;i<SNN;i++){ snowAttr.array[i*3] = rnd(-16,16); snowAttr.array[i*3+1] = rnd(0,11); snowAttr.array[i*3+2] = rnd(-34,8); }
+  sg.setAttribute('position',snowAttr);
+  snow = new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.2, transparent:true, opacity:.9, depthWrite:false}));
+  snow.frustumCulled = false; world.add(snow);
+
+  applyLooks();
+}
+function resize(){
+  const r = stage.getBoundingClientRect();
+  V.W = Math.max(220,r.width); V.H = Math.max(260,r.height);
+  // at a serious thermal state, render at a lower scale before the frame rate drops
+  V.pr = Math.min(window.devicePixelRatio || 1, thermal >= 2 ? 1.25 : 2);
+  renderer.setPixelRatio(V.pr);
+  renderer.setSize(V.W,V.H,false);
+  if(!rafOn) render();
+}
+function setView(frac){
+  const h = Math.round(V.H*frac);
+  // clear the whole canvas first so nothing stale shows outside the preview (e.g. behind the sheet's rounded corners)
+  if(frac < 1){ renderer.setScissorTest(false); renderer.setViewport(0,0,V.W,V.H); renderer.clear(); }
+  renderer.setViewport(0,V.H-h,V.W,h); renderer.setScissor(0,V.H-h,V.W,h); renderer.setScissorTest(frac < 1);
+  camera.aspect = V.W/h; camera.updateProjectionMatrix();
+}
+
+/* ---------- game state ---------- */
+const G = {state:'menu', time:0, dist:0, speed:12, x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0,
+  stumbleT:0, landT:0, mercy:0, shake:0, flash:0, flakes:0, ents:[], balls:[], pathX:0, caughtT:0, yx:0, mile:500, rowZ:-40, rowGap:25, nextPower:300, nextThrow:8, camX:0, fov:62};
+let uiT = 0, hudC = {}, tab = 'rider', toastTimer = 0, swipe = null;
+// G.tx is where the rider is heading; the rider glides toward it. Thumb drag sets it directly,
+// arrow keys step it one lane. Rows keep their safe line on one of five lanes.
+const LANE_W = 2.1, LANE_MAX = 2, TX_MAX = LANE_W*LANE_MAX;
+const laneX = l => l*LANE_W;
+const flashEl = document.createElement('div');
+flashEl.style.cssText = 'position:absolute;inset:0;background:#e8562a;opacity:0;pointer-events:none';
+stage.insertBefore(flashEl, $('hud'));
+
+const HW = {tree:.9, rock:.85, log:1.55, gate:1.75, skier:.6, cat:1.6};
+const CW = {tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, flake:.8, shield:.95, wax:.95};
+const HD = {tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, flake:.8, shield:.9, wax:.9};
+const isPickup = e => e.kind === 'flake' || e.kind === 'shield' || e.kind === 'wax';
+const D = () => DIFFS[S.diff];
+const tv = () => Math.min(D().vMax, D().v0 + D().ramp*G.dist);
+const prog = () => clamp((tv()-D().v0)/(D().vMax-D().v0),0,1);
+const rowDist = () => tv()*lerp(D().rowT0,D().rowT1,prog())*rnd(.92,1.18);
+const latMaxOf = v => 6 + v*.16;
+
+// Entities are pooled: a model leaves the scene graph hidden and is reused by the next spawn of the same kind.
+const POOL = {};
+function addEnt(kind,x,z,extra){
+  const e = Object.assign({kind,x,z}, extra);
+  e.pk = kind === 'skier' ? 'skier'+e.hue : kind;
+  const free = POOL[e.pk];
+  e.m = (free && free.pop()) || MAKE[kind](e);
+  e.m.visible = true; e.m.position.set(x,0,z);
+  if(!e.m.parent) world.add(e.m);
+  G.ents.push(e); return e;
+}
+function release(e){ e.m.visible = false; (POOL[e.pk] || (POOL[e.pk] = [])).push(e.m); }
+function kill(e){ e.gone = true; release(e); }
+const RINGS = [], BALLS = [];
+function dropBall(b){ b.ring.visible = b.ball.visible = false; RINGS.push(b.ring); BALLS.push(b.ball); }
+function clearEnts(){ for(const e of G.ents) if(!e.gone) release(e); G.ents = []; for(const b of G.balls) dropBall(b); G.balls = []; }
+
+function spawnRow(z, gapPrev){
+  const p = prog(), rowT = gapPrev/tv();
+  // the safe line sits on a lane, and moves at most as many lanes as the rider can cover before the row arrives
+  const maxShift = Math.max(1, Math.floor(Math.min(4.2, rowT*latMaxOf(tv())*.55)/LANE_W)), prev = G.pathX;
+  const prevL = Math.round(prev/LANE_W), pl = clamp(prevL + Math.floor(rnd(-maxShift, maxShift+1)), -LANE_MAX, LANE_MAX);
+  const px = G.pathX = laneX(pl);
+  const safe = lerp(1.55,1.2,p), placed = [];
+  const free = (x,hw) => Math.abs(x-px) > safe+hw && placed.every(o => Math.abs(x-o.x) > hw+o.hw+.25);
+  let n = 2 + Math.round(p*2.5) + (Math.random() < .5 ? 1 : 0);
+  for(let tries=0; tries<26 && n>0; tries++){
+    const q = Math.random();
+    let kind = q<.5 ? 'tree' : q<.67 ? 'rock' : q<.79 ? 'log' : q<.88 ? 'gate' : q<.95 ? 'skier' : 'cat';
+    if((kind === 'skier' && p < .2) || (kind === 'cat' && p < .1)) kind = 'tree';
+    const hw = HW[kind], x = rnd(-HALF+hw*.6, HALF-hw*.6);
+    if(!free(x,hw)) continue;
+    placed.push({x,hw}); n--;
+    if(kind === 'skier'){ const x0 = clamp(x + (x > px ? 1 : -1)*2.6, -HALF, HALF); addEnt('skier',x0,z,{x0,x1:x,hue:pick(['#3fb6b0','#6e5bc9','#edb65a','#d94a7a','#5aa45e'])}); }
+    else addEnt(kind,x,z+rnd(-1,1));
+  }
+  let blocked = false;
+  if(Math.random() < .1+.42*p){
+    const kind = pick(['log','gate','rock']);
+    if(placed.every(o => Math.abs(px-o.x) > HW[kind]+o.hw+.2)){ addEnt(kind,px,z); blocked = true; }
+  }
+  if(G.dist >= G.nextPower){
+    G.nextPower = G.dist + rnd(520,900);
+    addEnt((G.gap < .6 && Math.random() < .65) || Math.random() < .3 ? 'wax' : 'shield', lerp(prev,px,.5), z+gapPrev*.5);
+  } else if(Math.random() < .65){
+    const end = blocked ? .75 : 1;
+    for(let j=1;j<=5;j++){ const t = j/5*end; addEnt('flake', lerp(prev,px,t), z+(1-t)*gapPrev); }
+  }
+}
+
+function puff(x,y,z,n,sp){
+  if(RM) n = Math.min(n,3);
+  if(thermal >= 2) n = Math.ceil(n/2);
+  const a = ptsAttr.array;
+  for(let k=0;k<n;k++){
+    const i = P.i = (P.i+1)%PN;
+    a[i*3] = x+rnd(-.25,.25); a[i*3+1] = y+rnd(0,.3); a[i*3+2] = z+rnd(-.2,.2);
+    P.v[i*3] = rnd(-sp,sp); P.v[i*3+1] = rnd(1,sp); P.v[i*3+2] = rnd(-1,2); P.life[i] = rnd(.3,.6);
+  }
+}
+function hit(kind,e){
+  if(G.boost > 0){ if(e){ kill(e); puff(G.x,.6,0,10,3); } return; }
+  if(G.mercy > 0) return;
+  if(G.shield){ G.shield = false; G.mercy = .7; G.shake = .4; if(e) kill(e); puff(G.x,.8,0,14,4); toast('Shield cracked'); sfx.power(); haptic('medium'); return; }
+  const d = D();
+  G.gap -= kind === 'hard' ? d.hard : kind === 'ball' ? d.soft*.75 : d.soft;
+  G.speed *= kind === 'hard' ? .45 : .7; G.vx *= .3;
+  G.stumbleT = .6; G.mercy = .85; G.shake = kind === 'hard' ? 1 : .6; G.flash = .5;
+  puff(G.x,.5,0,14,4); sfx.hit(); haptic(kind === 'hard' ? 'heavy' : 'medium');
+  if(G.gap <= .001) caught();
+}
+function collide(e){
+  const dx = Math.abs(G.x - e.x), w = CW[e.kind] + .25;
+  if(dx >= w) return null;
+  switch(e.kind){
+    case 'tree': case 'cat': return 'hard';
+    case 'skier': return G.jy < 1 ? 'soft' : null;
+    case 'rock': return G.jy < .6 ? 'soft' : null;
+    case 'log':  return G.jy < .45 ? 'soft' : null;
+    case 'gate': return (G.duckT > 0 && G.jy < .3) ? null : 'soft';
+  }
+  return null;
+}
+function throwBall(){
+  const b = {x: G.tx, t:1.1, T:1.1};
+  b.ring = RINGS.pop() || mk(geo('ring', () => new THREE.RingGeometry(.8,1.12,28)), ringMat, 0, .05, 0, world);
+  b.ring.rotation.x = -Math.PI/2; b.ring.position.set(b.x,.05,0); b.ring.visible = true;
+  b.ball = BALLS.pop() || mk(sph(.36),'#ffffff',0,0,0,world);
+  b.ball.position.set(G.yx,2.5,8); b.ball.visible = true;
+  G.balls.push(b); sfx.warn();
+}
+
+function stepRun(dt){
+  const d0 = D(), target = tv()*(G.boost > 0 ? 1.3 : 1);
+  G.speed += clamp(target-G.speed, -40*dt, (G.stumbleT > 0 ? 2 : 8)*dt);
+  const d = G.speed*dt; G.dist += d;
+
+  // glide: sideways speed chases the target x, the board angle follows the sideways speed
+  const air = G.jy > 0, latMax = latMaxOf(G.speed), cap = latMax*1.5*(G.stumbleT > 0 ? .5 : 1);
+  const want = clamp((G.tx - G.x)*10, -cap, cap);
+  G.vx += (want - G.vx)*Math.min(1, dt*(air ? 10 : 20));
+  G.yaw += (clamp(G.vx/latMax,-1,1)*.62 - G.yaw)*Math.min(1, dt*10);
+  G.skid = want - G.vx;
+  G.x += G.vx*dt;
+  if(Math.abs(G.x) > HALF){ G.x = Math.sign(G.x)*HALF; G.vx *= -.2; }
+
+  if(air || G.vy > 0){
+    G.vy -= 26*dt; G.jy += G.vy*dt;
+    if(G.jy <= 0){ G.jy = 0; G.vy = 0; G.landT = .28; puff(G.x,.1,0,8,2.5); haptic('light'); if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; } }
+  }
+  G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt); G.boost = Math.max(0,G.boost-dt);
+  G.yx += (G.x-G.yx)*Math.min(1,dt*3.2);
+  if(G.stumbleT <= 0 && G.speed > tv()*.88) G.gap = Math.min(1, G.gap + d0.rec*dt);
+
+  G.rowZ += d;
+  let guard = 0;
+  while(G.rowZ - G.rowGap >= SPAWN_Z && guard++ < 12){ G.rowZ -= G.rowGap; spawnRow(G.rowZ,G.rowGap); G.rowGap = rowDist(); }
+
+  for(const e of G.ents){
+    const zp = e.z; e.z += d;
+    if(e.kind === 'skier'){ const k = smooth(0,1,(e.z+60)/30); e.x = lerp(e.x0,e.x1,k); }
+    if(e.done || e.gone) continue;
+    if(e.z > -HD[e.kind] && zp < HD[e.kind]){
+      if(isPickup(e)){
+        if(Math.abs(G.x-e.x) < CW[e.kind]){
+          kill(e);
+          if(e.kind === 'flake'){ G.flakes++; sfx.flake(); }
+          else if(e.kind === 'shield'){ G.shield = true; toast('Shield on'); sfx.power(); haptic('success'); }
+          else { G.boost = 3; G.gap = Math.min(1,G.gap+.3); toast('Hot wax'); sfx.power(); haptic('success'); }
+        }
+      } else {
+        const k = collide(e);
+        if(k){ e.done = true; hit(k,e); if(G.state !== 'run') return; }
+      }
+    }
+  }
+
+  if(G.time >= G.nextThrow){ throwBall(); G.nextThrow = G.time + rnd(d0.thr[0],d0.thr[1])*(1-.35*prog()); }
+  for(const b of G.balls){
+    b.t -= dt;
+    if(b.t <= 0){
+      b.dead = true; dropBall(b); puff(b.x,.2,0,16,4);
+      if(Math.abs(G.x-b.x) < 1 && G.jy < 1){ hit('ball'); if(G.state !== 'run') return; }
+    }
+  }
+  G.balls = G.balls.filter(b => !b.dead);
+
+  // edge spray, heavier the harder the carve (halved at a serious thermal state)
+  if(!RM && !air){
+    const amt = Math.abs(G.vx)/latMax + Math.abs(G.skid)*.08;
+    if(Math.random() < (.25 + amt*1.6)*(thermal >= 2 ? .5 : 1)){
+      const sd = G.vx === 0 ? (Math.random() < .5 ? -1 : 1) : -Math.sign(G.vx), a = ptsAttr.array, i = P.i = (P.i+1)%PN;
+      a[i*3] = G.x + sd*.2; a[i*3+1] = .08; a[i*3+2] = rnd(-.5,.6);
+      P.v[i*3] = sd*rnd(1,2+amt*5); P.v[i*3+1] = rnd(.8,1.5+amt*3); P.v[i*3+2] = rnd(0,2); P.life[i] = rnd(.3,.55);
+    }
+  }
+  if(G.dist >= G.mile){ toast(G.mile.toLocaleString()+' m'); G.mile += 500; }
+}
+function stepCaught(dt){
+  G.caughtT += dt; G.speed = Math.max(0, G.speed-45*dt);
+  const d = G.speed*dt; G.dist += d;
+  for(const e of G.ents) e.z += d;
+  G.vx *= Math.max(0,1-dt*6); G.x += G.vx*dt; G.yaw *= Math.max(0,1-dt*6);
+  G.yx += (G.x-G.yx)*Math.min(1,dt*8);
+  G.shake = Math.max(G.shake, .6*(1-G.caughtT));
+  if(G.caughtT > 1.3) gameOver();
+}
+function stepIdle(dt){
+  G.speed += (15-G.speed)*Math.min(1,dt*2);
+  G.x = Math.sin(G.time*.6)*2.8; G.vx = Math.cos(G.time*.6)*.6*2.8*3;
+  G.yaw = clamp(G.vx/latMaxOf(G.speed),-1,1)*.62; G.skid = 0;
+  G.yx += (G.x-G.yx)*Math.min(1,dt*2);
+  if(!RM && Math.random() < .6) puff(G.x - Math.sign(G.vx)*.2, .05, .2, 1, 2);
+}
+function step(dt){
+  uiT += dt;
+  const st = G.state;
+  G.shake = Math.max(0,G.shake-dt*2.2); G.flash = Math.max(0,G.flash-dt*2);
+  flashEl.style.opacity = (G.flash*.35).toFixed(3);
+  if(st === 'pause' || st === 'over' || st === 'custom') return;
+  G.time += dt;
+  if(st === 'run') stepRun(dt); else if(st === 'caught') stepCaught(dt); else stepIdle(dt);
+  const d = G.speed*dt;
+  gtex.offset.y = (gtex.offset.y + d/6) % 1;
+  for(const o of decor){ o.position.z += d; if(o.position.z > 12) o.position.z -= SPAN; }
+  for(const e of G.ents){
+    e.m.position.set(e.x,0,e.z);
+    const sp = e.m.userData.spin;
+    if(sp){ sp.rotation.y += dt*3; if(!RM) sp.position.y = e.m.userData.base + Math.sin(G.time*4 + e.z*.4)*.13; }   // pickups bob gently
+  }
+  G.ents = G.ents.filter(e => { if(e.gone) return false; if(e.z > 12){ release(e); return false; } return true; });
+  // particles
+  const a = ptsAttr.array;
+  for(let i=0;i<PN;i++){
+    if(P.life[i] <= 0) continue;
+    P.life[i] -= dt; P.v[i*3+1] -= 9*dt;
+    a[i*3] += P.v[i*3]*dt; a[i*3+1] += P.v[i*3+1]*dt; a[i*3+2] += (P.v[i*3+2] + G.speed*.5)*dt;
+    if(P.life[i] <= 0 || a[i*3+1] < 0){ P.life[i] = 0; a[i*3+1] = -50; }
+  }
+  ptsAttr.needsUpdate = true;
+  const sa = snowAttr.array;
+  for(let i=0;i<SNN;i++){
+    sa[i*3+2] += (G.speed*.45+3)*dt; sa[i*3+1] -= 1.6*dt;
+    if(sa[i*3+2] > 8){ sa[i*3+2] -= 42; sa[i*3] = G.camX + rnd(-16,16); }
+    if(sa[i*3+1] < 0) sa[i*3+1] += 11;
+  }
+  snowAttr.needsUpdate = true;
+  // trail
+  trailOff += d;
+  while(trailOff >= TSTEP){ trailOff -= TSTEP; hist.unshift({x:G.x, w: G.jy > 0 ? 0 : .16}); hist.pop(); }
+  const ta = trailAttr.array;
+  for(let i=0;i<=TN;i++){
+    const hx = i ? hist[i-1].x : G.x, w = i ? hist[i-1].w : (G.jy > 0 ? 0 : .16), z = i ? trailOff+(i-1)*TSTEP : 0;
+    ta[i*6] = hx-w; ta[i*6+1] = .02; ta[i*6+2] = z; ta[i*6+3] = hx+w; ta[i*6+4] = .02; ta[i*6+5] = z;
+  }
+  trailAttr.needsUpdate = true;
+  G.camX += (G.x*.8 - G.camX)*Math.min(1,dt*7);
+}
+
+/* ---------- render ---------- */
+function render(){
+  const st = G.state, u = rider.userData, ya = yeti.userData.arms, portrait = V.W < V.H;
+  const chase = !(st === 'custom' || st === 'over');
+  trail.visible = pts.visible = chase; rShadow.visible = chase; bubble.visible = chase && G.shield;
+  for(const b of G.balls){
+    const k = 1 - b.t/b.T;
+    b.ring.scale.setScalar(1.25 - .25*k);
+    b.ball.position.set(lerp(G.yx,b.x,k), lerp(2.6,.3,k) + Math.sin(Math.PI*k)*3.2, lerp(8,0,k));
+  }
+  ringMat.opacity = .55 + .4*Math.sin(G.time*22);
+  if(chase){
+    const air = G.jy > 0, latMax = latMaxOf(G.speed);
+    rider.visible = !(G.mercy > 0 && st === 'run' && Math.floor(G.time*18)%2 === 0);
+    rider.position.set(G.x,G.jy,0); rider.rotation.set(0,0,0);
+    const wob = G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
+    u.tilt.rotation.set(wob, -G.yaw - clamp(G.skid*.04,-.35,.35), -clamp(G.vx/latMax,-1,1)*.42);
+    // squash on landing, stretch while rising, a tiny breathing bounce while riding
+    const sq = RM ? 0 : (G.landT > 0 ? Math.sin(G.landT/.28*Math.PI)*.24 : 0) - (air ? clamp(G.vy*.012,-.06,.1) : 0) + (air ? 0 : Math.sin(G.time*9)*.02);
+    u.tilt.scale.set(1+sq*.55, 1-sq, 1+sq*.55);
+    pose(u, G.duckT > 0 ? 1 : air ? .45 : .15+.04*Math.sin(G.time*9), G.time);
+    rShadow.position.set(G.x,.03,0); rShadow.scale.set(.6-Math.min(.3,G.jy*.2), .45-Math.min(.2,G.jy*.15), 1);
+    bubble.position.set(G.x,G.jy+.7,0);
+
+    // the menu shows the yeti looming at a fixed distance, like the key art
+    const menu = st === 'menu';
+    const c = st === 'caught' ? 1 : (st === 'run' || st === 'pause') ? 1-G.gap : menu ? .45 : 0;
+    const camZ = 6.6+c*2.6, camY = 3.5+c*1.3;
+    const yz = st === 'caught' ? lerp(1.9,.9,Math.min(1,G.caughtT*1.5)) : lerp(1.9,9.5,menu ? .35 : G.gap);
+    const vis = smooth(1.2,3,camZ-yz);
+    yeti.visible = c > 0 && vis > .01;
+    // yeti hops: squashes wide on landing, stretches tall in the air
+    const hop = RM ? 0 : Math.abs(Math.sin(G.time*7)), land = 1-hop;
+    yeti.position.set(G.yx - 1.7*(st === 'caught' ? Math.max(0,1-G.caughtT*2) : 1), -3.9*(1-vis) + hop*.38, yz); yeti.rotation.set(0,Math.PI,0);
+    yeti.userData.bodyG.scale.set(.97+.11*land*land, 1.05-.16*land*land, .97+.11*land*land);
+    const reach = clamp((c-.45)/.5,0,1);
+    ya.forEach((a,i) => { a.rotation.x = -(.9+.7*reach) + Math.sin(G.time*9+i*Math.PI)*.4*(1-reach*.6); });
+
+    const sk = G.shake > .01 && !RM ? G.shake : 0;
+    camera.position.set(G.camX+(Math.random()-.5)*sk*.5, camY+(Math.random()-.5)*sk*.35, camZ);
+    camera.lookAt(lerp(G.camX,G.x,.5),1,-8);
+    camera.rotation.z += -G.vx*.006;
+    const fv = (portrait ? 72 : 60) + clamp((G.speed-20)*.22,0,8) + (G.boost > 0 ? 5 : 0);
+    G.fov += (fv-G.fov)*.1; camera.fov = G.fov;
+    setView(1);
+  } else if(st === 'custom'){
+    const isR = tab === 'rider';
+    rider.visible = isR; yeti.visible = !isR;
+    if(isR){
+      rider.position.set(0,0,0); rider.rotation.set(0,uiT*.7,0); u.tilt.rotation.set(0,0,Math.sin(uiT*1.3)*.1); pose(u,.15,uiT);
+      const b = RM ? 0 : Math.sin(uiT*4)*.03; u.tilt.scale.set(1+b*.5,1-b,1+b*.5);
+      camera.position.set(0,.95,3.1); camera.lookAt(0,.66,0);
+    } else {
+      yeti.position.set(0,0,0); yeti.rotation.set(0,Math.sin(uiT*.7)*.6,0);
+      const b = RM ? 0 : Math.sin(uiT*3)*.03; yeti.userData.bodyG.scale.set(1+b*.6,1-b,1+b*.6);
+      ya.forEach((a,i) => { a.rotation.x = -.15 + Math.sin(uiT*2+i*2)*.15; });
+      camera.position.set(0,1.9,7.4); camera.lookAt(0,1.62,0);
+    }
+    camera.fov = 42; setView(.4);
+  } else {
+    // game over: the yeti holds the rider up by the board
+    yeti.visible = rider.visible = true;
+    yeti.position.set(0,0,0); yeti.rotation.set(0,Math.sin(uiT*.8)*.15,0); yeti.userData.bodyG.scale.set(1,1,1); u.tilt.scale.set(1,1,1);
+    ya[0].rotation.x = -.2 + Math.sin(uiT*2)*.15; ya[1].rotation.x = -2.5;
+    rider.position.set(1.16,4.02,1.2); rider.rotation.set(0,0,Math.PI+Math.sin(uiT*5)*.2); u.tilt.rotation.set(0,0,0); pose(u,.2,uiT);
+    camera.position.set(.5,2.3,8.4); camera.lookAt(.5,2.15,0);
+    camera.fov = 46; setView(.42);
+  }
+  renderer.render(scene,camera);
+}
+
+/* ---------- flow ---------- */
+function setState(st){
+  G.state = st;
+  for(const id of ['menu','custom','pause','over']) $(id).hidden = id !== st;
+  $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
+  native({type:'state', state:st});   // the shell hides the home indicator and defers edge gestures during a run
+  kick();
+}
+function resetWorld(){
+  clearEnts();
+  Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0,
+    flakes:0, pathX:0, caughtT:0, yx:0, camX:0});
+  for(const h of hist) h.w = 0;
+  swipe = null;
+}
+function startRun(){
+  const d = D();
+  resetWorld();
+  Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:500, rowZ:-40, nextPower:rnd(320,520), nextThrow:G.time+rnd(6,9)});
+  G.rowGap = rowDist();
+  hudC = {};
+  setState('run'); sfx.roar(); toast('Drop in');
+}
+function caught(){ G.gap = 0; G.state = 'caught'; G.caughtT = 0; for(const b of G.balls) dropBall(b); G.balls = []; sfx.roar(); haptic('heavy'); }
+function gameOver(){
+  const dist = Math.floor(G.dist), score = dist + G.flakes*10, d = D(), prev = S.best[S.diff] || 0, isBest = score > prev;
+  if(isBest){ S.best[S.diff] = score; save(); }
+  clearEnts();
+  $('overDiff').textContent = d.label;
+  $('overStory').textContent = `${S.yeti.name} caught ${S.rider.name} ${dist.toLocaleString()} m down the fall line.`;
+  $('oDist').textContent = dist.toLocaleString()+' m';
+  $('oFlakes').textContent = G.flakes.toLocaleString();
+  $('oScore').textContent = score.toLocaleString();
+  $('oBest').textContent = isBest ? `New best on ${d.label}.` : `Best on ${d.label}: ${prev.toLocaleString()}`;
+  setState('over'); $('bAgain').focus({preventScroll:true});
+}
+function toMenu(){ resetWorld(); G.speed = 12; refreshMenu(); setState('menu'); }
+function pause(){ if(G.state === 'run'){ swipe = null; setState('pause'); $('bResume').focus({preventScroll:true}); } }
+function resume(){ if(G.state === 'pause') setState('run'); }
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 1300);
+}
+function refreshMenu(){
+  for(const k in DIFFS) $('rate-'+k).setAttribute('aria-pressed', String(k === S.diff));
+  const d = D(), b = S.best[S.diff] || 0;
+  $('rateHint').textContent = d.hint;
+  $('menuBest').textContent = b ? `Best on ${d.label}: ${b.toLocaleString()}` : `No runs logged on ${d.label} yet.`;
+}
+function refreshMute(){
+  $('icoOn').hidden = S.muted; $('icoOff').hidden = !S.muted;
+  $('bMute').setAttribute('aria-pressed', String(S.muted));
+  $('bMute').setAttribute('aria-label', S.muted ? 'Unmute sound' : 'Mute sound');
+}
+function updateHud(){
+  const d = Math.floor(G.dist);
+  if(d !== hudC.d){ hudC.d = d; $('hDist').textContent = d.toLocaleString(); }
+  if(G.flakes !== hudC.f){ hudC.f = G.flakes; $('hFlakes').textContent = G.flakes; }
+  if(G.shield !== hudC.s){ hudC.s = G.shield; $('hShield').hidden = !G.shield; }
+  const bo = G.boost > 0; if(bo !== hudC.b){ hudC.b = bo; $('hWax').hidden = !bo; }
+  const pct = Math.round(clamp(G.gap,0,1)*100);
+  if(pct !== hudC.g){
+    hudC.g = pct; $('gapFill').style.width = pct+'%';
+    const bx = $('gapBox'); bx.classList.toggle('warn', pct < 50 && pct >= 28); bx.classList.toggle('danger', pct < 28);
+    $('hGap').textContent = pct < 28 ? 'On your tail' : Math.round(pct*.4)+' m';
+  }
+}
+
+/* ---------- controls ---------- */
+function move(dir){ if(G.state !== 'run') return; const l = clamp(Math.round(G.tx/LANE_W)+dir, -LANE_MAX, LANE_MAX); G.tx = laneX(l); }
+function jump(){ if(G.state !== 'run') return; if(G.jy <= 0 && G.vy <= 0){ G.vy = 7.6; G.duckT = 0; G.wantDuck = false; sfx.jump(); haptic('light'); } }
+function duck(){ if(G.state !== 'run') return; if(G.jy > 0){ G.vy = Math.min(G.vy,-14); G.wantDuck = true; } else G.duckT = .6; sfx.duck(); }
+
+function buildFields(){
+  const bx = $('fields'); bx.textContent = '';
+  $('tab-rider').setAttribute('aria-selected', String(tab === 'rider'));
+  $('tab-yeti').setAttribute('aria-selected', String(tab === 'yeti'));
+  for(const [k,type,label,opts] of SCHEMA[tab]){
+    const f = document.createElement('div'); f.className = 'field';
+    const lab = document.createElement(type === 'text' ? 'label' : 'div'); lab.className = 'lab'; lab.textContent = label; f.appendChild(lab);
+    if(type === 'text'){
+      const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'name-'+tab; inp.maxLength = 12; inp.autocomplete = 'off'; inp.value = S[tab][k];
+      lab.htmlFor = inp.id;
+      inp.addEventListener('input', () => { S[tab][k] = inp.value.trim().slice(0,12) || DEF[tab].name; save(); });
+      f.appendChild(inp);
+    } else {
+      const row = document.createElement('div'); row.className = 'opts'; row.setAttribute('role','group'); row.setAttribute('aria-label',label);
+      opts.forEach(([val,name],i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.id = `opt-${tab}-${k}-${i}`;
+        if(type === 'color'){ b.className = 'sw'; b.style.setProperty('--c',val); b.setAttribute('aria-label',`${label}: ${name}`); }
+        else { b.className = 'chipb'; b.textContent = name; }
+        b.setAttribute('aria-pressed', String(S[tab][k] === val));
+        b.addEventListener('click', () => {
+          S[tab][k] = val; save(); applyLooks();
+          row.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed','false'));
+          b.setAttribute('aria-pressed','true'); sfx.tick();
+        });
+        row.appendChild(b);
+      });
+      f.appendChild(row);
+    }
+    bx.appendChild(f);
+  }
+}
+function wire(){
+  for(const k in DIFFS) $('rate-'+k).addEventListener('click', () => { S.diff = k; save(); refreshMenu(); sfx.tick(); });
+  $('bPlay').addEventListener('click', startRun);
+  $('bAgain').addEventListener('click', startRun);
+  $('bCustom').addEventListener('click', () => { resetWorld(); buildFields(); setState('custom'); });
+  $('bOverCustom').addEventListener('click', () => { resetWorld(); buildFields(); setState('custom'); });
+  $('bDone').addEventListener('click', toMenu);
+  $('bOverMenu').addEventListener('click', toMenu);
+  $('bQuit').addEventListener('click', toMenu);
+  $('bResume').addEventListener('click', resume);
+  $('bPause').addEventListener('click', pause);
+  $('bMute').addEventListener('click', () => { S.muted = !S.muted; save(); refreshMute(); });
+  $('tab-rider').addEventListener('click', () => { tab = 'rider'; buildFields(); });
+  $('tab-yeti').addEventListener('click', () => { tab = 'yeti'; buildFields(); });
+  $('bRandom').addEventListener('click', () => { for(const [k,type,,opts] of SCHEMA[tab]) if(type !== 'text') S[tab][k] = pick(opts)[0]; save(); applyLooks(); buildFields(); sfx.tick(); });
+  $('bReset').addEventListener('click', () => { S[tab] = {...DEF[tab]}; save(); applyLooks(); buildFields(); });
+
+  // thumb drag: the rider follows the thumb sideways and stays put on release (no holding needed).
+  // Sliding across 60% of the screen width covers the whole slope. Flick up to jump, down to tuck.
+  // Only the first finger steers; other fingers are ignored until it lifts.
+  // A flick must be fast (FLICK_PX within FLICK_MS), so slow vertical drift while steering never jumps or tucks.
+  // Touches that start in the bottom EDGE_PX belong to iOS (home indicator) and are ignored.
+  const FLICK_PX = 30, FLICK_MS = 150, EDGE_PX = 20;
+  cv.addEventListener('pointerdown', e => {
+    if(G.state !== 'run' || swipe) return;
+    if(e.pointerType !== 'mouse' && e.clientY > stage.clientHeight - EDGE_PX) return;
+    swipe = {id:e.pointerId, x0:e.clientX, tx0:G.tx, k:(TX_MAX*2)/Math.max(200, cv.clientWidth*.6),
+             hist:[{x:e.clientX, y:e.clientY, t:e.timeStamp, tx:G.tx}]};
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  cv.addEventListener('pointermove', e => {
+    if(!swipe || e.pointerId !== swipe.id) return;
+    G.tx = clamp(swipe.tx0 + (e.clientX-swipe.x0)*swipe.k, -TX_MAX, TX_MAX);
+    const h = swipe.hist, now = e.timeStamp;
+    h.push({x:e.clientX, y:e.clientY, t:now, tx:G.tx});
+    while(h.length > 1 && now - h[0].t > FLICK_MS) h.shift();
+    const o = h[0], dy = e.clientY-o.y, dx = e.clientX-o.x;
+    if(Math.abs(dy) > FLICK_PX && Math.abs(dy) > Math.abs(dx)*1.2){
+      if(dy < 0) jump(); else duck();
+      // undo the sideways part of the flick, and steer on from here
+      G.tx = o.tx; swipe.x0 = e.clientX; swipe.tx0 = o.tx;
+      swipe.hist = [{x:e.clientX, y:e.clientY, t:now, tx:G.tx}];
+    }
+  });
+  const end = e => { if(swipe && e.pointerId === swipe.id) swipe = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  // debug keyboard (Simulator and hardware keyboards)
+  window.addEventListener('keydown', e => {
+    const k = e.key;
+    if(G.state === 'run'){
+      if(k === 'ArrowLeft' || k === 'a' || k === 'A'){ if(!e.repeat) move(-1); e.preventDefault(); }
+      else if(k === 'ArrowRight' || k === 'd' || k === 'D'){ if(!e.repeat) move(1); e.preventDefault(); }
+      else if(k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' '){ if(!e.repeat) jump(); e.preventDefault(); }
+      else if(k === 'ArrowDown' || k === 's' || k === 'S'){ if(!e.repeat) duck(); e.preventDefault(); }
+      else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
+    } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
+  });
+  // leaving the foreground pauses a run; coming back stays on the pause screen
+  document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else kick(); });
+  window.addEventListener('pagehide', pause);
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+}
+
+/* ---------- loop ---------- */
+// The loop stops while paused or hidden to save battery, and restarts on the next state change.
+let last = 0, rafOn = false, fpsN = 0, fpsT = 0, fps = 0, dbgT = 0;
+function kick(){ if(rafOn || !renderer) return; rafOn = true; last = performance.now(); requestAnimationFrame(frame); }
+function frame(ts){
+  const dt = Math.min(.034, Math.max(0,(ts-last)/1000)); last = ts;
+  step(dt); render();
+  if(G.state === 'run' || G.state === 'caught') updateHud();
+  if(DEBUG) debugHud(ts, dt);
+  if(G.state === 'pause' || document.hidden){ rafOn = false; return; }
+  requestAnimationFrame(frame);
+}
+function debugHud(ts, dt){
+  fpsN++; fpsT += dt;
+  if(ts - dbgT < 250) return;
+  dbgT = ts; fps = fpsT > 0 ? Math.round(fpsN/fpsT) : 0; fpsN = 0; fpsT = 0;
+  const el = $('dbg'); el.hidden = false;
+  el.textContent = `fps ${fps}  thermal ${thermal}\nspeed ${G.speed.toFixed(1)}  target ${tv().toFixed(1)}\nprog ${prog().toFixed(2)}  gap ${G.gap.toFixed(2)}\nsafe line ${G.pathX.toFixed(1)}  x ${G.x.toFixed(2)}\nents ${G.ents.length}`;
+}
+
+if(DEBUG) window.__FLY_G = G;   // debug builds only: inspect game state from the console
+
+// called by the iOS shell
+window.FLY = {
+  pause,
+  // ProcessInfo.ThermalState raw value: 0 nominal, 1 fair, 2 serious, 3 critical
+  thermal(level){ const was = thermal >= 2; thermal = level|0; if(snow) snow.geometry.setDrawRange(0, thermal >= 2 ? (SNN/3)|0 : SNN); if(renderer && was !== (thermal >= 2)) resize(); }
+};
+
+function start(){
+  load();
+  refreshMenu(); refreshMute();
+  try{
+    if(!window.THREE) throw new Error('3D library did not load');
+    initGL();
+  }catch(err){
+    $('menu').querySelector('.how').textContent = 'This game needs WebGL, and it could not start here.';
+    $('bPlay').disabled = true; $('bCustom').disabled = true; setState('menu'); return;
+  }
+  wire(); resize(); setState('menu');
+  native({type:'ready'});
+}
+const hot = window.claude && window.claude.hot;
+if(hot && hot.snapshot) hot.snapshot(() => ({}));
+if(hot && hot.ready) hot.ready(start); else start();
+})();
+</script>
+</body>
+</html>
