@@ -48,7 +48,7 @@ The Node tests check the scene graph and camera using a stub renderer. The Chrom
 
 1. Inspect the menu and both customization previews on a small iPhone and a Pro Max. Check the board tips, hat, goggles and horns for clipping.
 2. Carve hard in both directions with the gap below 25%. Confirm the rider and approaching obstacles stay readable, including immediately after a hit.
-3. Jump, fast drop and tuck. Check for floating boots, a board sinking into snow, or a pose snapping on landing.
+3. Try a manual jump and a marked snow ramp. Land a grab and a 360, then try a fast-drop. Check for floating boots, a board sinking into snow, or a pose snapping on landing. See the controls and scoring in the [game spec](SPEC.md#52-jumps-ramps-and-tricks).
 4. Let the yeti catch the rider. Check hand contact with the board and confirm the next run starts in a neutral stance.
 5. Repeat with Reduce Motion enabled. Profile an extended run against the iPhone 12 target of 60 FPS before adding more geometry.
 

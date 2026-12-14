@@ -55,20 +55,22 @@ Touch is the only shipping input. Keyboard controls stay in the game for the Sim
 |---|---|---|
 | Move sideways | Slide thumb left/right; the rider follows and glides there | Left/Right or A/D (one lane per press) |
 | Jump | Flick up (30 pt) | Up, W, or Space |
+| Grab | Lift your thumb, then flick up again while airborne | Up, W, or Space while airborne |
+| Spin | Flick left or right (50 pt) while airborne | Q or E |
 | Tuck | Flick down (30 pt) | Down or S |
 | Fast-drop in air | Flick down while airborne | Down while airborne |
 | Pause | Pause button (top corner, inside the safe area) | P or Esc |
 
 Touch steering is position-based, not hold-based. Sliding across 60% of the screen width covers the whole slope. Letting go leaves the rider where they are. You don't need to keep holding.
 
-A flick must cover 30 pt vertically within 150 ms, so slow drift while steering never triggers a jump or tuck. The sideways part of a flick is undone, so flicking doesn't nudge the rider off their line.
+A flick must cover its distance within 150 ms. An up or down flick preserves your steering line. A sideways spin flick also steers the rider.
 
 ### 4.1 Mobile input rules
 
 - The whole screen below the HUD is the touch area. No on-screen buttons during a run except Pause.
 - Keep gestures off the screen edges that iOS owns: ignore touches that start within 20 pt of the bottom edge (home indicator, `EDGE_PX` in `wire`), and defer system gestures on the top and bottom edges during a run (`preferredScreenEdgesDeferringSystemGestures`), so a flick never opens Control Center or Notification Center by accident.
 - Use one touch at a time. A second finger is ignored until the first lifts.
-- Haptics: light impact on jump and landing, medium on a soft hit (and a cracked shield), heavy on a hard hit and when caught, success on a shield or hot wax pickup. UIKit feedback generators respect the system haptics setting. The page sends `{type:'haptic'}` messages; `Platform/Haptics.swift` plays them.
+- Light haptics play on jump and landing, medium on a soft hit or cracked shield, and heavy on a hard hit or capture. A shield, hot wax or a landed trick triggers the success feedback. UIKit plays the page's haptic messages through `Platform/Haptics.swift`.
 
 ## 5. Core mechanics
 
@@ -84,10 +86,13 @@ A flick must cover 30 pt vertically within 150 ms, so slow drift while steering 
 - `G.skid = wanted vx - actual vx`. It drives the visual board over-rotation and the spray amount.
 - Faster lane changes: raise the `10` gain and the `20` rate together, keeping rate about 2x gain or the glide overshoots.
 
-### 5.2 Jump and tuck
+### 5.2 Jumps, ramps and tricks
 
 - Jump: launch velocity 7.6, gravity 26. Peak about 1.1 units, airtime about 0.58 s.
 - Tuck lasts 0.6 s. Tucking in the air sets downward velocity to -14 and tucks on landing.
+- Snow ramps have violet arrows and orange markers. Ride up a ramp for an automatic launch from the lip. A centered launch gives about 0.9 s of airtime.
+- Each jump allows one trick. A grab takes 0.27 s and earns two flakes. A 360 takes 0.37 s and earns three flakes. The game awards flakes on landing when the trick completes. A hit or fast-drop cancels the trick.
+- Reduce Motion suppresses the 360 rotation while keeping the trick timing and reward.
 
 ### 5.3 Yeti gap (the health system)
 
@@ -134,9 +139,10 @@ The rider adds 0.25 to each half-width. Collision is a swept check on z, so fast
 Rows spawn at z = -135 and scroll toward the rider at z = 0.
 
 1. Move the safe line `G.pathX` to a lane, a random number of lanes away (at least 1 allowed, more if `rowTime * latMax * 0.55` covers them).
-2. Place `2 + round(prog * 2.5) + coin flip` obstacles at random x, rejecting any that overlap the safe line (half-width 1.55 shrinking to 1.2) or each other.
-3. With probability `0.10 + 0.42 * prog`, put a log, gate, or rock on the safe line itself, forcing a jump or tuck.
-4. Either drop a power-up (every 520 to 900 m) or, 65% of the time, a line of five snowflakes tracing the safe line.
+2. Starting with the first row at or after 60 m, place a ramp on the safe line when one is due. The next ramp is eligible 155 to 210 m later. Space the next obstacle row beyond the landing zone at hot wax speed.
+3. On other rows, place `2 + round(prog * 2.5) + coin flip` obstacles at random x, rejecting any that overlap the safe line (half-width 1.55 shrinking to 1.2) or each other.
+4. With probability `0.10 + 0.42 * prog`, put a log, gate, or rock on the safe line itself, forcing a jump or tuck.
+5. Either drop a power-up (every 520 to 900 m) or, 65% of the time, a line of five snowflakes tracing the safe line.
 
 This guarantees one survivable line per row. It does not guarantee the line is comfortable.
 
@@ -312,8 +318,8 @@ States stay the same: `menu`, `custom`, `run`, `pause`, `caught`, `over`.
 ### Game feel
 
 1. Tune carving rates and `latMax` by hand on a small iPhone and a Pro Max.
-2. Add tricks in the air (spin or grab) for bonus flakes.
-3. Terrain variety: rollers, jumps, narrow chutes, a second biome after 2,000 m.
+2. ~~Add tricks in the air (spin or grab) for bonus flakes.~~ Done.
+3. Add more terrain variety after snow ramps, including rollers, narrow chutes and a second biome after 2,000 m.
 4. Yeti behaviors: swipe attack at close range, more than one throw pattern.
 
 ### Monetization and retention

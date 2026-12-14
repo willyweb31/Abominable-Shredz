@@ -198,7 +198,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <button class="btn ghost small" id="bCustom" type="button" aria-label="Customize rider and yeti">Customize</button>
       </div>
       <p class="best" id="menuBest"></p>
-      <p class="how">Slide to steer. Flick up to jump or down to tuck.<br>Every crash brings the yeti closer.</p>
+      <p class="how">Slide to steer. Flick up to jump or down to tuck.<br>Ride marked snow ramps for more airtime.</p>
     </div></div>
   </section>
 
@@ -221,6 +221,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
   <section class="screen" id="pause" aria-label="Paused" hidden>
     <div class="card">
       <h2 class="big">Paused</h2>
+      <p class="how">Ride a marked snow ramp for more airtime. Flick up to grab or sideways to spin. Land the trick to earn bonus flakes.</p>
       <div class="actions">
         <button class="btn" id="bResume" type="button">Keep riding</button>
         <button class="btn ghost small" id="bQuit" type="button">End run</button>
@@ -386,6 +387,15 @@ const sfx = {
 /* ================= 3D ================= */
 
 const HALF = 5.3, SPAWN_Z = -135, SPAN = 150;
+const GRAVITY = 26;
+const RAMP = {length:5.4, height:.95, halfWidth:1, shoulder:.27, launchSpeed:10.7};
+const RAMP_PITCH = Math.atan(RAMP.height/RAMP.length);
+const RAMP_FLIGHT = (RAMP.launchSpeed+Math.sqrt(RAMP.launchSpeed**2+2*GRAVITY*RAMP.height))/GRAVITY;
+const WAX_SPEED = 1.3;
+const TRICKS = {
+  grab:{label:'Grab',duration:.27,flakes:2},
+  spin:{label:'360',duration:.37,flakes:3}
+};
 const stage = $('stage'), cv = $('game');
 const V = {W:300, H:500, pr:1, panel:0};
 let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, bannerMat, ringMat;
@@ -448,6 +458,54 @@ const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = new THREE.MeshBasicMateri
 })}));
 
 /* ---------- models ---------- */
+function rampHeightAt(depth,offset=0){
+  if(depth<0 || depth>=RAMP.length) return 0;
+  const rise=RAMP.height*(1-depth/RAMP.length);
+  const sideDrop=Math.max(0,Math.abs(offset)-RAMP.halfWidth)*RAMP.height/RAMP.shoulder;
+  return Math.max(0,rise-sideDrop);
+}
+function makeRamp(){
+  const g=new THREE.Group();
+  const surface=geo('rampSnow',()=>{
+    const edge=RAMP.halfWidth, shoulder=edge+RAMP.shoulder;
+    const section=[[-shoulder,0],[-edge,RAMP.height],[edge,RAMP.height],[shoulder,0]];
+    const pos=[], colors=[];
+    for(const z of [0,RAMP.length]){
+      section.forEach(([x,h],i)=>{
+        pos.push(z===0?x:clamp(x,-edge,edge),z===0?h:0,z);
+        colors.push(...new THREE.Color(i===0||i===3 ? '#aab2d6' : '#fef9f6').toArray());
+      });
+    }
+    const shape=new THREE.BufferGeometry();
+    shape.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    shape.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    shape.setIndex([0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,0,1,2,0,2,3]);
+    return shape;
+  });
+  MAT.rampSnow ||= new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  mk(surface,MAT.rampSnow,0,0,0,g);
+  const arrows=geo('rampArrows',()=>{
+    const pos=[], idx=[];
+    for(const z of [1,2.8,4.6]){
+      const start=pos.length/3;
+      for(const [x,depth] of [[-.39,.31],[0,-.23],[.39,.31],[.26,.42],[0,.06],[-.26,.42]]){
+        pos.push(x,rampHeightAt(z+depth)+.012,z+depth);
+      }
+      for(const i of [0,1,4,0,4,5,1,2,3,1,3,4]) idx.push(start+i);
+    }
+    const shape=new THREE.BufferGeometry();
+    shape.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    shape.setIndex(idx);
+    return shape;
+  });
+  MAT.rampArrows ||= new THREE.MeshBasicMaterial({color:'#6e5bc9',side:THREE.DoubleSide});
+  mk(arrows,MAT.rampArrows,0,0,0,g);
+  for(const s of [-1,1]){
+    mk(cyl(.043,.05,1.46,8),'#595477',s*1.22,.73,.18,g);
+    mk(box(.22,.28,.055),'#e8562a',s*1.22,1.28,.18,g);
+  }
+  return g;
+}
 function makePower(col){
   const g = new THREE.Group(), c = new THREE.Group(); c.position.y = .8; g.add(c);
   mk(geo('ico', () => new THREE.IcosahedronGeometry(.32,1)), glow(col),0,0,0,c);
@@ -456,6 +514,7 @@ function makePower(col){
   g.userData.spin = c; g.userData.base = .8; return g;
 }
 const MAKE = {
+  ramp:makeRamp,
   tree(){ const g = mountain.tree(Math.floor(Math.random()*3)); blob(1.15,g); return g; },
   rock(){ const g = new THREE.Group(), rg = geo('rock', () => new THREE.DodecahedronGeometry(.8,1));
     const r = mk(rg,'#9c93b8',0,.38,0,g); r.scale.set(1,.7,.95); r.rotation.y = Math.random()*3;
@@ -645,9 +704,9 @@ function buildRider(r){
     const cuff=group(elbow,...end.toArray());
     cuff.rotation.y=-s*.38;
     oval(cuff,sh(r.jacket,.55),0,0,0,.042,.067,.065);
-    oval(cuff,NAVY,s*.063,0,0,.082,.069,.058);
+    const mitten=oval(cuff,NAVY,s*.063,0,0,.082,.069,.058);
     oval(cuff,NAVY,s*.04,.029,.046,.046,.032,.033);
-    arms.push({a,elbow,s});
+    arms.push({a,elbow,s,mitten});
   }
   const head=group(upper,0,.605,.037);
   oval(head,r.skin,0,-.01,0,.134,.143,.129);
@@ -688,15 +747,23 @@ function buildRider(r){
   pose(root.userData,.2,0);
   return root;
 }
-function pose(u,cr,t,turn=0,air=0){
+function pose(u,cr,t,turn=0,air=0,grab=0){
   const swing=RM?0:Math.sin(t*5)*.04;
-  u.upper.position.set(.023+turn*.025,.603-.168*cr,-.058-.084*cr+turn*.052);
-  u.upper.rotation.set(.125+cr*.53-turn*.1,-.57+turn*.3,-.13-turn*.12);
+  u.upper.position.set(.023+turn*.025,.603-.168*cr-.06*grab,-.058-.084*cr+turn*.052);
+  u.upper.rotation.set(.125+cr*.53-turn*.1+grab*.32,-.57+turn*.3,-.13-turn*.12);
   for(const leg of u.legs) bendKnee(leg,u.upper.position);
   u.head.rotation.set(-.11-cr*.37,.99-turn*.24,.11+turn*.1);
   for(const {a,elbow,s} of u.arms){
     a.rotation.set(.06,-s*(cr*.67-air*.16),s*(.2-cr*.48+air*.47)+turn*.34+swing);
     elbow.rotation.set(-.09,-s*(.25+cr*.55),s*(.11+cr*.3+air*.29));
+    if(s===1){
+      a.rotation.x+=grab*1.84;
+      a.rotation.y+=grab*.37;
+      a.rotation.z+=grab*.71;
+      elbow.rotation.x-=grab*.30;
+      elbow.rotation.y+=grab*.66;
+      elbow.rotation.z-=grab*.44;
+    }
   }
 }
 
@@ -991,7 +1058,8 @@ function setView(frac){
 
 /* ---------- game state ---------- */
 const G = {state:'menu', stride:0, time:0, dist:0, speed:12, x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0,
-  stumbleT:0, landT:0, mercy:0, shake:0, flash:0, flakes:0, ents:[], balls:[], pathX:0, caughtT:0, yx:0, mile:500, rowZ:-40, rowGap:25, nextPower:300, nextThrow:8, camX:0, fov:62};
+  stumbleT:0, landT:0, mercy:0, shake:0, flash:0, flakes:0, trick:null, trickUsed:false, rampHeight:0,
+  ents:[], balls:[], pathX:0, caughtT:0, yx:0, mile:500, rowZ:-40, rowGap:25, nextRamp:60, nextPower:300, nextThrow:8, camX:0, fov:62};
 let uiT = 0, overStarted = 0, hudC = {}, tab = 'rider', toastTimer = 0, swipe = null;
 // G.tx is where the rider is heading; the rider glides toward it. Thumb drag sets it directly,
 // arrow keys step it one lane. Rows keep their safe line on one of five lanes.
@@ -1006,7 +1074,7 @@ const CW = {tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, flake:.8,
 const HD = {tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, flake:.8, shield:.9, wax:.9};
 const isPickup = e => e.kind === 'flake' || e.kind === 'shield' || e.kind === 'wax';
 const D = () => DIFFS[S.diff];
-const tv = () => Math.min(D().vMax, D().v0 + D().ramp*G.dist);
+const tv = (dist=G.dist) => Math.min(D().vMax, D().v0 + D().ramp*dist);
 const prog = () => clamp((tv()-D().v0)/(D().vMax-D().v0),0,1);
 const rowDist = () => tv()*lerp(D().rowT0,D().rowT1,prog())*rnd(.92,1.18);
 const latMaxOf = v => 6 + v*.16;
@@ -1034,6 +1102,14 @@ function spawnRow(z, gapPrev){
   const maxShift = Math.max(1, Math.floor(Math.min(4.2, rowT*latMaxOf(tv())*.55)/LANE_W)), prev = G.pathX;
   const prevL = Math.round(prev/LANE_W), pl = clamp(prevL + Math.floor(rnd(-maxShift, maxShift+1)), -LANE_MAX, LANE_MAX);
   const px = G.pathX = laneX(pl);
+  const courseDist = G.dist-z;
+  if(courseDist >= G.nextRamp){
+    addEnt('ramp',px,z);
+    G.nextRamp = courseDist+rnd(155,210);
+    // Allow for acceleration, hot wax, and the next obstacle's collision depth.
+    const furthestLanding = courseDist+D().vMax*WAX_SPEED*RAMP_FLIGHT;
+    return tv(furthestLanding)*WAX_SPEED*RAMP_FLIGHT+8;
+  }
   const safe = lerp(1.55,1.2,p), placed = [];
   const free = (x,hw) => Math.abs(x-px) > safe+hw && placed.every(o => Math.abs(x-o.x) > hw+o.hw+.25);
   let n = 2 + Math.round(p*2.5) + (Math.random() < .5 ? 1 : 0);
@@ -1074,6 +1150,8 @@ function puff(x,y,z,n,sp){
 function hit(kind,e){
   if(G.boost > 0){ if(e){ kill(e); puff(G.x,.6,0,10,3); } return; }
   if(G.mercy > 0) return;
+  G.trick = null;
+  G.trickUsed = true;
   if(G.shield){ G.shield = false; G.mercy = .7; G.shake = .4; if(e) kill(e); puff(G.x,.8,0,14,4); toast('Shield cracked'); sfx.power(); haptic('medium'); return; }
   const d = D();
   G.gap -= kind === 'hard' ? d.hard : kind === 'ball' ? d.soft*.75 : d.soft;
@@ -1085,12 +1163,13 @@ function hit(kind,e){
 function collide(e){
   const dx = Math.abs(G.x - e.x), w = CW[e.kind] + .25;
   if(dx >= w) return null;
+  const height = G.jy+G.rampHeight;
   switch(e.kind){
     case 'tree': case 'cat': return 'hard';
-    case 'skier': return G.jy < 1 ? 'soft' : null;
-    case 'rock': return G.jy < .6 ? 'soft' : null;
-    case 'log':  return G.jy < .45 ? 'soft' : null;
-    case 'gate': return (G.duckT > 0 && G.jy < .3) ? null : 'soft';
+    case 'skier': return height < 1 ? 'soft' : null;
+    case 'rock': return height < .6 ? 'soft' : null;
+    case 'log':  return height < .45 ? 'soft' : null;
+    case 'gate': return (G.duckT > 0 && height < .3) ? null : 'soft';
   }
   return null;
 }
@@ -1103,13 +1182,24 @@ function throwBall(){
   G.balls.push(b); sfx.warn();
 }
 
+function finishTrick(){
+  const trick = G.trick;
+  G.trick = null;
+  if(!trick) return;
+  const {label,duration,flakes} = TRICKS[trick.kind];
+  if(trick.elapsed < duration){ toast('Trick incomplete'); return; }
+  G.flakes += flakes;
+  toast(`${label}  +${flakes} flakes`);
+  sfx.flake(); haptic('success');
+}
+
 function stepRun(dt){
-  const d0 = D(), target = tv()*(G.boost > 0 ? 1.3 : 1);
+  const d0 = D(), target = tv()*(G.boost > 0 ? WAX_SPEED : 1);
   G.speed += clamp(target-G.speed, -40*dt, (G.stumbleT > 0 ? 2 : 8)*dt);
-  const d = G.speed*dt; G.dist += d;
+  const d = G.speed*dt, prevX = G.x; G.dist += d;
 
   // glide: sideways speed chases the target x, the board angle follows the sideways speed
-  const air = G.jy > 0, latMax = latMaxOf(G.speed), cap = latMax*1.5*(G.stumbleT > 0 ? .5 : 1);
+  const air = G.jy > 0 || G.vy > 0, latMax = latMaxOf(G.speed), cap = latMax*1.5*(G.stumbleT > 0 ? .5 : 1);
   const want = clamp((G.tx - G.x)*10, -cap, cap);
   G.vx += (want - G.vx)*Math.min(1, dt*(air ? 10 : 20));
   G.yaw += (clamp(G.vx/latMax,-1,1)*.62 - G.yaw)*Math.min(1, dt*10);
@@ -1117,14 +1207,45 @@ function stepRun(dt){
   G.x += G.vx*dt;
   if(Math.abs(G.x) > HALF){ G.x = Math.sign(G.x)*HALF; G.vx *= -.2; }
 
-  if(air || G.vy > 0){
-    G.vy -= 26*dt; G.jy += G.vy*dt;
-    if(G.jy <= 0){
+  let ramp, launchHeight = 0;
+  for(const e of G.ents){
+    const prevZ = e.z;
+    e.z += d;
+    if(e.kind !== 'ramp' || e.done || e.z < -RAMP.length) continue;
+    if(e.z < 0){
+      ramp = e;
+    } else {
+      e.done = true;
+      if(!air && prevZ < 0){
+        const lipX = lerp(prevX,G.x,-prevZ/d);
+        launchHeight = rampHeightAt(0,lipX-e.x);
+      }
+    }
+  }
+  const support = ramp ? rampHeightAt(-ramp.z,G.x-ramp.x) : 0;
+  G.rampHeight = 0;
+  let landed = false;
+  if(air){
+    const prevY = G.jy;
+    G.vy -= GRAVITY*dt; G.jy += G.vy*dt;
+    const clearance = G.jy-support;
+    if(G.trick){
+      const prevSupport = ramp ? rampHeightAt(d-ramp.z,prevX-ramp.x) : 0;
+      const prevClearance = Math.max(0,prevY-prevSupport);
+      G.trick.elapsed += clearance < 0 ? dt*prevClearance/(prevClearance-clearance) : dt;
+    }
+    if(clearance <= 0){
       const impact=clamp(-G.vy/8,.6,1.8);
       G.jy = 0; G.vy = 0; G.landT = .28;
-      puff(G.x,.1,0,Math.round(15*impact),2.7*impact); haptic('light');
+      G.rampHeight = support;
+      landed = true;
+      puff(G.x,support+.1,0,Math.round(15*impact),2.7*impact); haptic('light');
       if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; }
     }
+  } else if(launchHeight>0){
+    takeOff(RAMP.launchSpeed*launchHeight/RAMP.height,launchHeight);
+  } else {
+    G.rampHeight = support;
   }
   G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt); G.boost = Math.max(0,G.boost-dt);
   G.yx += (G.x-G.yx)*Math.min(1,dt*3.2);
@@ -1132,13 +1253,16 @@ function stepRun(dt){
 
   G.rowZ += d;
   let guard = 0;
-  while(G.rowZ - G.rowGap >= SPAWN_Z && guard++ < 12){ G.rowZ -= G.rowGap; spawnRow(G.rowZ,G.rowGap); G.rowGap = rowDist(); }
+  while(G.rowZ - G.rowGap >= SPAWN_Z && guard++ < 12){
+    G.rowZ -= G.rowGap;
+    const runway = spawnRow(G.rowZ,G.rowGap);
+    G.rowGap = Math.max(rowDist(),runway || 0);
+  }
 
   for(const e of G.ents){
-    const zp = e.z; e.z += d;
+    if(e.kind === 'ramp' || e.done || e.gone) continue;
     if(e.kind === 'skier'){ const k = smooth(0,1,(e.z+60)/30); e.x = lerp(e.x0,e.x1,k); }
-    if(e.done || e.gone) continue;
-    if(e.z > -HD[e.kind] && zp < HD[e.kind]){
+    if(e.z > -HD[e.kind] && e.z-d < HD[e.kind]){
       if(isPickup(e)){
         if(Math.abs(G.x-e.x) < CW[e.kind]){
           kill(e);
@@ -1158,13 +1282,13 @@ function stepRun(dt){
     b.t -= dt;
     if(b.t <= 0){
       b.dead = true; dropBall(b); puff(b.x,.2,0,16,4);
-      if(Math.abs(G.x-b.x) < 1 && G.jy < 1){ hit('ball'); if(G.state !== 'run') return; }
+      if(Math.abs(G.x-b.x) < 1 && G.jy+G.rampHeight < 1){ hit('ball'); if(G.state !== 'run') return; }
     }
   }
   G.balls = G.balls.filter(b => !b.dead);
 
   // edge spray, heavier the harder the carve (halved at a serious thermal state)
-  if(!RM && G.jy <= 0){
+  if(!RM && G.jy <= 0 && G.rampHeight === 0){
     const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06);
     sprayBudget += dt*(14+amt*95)*(thermal >= 2 ? .5 : 1);
     while(sprayBudget>=1){
@@ -1175,6 +1299,7 @@ function stepRun(dt){
     }
   }
   if(G.dist >= G.mile){ toast(G.mile.toLocaleString()+' m'); G.mile += 500; }
+  if(landed) finishTrick();
 }
 function stepCaught(dt){
   G.caughtT += dt; G.speed = Math.max(0, G.speed-45*dt);
@@ -1191,7 +1316,7 @@ function step(dt){
   G.shake = Math.max(0,G.shake-dt*2.2); G.flash = Math.max(0,G.flash-dt*2);
   flashEl.style.opacity = (G.flash*.35).toFixed(3);
   if(st === 'pause' || st === 'over' || st === 'custom') return;
-  const prevX=G.x, prevY=G.jy, previousStride=G.stride;
+  const prevX=G.x, prevY=G.jy+G.rampHeight, previousStride=G.stride;
   if(st!=='menu') G.stride=(G.stride+dt*(6.5+Math.min(42,G.speed)*.133))%TAU;
   G.time += dt;
   if(st === 'run') stepRun(dt); else if(st === 'caught') stepCaught(dt);
@@ -1233,16 +1358,17 @@ function step(dt){
   trailOff += d;
   // Interpolate samples so fast turns have a smooth groove even at low frame rates.
   const width = .215 + Math.min(.13,Math.abs(G.vx)*.012);
+  const offSnow = G.jy>0 || G.rampHeight>0;
   while(trailOff >= TSTEP){
     trailOff -= TSTEP;
     const h=hist.pop();
     h.x=lerp(prevX,G.x,1-trailOff/d);
-    h.w=prevY>0 || G.jy>0 ? 0 : width;
+    h.w=prevY>0 || offSnow ? 0 : width;
     hist.unshift(h);
   }
   const ta = trailAttr.array;
   for(let i=0;i<=TN;i++){
-    const hx = i ? hist[i-1].x : G.x, w = i ? hist[i-1].w : (G.jy > 0 ? 0 : width), z = i ? trailOff+(i-1)*TSTEP : 0;
+    const hx = i ? hist[i-1].x : G.x, w = i ? hist[i-1].w : (offSnow ? 0 : width), z = i ? trailOff+(i-1)*TSTEP : 0;
     ta[i*6] = hx-w; ta[i*6+1] = .02; ta[i*6+2] = z; ta[i*6+3] = hx+w; ta[i*6+4] = .02; ta[i*6+5] = z;
   }
   trailAttr.needsUpdate = true;
@@ -1250,15 +1376,20 @@ function step(dt){
 
 /* ---------- render ---------- */
 const posedPoint=V3();
-function levelDeck({deck,tilt}){
-  // A carve or a stumble can bring either edge down. Find the lowest point
-  // on the rotated base so the visual board rides at the simulation height.
+function levelDeck({deck,tilt},ramp){
+  // Check both running edges against the snow beneath them, including the ramp.
   const base=deck.geometry.attributes.position;
   let lowest=Infinity;
   for(let i=0;i<base.count;i+=7){
-    lowest=Math.min(lowest,
-      posedPoint.fromBufferAttribute(base,i).applyQuaternion(tilt.quaternion).y,
-      posedPoint.fromBufferAttribute(base,i+5).applyQuaternion(tilt.quaternion).y);
+    for(let j=0;j<=5;j+=5){
+      posedPoint.fromBufferAttribute(base,i+j).applyQuaternion(tilt.quaternion);
+      if(ramp){
+        posedPoint.applyQuaternion(rider.quaternion);
+        const snowHeight=rampHeightAt(posedPoint.z-ramp.z,G.x+posedPoint.x-ramp.x);
+        posedPoint.y+=rider.position.y-Math.max(G.jy,snowHeight);
+      }
+      lowest=Math.min(lowest,posedPoint.y);
+    }
   }
   tilt.position.y=.015-lowest;
 }
@@ -1296,24 +1427,31 @@ function render(){
     yetiPose(beast,st,uiT);
   } else if(chase){
     const air = G.jy > 0;
+    const height = G.jy+G.rampHeight;
+    const trick = G.trick;
+    const progress = trick ? clamp(trick.elapsed/TRICKS[trick.kind].duration,0,1) : 0;
+    const trickPose = smooth(0,.35,progress)*(1-smooth(.65,1,progress));
+    const spin = !RM && trick?.kind==='spin' ? trick.dir*TAU*smooth(0,1,progress) : 0;
     rider.visible = true;
-    rider.position.set(G.x,G.jy,0); rider.rotation.set(0,0,0,'XYZ');
+    rider.position.set(G.x,height,0); rider.rotation.set(0,spin,0,'XYZ');
     const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
     const turn=clamp(G.yaw/.62,-1,1);
     const landing=RM || air ? 0 : Math.sin(G.landT/.28*Math.PI);
     const lift=air ? smooth(0,.82,G.jy) : 0;
     const edge=-turn*(.29-.17*lift);
-    u.tilt.rotation.set(wob+(RM?0:lift*G.vy*.026),-G.yaw-clamp(G.skid*.032,-.27,.27),edge);
+    const rampPitch = G.rampHeight>0 ? RAMP_PITCH : 0;
+    u.tilt.rotation.set(rampPitch+wob+(RM?0:lift*G.vy*.026),-G.yaw-clamp(G.skid*.032,-.27,.27),edge);
     u.tilt.scale.setScalar(1);
-    levelDeck(u);
+    const nearbyRamp = height<RAMP.height && G.ents.find(e=>e.kind==='ramp' && e.z> -RAMP.length-.85 && e.z<.85 && Math.abs(G.x-e.x)<RAMP.halfWidth+RAMP.shoulder+.85);
+    levelDeck(u,nearbyRamp);
     const tuck=smooth(0,.075,.6-G.duckT)*smooth(0,.11,G.duckT);
     const stance=.17+.23*Math.abs(turn)+(RM ? 0 : .028*Math.sin(G.time*7));
     const compression=lerp(lerp(stance,.60,lift)+.55*landing,1,tuck);
-    pose(u,compression,G.time,turn,lift);
+    pose(u,lerp(compression,.96,trickPose),G.time,turn,lift,trick?.kind==='grab' ? trickPose : 0);
     rShadow.position.set(G.x-.25-G.jy*.32,.03,.2+G.jy*.18);
     rShadow.rotation.z=-.86;
     rShadow.scale.set(.48+G.jy*.07,1.12+G.jy*.12,1);
-    bubble.position.set(G.x,G.jy+.7,0);
+    bubble.position.set(G.x,height+.7,0);
 
     const c = st === 'caught' ? 1 : 1-G.gap;
     const camZ = chaseCameraDepth(c), camY = 3.5+c*1.3;
@@ -1381,7 +1519,7 @@ function setState(st){
 function resetWorld(){
   clearEnts();
   Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0,
-    flakes:0, pathX:0, caughtT:0, yx:0, camX:0});
+    flakes:0, trick:null, trickUsed:false, rampHeight:0, pathX:0, caughtT:0, yx:0, camX:0});
   for(const h of hist){ h.w = 0; h.x = 0; }
   trailOff = sprayBudget = G.stride = 0;
   clearSpray();
@@ -1390,13 +1528,17 @@ function resetWorld(){
 function startRun(){
   const d = D();
   resetWorld();
-  Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:500, rowZ:-40, nextPower:rnd(320,520), nextThrow:G.time+rnd(6,9)});
+  Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:500, rowZ:-40, nextRamp:60, nextPower:rnd(320,520), nextThrow:G.time+rnd(6,9)});
   G.rowGap = rowDist();
   G.fov=V.W<V.H ? 72 : 60;
   hudC = {};
   setState('run'); sfx.roar(); toast('Drop in');
 }
-function caught(){ G.gap = 0; G.state = 'caught'; G.caughtT = 0; for(const b of G.balls) dropBall(b); G.balls = []; sfx.roar(); haptic('heavy'); }
+function caught(){
+  Object.assign(G,{gap:0,state:'caught',caughtT:0,trick:null,jy:G.jy+G.rampHeight,rampHeight:0});
+  for(const b of G.balls) dropBall(b);
+  G.balls = []; sfx.roar(); haptic('heavy');
+}
 function gameOver(){
   const dist = Math.floor(G.dist), score = dist + G.flakes*10, d = D(), prev = S.best[S.diff] || 0, isBest = score > prev;
   if(isBest){ S.best[S.diff] = score; save(); }
@@ -1443,8 +1585,29 @@ function updateHud(){
 
 /* ---------- controls ---------- */
 function move(dir){ if(G.state !== 'run') return; const l = clamp(Math.round(G.tx/LANE_W)+dir, -LANE_MAX, LANE_MAX); G.tx = laneX(l); }
-function jump(){ if(G.state !== 'run') return; if(G.jy <= 0 && G.vy <= 0){ G.vy = 7.6; G.duckT = 0; G.wantDuck = false; sfx.jump(); haptic('light'); } }
-function duck(){ if(G.state !== 'run') return; if(G.jy > 0){ G.vy = Math.min(G.vy,-14); G.wantDuck = true; } else G.duckT = .6; sfx.duck(); }
+function takeOff(speed,height){
+  Object.assign(G,{vy:speed,jy:height,rampHeight:0,duckT:0,wantDuck:false,trick:null,trickUsed:false});
+  sfx.jump(); haptic('light');
+}
+function startTrick(kind,dir=1){
+  if(G.state==='run' && G.jy>0 && !G.trickUsed && !G.wantDuck){
+    G.trick = {kind,dir,elapsed:0};
+    G.trickUsed = true;
+    return true;
+  }
+  return false;
+}
+function jump(){
+  if(G.state !== 'run') return;
+  if(G.jy>0) startTrick('grab');
+  else if(G.vy<=0) takeOff(7.6,G.rampHeight);
+}
+function duck(){
+  if(G.state !== 'run') return;
+  if(G.jy>0){ G.vy = Math.min(G.vy,-14); G.wantDuck = true; G.trick = null; }
+  else G.duckT = .6;
+  sfx.duck();
+}
 
 function buildFields(){
   const bx = $('fields'); bx.textContent = '';
@@ -1499,7 +1662,7 @@ function wire(){
   // Only the first finger steers; other fingers are ignored until it lifts.
   // A flick must be fast (FLICK_PX within FLICK_MS), so slow vertical drift while steering never jumps or tucks.
   // Touches that start in the bottom EDGE_PX belong to iOS (home indicator) and are ignored.
-  const FLICK_PX = 30, FLICK_MS = 150, EDGE_PX = 20;
+  const FLICK_PX = 30, SPIN_PX = 50, FLICK_MS = 150, EDGE_PX = 20;
   cv.addEventListener('pointerdown', e => {
     if(G.state !== 'run' || swipe) return;
     if(e.pointerType !== 'mouse' && e.clientY > stage.clientHeight - EDGE_PX) return;
@@ -1515,9 +1678,18 @@ function wire(){
     while(h.length > 1 && now - h[0].t > FLICK_MS) h.shift();
     const o = h[0], dy = e.clientY-o.y, dx = e.clientX-o.x;
     if(Math.abs(dy) > FLICK_PX && Math.abs(dy) > Math.abs(dx)*1.2){
-      if(dy < 0) jump(); else duck();
+      if(dy < 0){
+        // One upward action per touch so a long swipe can't jump and grab.
+        if(!swipe.usedUp){
+          swipe.usedUp = true;
+          jump();
+        }
+      } else duck();
       // undo the sideways part of the flick, and steer on from here
       G.tx = o.tx; swipe.x0 = e.clientX; swipe.tx0 = o.tx;
+      swipe.hist = [{x:e.clientX, y:e.clientY, t:now, tx:G.tx}];
+    } else if(Math.abs(dx)>SPIN_PX && Math.abs(dx)>Math.abs(dy)*1.5 && startTrick('spin',Math.sign(dx))){
+      // Keep the sideways steering and start measuring the next gesture here.
       swipe.hist = [{x:e.clientX, y:e.clientY, t:now, tx:G.tx}];
     }
   });
@@ -1533,6 +1705,7 @@ function wire(){
       else if(k === 'ArrowRight' || k === 'd' || k === 'D'){ if(!e.repeat) move(1); e.preventDefault(); }
       else if(k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' '){ if(!e.repeat) jump(); e.preventDefault(); }
       else if(k === 'ArrowDown' || k === 's' || k === 'S'){ if(!e.repeat) duck(); e.preventDefault(); }
+      else if(k === 'q' || k === 'Q' || k === 'e' || k === 'E'){ if(!e.repeat) startTrick('spin',k.toLowerCase()==='q'?-1:1); e.preventDefault(); }
       else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
   });
