@@ -1,6 +1,8 @@
 # Fall Line Yeti: Spec and Handoff
 
-Version 4 (iOS shell and character redesign), 2026-12-05
+Version 6 (character models and animation), 2026-12-12
+
+See [Phase 2](PHASE_2_SPEC.md) for the character preview, camera checks and device acceptance checklist.
 
 ## 1. What it is
 
@@ -26,13 +28,15 @@ The options as compared:
 | Store integration | Direct (StoreKit 2, Game Center, ad SDKs) | Needs a JavaScript-to-Swift bridge for each |
 | Review risk | Low | Low for a real game, but Apple rejects apps that feel like a website |
 
-The game is built only from primitives (no imported models, no audio files), so a native rewrite is mostly a port of logic and numbers. The rest of this spec is written so it holds for either approach: section 5 (mechanics) is engine-neutral, and section 8 maps the web code to the Swift layout.
+The game builds meshes and generates audio locally (no imported models or audio files), so a native rewrite is mostly a port of logic and numbers. The rest of this spec is written so it holds for either approach: section 5 (mechanics) is engine-neutral, and section 8 maps the web code to the Swift layout.
 
 ## 3. Files in this handoff
 
 | File | What it is |
 |---|---|
-| `web/index.html` | The game. Runs in the iOS app, or open it in any browser. |
+| `web/index.html` | The game and character models. Runs in the iOS app or a WebGL browser. |
+| `web/alpine.js` | Generates the panorama, snow, banks, trees and shadows. The app bundles the entire web folder. |
+| `tests/scene.cjs` | Offline scene and camera checks. Run `node tests/scene.cjs` from the repository root. |
 | `web/vendor/three.min.js` | Three.js r128 (MIT), bundled so nothing loads from the network. |
 | `ios/FallLineYeti.xcodeproj` | Xcode project for the iOS app (UIKit, `WKWebView`). |
 | `ios/FallLineYeti/` | Swift shell: `AppDelegate`, `SceneDelegate`, `GameViewController`, `Platform/` (haptics, persistence, audio), `Info.plist`, `Assets.xcassets` (app icon, launch color). |
@@ -150,15 +154,15 @@ The yeti throws at where the rider is heading (`G.tx`). A red ring marks the lan
 
 Source: `Yeti Fall Line characters.pdf` (character 01 the yeti, character 02 the rider, scale lineup, key art).
 
-- **World palette:** snow `#f8f6fb`, sky lavender `#bcaedb` to rose `#e4c8dc` to a peach horizon glow `#f6d6c4`, mountains `#c2b5de` (far) and `#a99bd0` (near) with white caps, pines `#3f7a5c` / `#4a8766` / `#5a9573` with snow resting on each tier, fog `#e9dfee`. Shadows are lavender (`#8a7fb5` blobs, `#b3abc9` hemisphere ground light), never grey.
-- **UI palette:** background `#f1eef5`, cards `#fbfafd`, ink navy `#2a2848`, ember orange `#e8562a` (primary buttons, danger), deep teal `#2a8c93` (gap bar, best score), glacier teal `#3fb6b0` (shield), honey `#edb65a` (warning, hot wax), violet `#6e5bc9` (focus, selection, flakes). CSS tokens are on `:root`; 3D colors are in `MAKE`, `makeTree`, `buildRider`, `buildYeti` and `initGL`. In Swift, keep them in one `Palette` enum or asset catalog.
-- **Light:** one key light from the upper right (matching the sun), a warm-white sky and lavender ground hemisphere light.
+- **World palette** The sky ranges from indigo to rose and apricot behind two snowcapped ranges and three foothill layers. Three spruce shapes share vertex colors and instanced geometry. The trail has a repeating snow texture with blue edges, snowbanks and an interpolated carve track that widens in turns and breaks during jumps.
+- **UI palette:** background `#f1eef5`, cards `#fbfafd`, ink navy `#2a2848`, ember orange `#e8562a` (primary buttons, danger), deep teal `#2a8c93` (gap bar, best score), glacier teal `#3fb6b0` (shield), honey `#edb65a` (warning, hot wax), violet `#6e5bc9` (focus, selection, flakes). CSS tokens are on `:root`; 3D colors are in `MAKE`, `web/alpine.js`, `buildRider`, `buildYeti` and `initGL`. In Swift, keep them in one `Palette` enum or asset catalog.
+- **Light** A warm key from the upper right, cool fill from the front and lavender bounce light illuminate characters. The scenery uses painted highlights and shadows.
 - **Type:** system fonts only, so nothing loads from the network and nothing needs bundling. Display text is SF Pro Rounded at heavy weights (`ui-rounded`, 900), close to the key art title. Body text is SF Pro (`-apple-system`). Other platforms fall back to Arial Rounded and the system UI font.
 - **UI:** white cards with soft drop shadows, rounded buttons that press down, a gap bar that goes teal, then honey, then orange and shakes when the yeti is close, toasts that pop in.
-- **The yeti (character 01):** a hunched ape about 3.2 units tall. Long arms hanging to the knees, heavy shoulders, short thick legs. Fur is one shape set: a hashed vertex displacement roughens the silhouette, longer strands hang on the underside, vertex colors put lavender `#b3abc9` into the creases and underside, and a strand texture adds direction (`furGeo`, `furTex`). Bare hide `#5a6378` on the face, hands and feet carries the read at small sizes. Small deep-set amber eyes `#e0a030`, a dark brow ridge, an open mouth `#2a1418` with two fangs, claws `#e6dac4` on hands and feet. No headwear by default.
-- **The rider (character 02):** about 1.3 units tall in an athletic carving stance: knees loaded, arms out for balance, board nose pointing down the fall line. Defaults: jacket `#e8562a` (puffer baffles, a light chest stripe, a zipper), pants `#2a8c93`, gaiter `#3fb6b0`, board `#edb65a` over a darker base, helmet `#3a4250` with one specular highlight (Phong), goggles over the eyes with a mirrored lens `#6e5bc9` that reflects the sunset (gradient to rose and peach). Folds only at the knees, elbows and waist. Each piece is a flat base color, so recoloring needs no new shading.
+- **The yeti (character 01)** A hunched ape about 3.2 units tall with a contoured coat, overlapping tapered locks, heavy shoulders, articulated elbows and separate feet. Dark hide, amber eyes, moving brows and fangs keep the face distinct against the snow.
+- **The rider (character 02)** A snowboarder with a quilted orange jacket, teal pants, gaiter, helmet and curved sunset goggles. Boots are fixed to the bindings on a curved honey-colored board. The knees bend as the weight shifts.
 - **Scale:** yeti 3.2, rider 1.3 in stance (about 1.75 standing). This is the PDF's proposed ratio; retune once the camera is final.
-- **Motion:** the rider squashes on landing, stretches while rising and does a small breathing bounce while riding. The yeti squashes and stretches as it hops (`bodyG` scale) and swings its arms, reaching as the gap closes. The menu shows the yeti looming behind the rider, as in the key art. Pickups bob. Snow and spray use a soft round dot texture (`dotTex`). Bobbing, squash and stretch and camera shake all turn off under Reduce Motion.
+- **Motion** Carving shifts the hips, board, head and arms. The knees absorb landings. The yeti alternates footfalls, throws up powder and reaches as the gap closes. See [Phase 2](PHASE_2_SPEC.md) for Reduce Motion behavior.
 - **Saved looks:** a saved option that is no longer in the palette falls back to the default on load.
 
 ## 6. Customization
@@ -225,7 +229,7 @@ The page keeps one state object `S` (looks, difficulty, best scores, mute), save
 
 ## 8. Code map
 
-### 8.1 Game (`web/index.html`, single script)
+### 8.1 Game (`web/index.html` and `web/alpine.js`)
 
 | Section | Key names | Notes |
 |---|---|---|
@@ -233,11 +237,11 @@ The page keeps one state object `S` (looks, difficulty, best scores, mute), save
 | Native bridge | `native`, `haptic`, `window.FLY` | Messages to and from the iOS shell; no-ops in a browser |
 | Saved state | `S`, `load`, `save` | All `localStorage` access is wrapped in try/catch |
 | Sound | `tone`, `sfx` | Oscillator beeps, no audio files |
-| Model builders | `MAKE`, `makeTree`, `buildRider`, `buildYeti`, `pose`, `limb`, `furGeo`, `furTex` | Primitives only, no imported models |
-| Scene setup | `initGL`, `resize`, `setView` | Sky, fog, lights, slope, decor, trail, particles |
+| Model builders | `MAKE`, `web/alpine.js`, `buildRider`, `buildYeti`, `pose`, `bendKnee`, `coat`, `furTex`, `yetiPose` | Procedural character meshes and articulated poses |
+| Scene setup | `initGL`, `Alpine.build`, `resize`, `setView` | Sky, fog, lights, slope, decor, trail, particles |
 | Game state | `G` | One mutable object |
-| Simulation | `stepRun`, `stepCaught`, `stepIdle`, `step`, `addEnt`, `release` | Fixed max dt of 34 ms; entities pooled |
-| Render | `render` | Three camera modes: chase, customizer, game over |
+| Simulation | `stepRun`, `stepCaught`, `step`, `addEnt`, `release` | Fixed max dt of 34 ms; entities pooled |
+| Render | `render` | Four camera modes cover the menu, chase, customizer and game over |
 | Flow and UI | `setState`, `startRun`, `gameOver`, `updateHud`, `buildFields` | States: `menu`, `custom`, `run`, `pause`, `caught`, `over` |
 | Input | `wire`, `jump`, `duck` | Pointer and key handlers |
 | Loop | `frame`, `kick`, `debugHud` | Stops while paused or hidden |
@@ -262,9 +266,9 @@ Build settings: iPhone only (iPad runs it in compatibility mode), portrait only,
 | `Config/Tuning.swift` | `DIFFS`, lane and spawn constants | Every number in sections 5 and 11 lives here |
 | `Config/Looks.swift` | `SCHEMA`, `DEF`, palettes | `Codable` |
 | `Sim/GameState.swift` | `G` | Plain struct, no rendering imports |
-| `Sim/Simulation.swift` | `stepRun`, `stepCaught`, `stepIdle`, `spawnRow`, `throwBall` | Pure logic, unit tested |
+| `Sim/Simulation.swift` | `stepRun`, `stepCaught`, `spawnRow`, `throwBall` | Pure logic, unit tested |
 | `Render/SlopeScene.swift` | `initGL`, `render`, `setView` | Camera modes, fog, lights |
-| `Render/Models.swift` | `MAKE`, `makeTree`, `buildRider`, `buildYeti`, `pose` | Cached meshes and materials |
+| `Render/Models.swift` | `MAKE`, `web/alpine.js`, `buildRider`, `buildYeti`, `pose` | Cached meshes and materials |
 | `Input/TouchSteering.swift` | `wire` pointer handlers | Steering, flick detection, edge rules from 4.1 |
 | `UI/` | Menu, customizer, HUD, pause, game over | SwiftUI views over the 3D view |
 | `Platform/Persistence.swift` | `S`, `load`, `save` | `UserDefaults` |
@@ -279,19 +283,19 @@ States stay the same: `menu`, `custom`, `run`, `pause`, `caught`, `over`.
 - Rider stays at z = 0. The world scrolls toward +z. Forward is -z. RealityKit and SceneKit use the same right-handed, y-up axes as Three.js, so positions carry over unchanged.
 - 1 unit is about 1 metre. Rider is about 1.3 units tall in stance, the yeti about 3.2.
 - The `world` group is tilted -0.13 rad on x to make the slope read as downhill.
-- Fog runs 55 to 132 units and hides the spawn line at -135.
+- Fog runs 32 to 132 units and hides the spawn line at -135.
 - The customizer and game-over screens show the 3D scene in the top 40% of the screen. The game does this with a viewport and scissor on one canvas (clearing the full canvas first).
 
 ## 9. Known issues and untested areas
 
 - **Not hand-played on a phone.** Only an automated smoke test (menu, customizer, a run, game over) has been run. Difficulty and feel need a real tuning pass on an iPhone.
-- **Close-yeti camera unverified.** The yeti was moved 1.7 units left of the rider so it stops blocking the view. That framing has not been checked at very small gaps or in a tall portrait screen.
-- **iOS project not yet built in Xcode.** The project file, Swift sources and asset catalog were written without Xcode on hand (the project file passes `plutil -lint`). Expect to set the team and bundle ID, and possibly fix small compile issues, on the first build.
+- **Chase framing** The visible yeti stays to the left of the rider until capture. Tests project the models at three portrait sizes and check for blocked sight lines. Confirm the feel on hardware, particularly during hits and jumps.
+- **iOS build** An unsigned Debug build for generic iOS passed. Signing, installation and on-device performance still need verification.
 - **Not checked on a device:** haptics, the ambient audio session with the ringer switch off, edge-gesture deferral, and the thermal path.
 - **Name.** The character sheets and key art say "Yeti Fall Line"; the app and this spec say "Fall Line Yeti". Pick one before reserving the name in App Store Connect.
 - **App icon** is a first pass drawn from the yeti sheet. Replace it with final art.
 - **Customizer sheet background** is `rgba(251,250,253,.99)` on purpose. A fully opaque scrolling panel over the WebGL canvas blanked the canvas in headless Chromium.
-- **No real shadows.** Blob shadows only. Fine to keep on mobile.
+- **Shadow tradeoff** Trees have projected silhouette textures and moving characters use soft contact shadows. There is no live shadow map.
 - **Flakes have no use yet** beyond score.
 
 ## 10. Roadmap to the App Store

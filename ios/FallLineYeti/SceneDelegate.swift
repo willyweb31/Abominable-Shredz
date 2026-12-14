@@ -1,3 +1,5 @@
+// xcode: set sdk=iOS
+
 import UIKit
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {

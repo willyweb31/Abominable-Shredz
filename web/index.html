@@ -90,7 +90,35 @@ p{margin:0}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .best{font-weight:800;font-size:1.02rem;color:var(--teal);font-variant-numeric:tabular-nums}
 .how{font-size:.93rem;font-weight:600;color:var(--ink-soft);max-width:60ch}
-#menu .card{background:rgba(251,250,253,.8);border-radius:26px;padding:20px;box-shadow:0 6px 0 rgba(42,40,72,.07)}
+/* The title and controls frame the mountain instead of covering the chase. */
+#menu{padding:0;background:none;justify-content:flex-end;overflow:hidden}
+#menu header{position:absolute;top:calc(var(--st) + clamp(8px,1.4vh,22px));text-align:center;width:100%;pointer-events:none}
+#menu h1{font-size:min(12.2vw,6.3vh,78px);color:var(--ink);font-style:italic;white-space:nowrap;
+  letter-spacing:-.055em;line-height:1.14;-webkit-text-stroke:.105em #fffaf5;paint-order:stroke fill;
+  filter:drop-shadow(0 .075em 0 #403762) drop-shadow(0 .08em .15em #473b7344)}
+#menu h1 span{color:var(--orange)}
+#menu .eyebrow{color:#352952;margin-top:9px;font-size:clamp(.64rem,2.65vw,.82rem)}
+#menuPanel{position:relative;width:100%;max-height:56%;overflow-y:auto;overscroll-behavior:contain;
+  border-radius:28px 28px 0 0;background:linear-gradient(#fffdfd,#f3f1fb);box-shadow:0 -5px 22px #53447525;
+  padding:18px calc(18px + var(--sr)) calc(16px + var(--sb)) calc(18px + var(--sl))}
+#menu .card{gap:12px}
+#menu .lab{font-size:.75rem}
+#menu .field{gap:10px}
+#menu .rate{background:#eeedf7;opacity:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:clamp(.82rem,3.6vw,1rem);padding:8px 3px;border:2px solid transparent}
+#menu .rate svg{height:16px}
+#menu .rate[aria-pressed="true"]{background:#fff;border-color:var(--violet);box-shadow:0 3px 0 #c5bcec;transform:none}
+#menu .hint{font-size:.88rem;line-height:1.35;min-height:2.7em}
+#menu .best{font-size:.83rem;text-align:center}
+#menu .how{font-size:.8rem;text-align:center;line-height:1.35;color:#595477}
+#menu .actions{grid-template-columns:1.55fr 1fr;align-items:stretch;gap:12px}
+#menu .btn{border-radius:16px;padding:12px 6px}
+#menu .btn.ghost{box-shadow:inset 0 0 0 2px var(--line),0 4px 0 #dcd9ec}
+@media (max-height:730px){
+  #menu .card{gap:8px}#menuPanel{padding-top:12px;padding-bottom:calc(10px + var(--sb))}
+  #menu .field{gap:7px}#menu .rate{min-height:45px}#menu .btn{padding:8px 4px}
+  #menu .eyebrow{display:none}
+}
 
 .chead{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line);border-radius:16px;overflow:hidden}
@@ -151,9 +179,11 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
   <div id="dbg" hidden></div>
 
   <section class="screen" id="menu" aria-label="Main menu">
-    <div class="card">
-      <p class="eyebrow">One mountain. One yeti. No brakes.</p>
+    <header>
       <h1>Fall Line <span>Yeti</span></h1>
+      <p class="eyebrow">One mountain. One yeti. No brakes.</p>
+    </header>
+    <div id="menuPanel"><div class="card">
       <div class="field">
         <div class="lab" id="rateLab">Trail rating</div>
         <div class="rates" role="group" aria-labelledby="rateLab">
@@ -165,11 +195,11 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       </div>
       <div class="actions">
         <button class="btn" id="bPlay" type="button">Drop in</button>
-        <button class="btn ghost small" id="bCustom" type="button">Customize rider and yeti</button>
+        <button class="btn ghost small" id="bCustom" type="button" aria-label="Customize rider and yeti">Customize</button>
       </div>
       <p class="best" id="menuBest"></p>
-      <p class="how">Slide your thumb left and right and the rider follows. Flick up to jump logs and rocks, flick down to tuck under gates. Every crash lets the yeti close the gap.</p>
-    </div>
+      <p class="how">Slide to steer. Flick up to jump or down to tuck.<br>Every crash brings the yeti closer.</p>
+    </div></div>
   </section>
 
   <section class="screen" id="custom" aria-label="Customize characters" hidden>
@@ -222,6 +252,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 
 <!-- Bundled locally (Three.js r128, MIT) so the game runs offline inside the iOS app -->
 <script src="vendor/three.min.js"></script>
+<script src="alpine.js"></script>
 <script>
 (() => {
 'use strict';
@@ -232,7 +263,8 @@ const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[(Math.random()*a.length) | 0];
 const seeded = s => () => (s = (s*16807) % 2147483647) / 2147483647;
 const TAU = Math.PI*2;
-const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let RM = motionPreference?.matches ?? false;
 const DEBUG = /[?&]debug\b/.test(location.search) || !!window.__FLY_DEBUG;
 
 /* ---------- native bridge (iOS shell) ---------- */
@@ -355,8 +387,8 @@ const sfx = {
 
 const HALF = 5.3, SPAWN_Z = -135, SPAN = 150;
 const stage = $('stage'), cv = $('game');
-const V = {W:300, H:500, pr:1};
-let renderer, scene, camera, world, gtex, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, bannerMat, ringMat;
+const V = {W:300, H:500, pr:1, panel:0};
+let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, bannerMat, ringMat;
 const decor = [];
 const GEO = {}, MAT = {};
 const geo = (k,f) => GEO[k] || (GEO[k] = f());
@@ -372,7 +404,7 @@ const cyl = (a,b,h,s=8) => geo(`y${a},${b},${h},${s}`, () => new THREE.CylinderG
 const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 const V3 = (x,y,z) => new THREE.Vector3(x,y,z), UP = V3(0,1,0);
 function mk(g,m,x,y,z,p){ const o = new THREE.Mesh(g, typeof m === 'string' ? mat(m) : m); o.position.set(x||0,y||0,z||0); if(p) p.add(o); return o; }
-function blob(r,p,rz){ const m = new THREE.Mesh(geo('circ', () => new THREE.CircleGeometry(1,18)), shadowMat); m.rotation.x = -Math.PI/2; m.position.y = .03; m.scale.set(r, rz||r, 1); if(p) p.add(m); return m; }
+function blob(r,p,rz){ const m = new THREE.Mesh(geo('softShadow', () => new THREE.PlaneGeometry(2,2)), shadowMat); m.rotation.x = -Math.PI/2; m.position.y = .03; m.scale.set(r, rz||r, 1); if(p) p.add(m); return m; }
 // a tapered tube from point a (radius ra) to point b (radius rb)
 function limb(a,b,ra,rb,c,p){
   const d = new THREE.Vector3().subVectors(b,a), len = r3(d.length());
@@ -383,32 +415,9 @@ function limb(a,b,ra,rb,c,p){
 function canvasTex(w,h,draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'),w,h); return new THREE.CanvasTexture(c); }
 
 /* ---------- palette (world) ---------- */
-const SNOW = '#f8f6fb', NAVY = '#2b2f3a', CLAW = '#e6dac4', MOUTH = '#2a1418', FUR_SHADE = '#b3abc9';
+const SNOW = '#f8f6fb', NAVY = '#2b2f3a', CLAW = '#e6dac4', MOUTH = '#2a1418';
 
-/* ---------- fur ---------- */
-// Fur is one shape set: a hashed displacement roughens the silhouette (turbulence), longer strands hang on the
-// underside, vertex colors put lavender into the creases and underside (never grey), and a strand texture adds direction.
-const hash3 = (x,y,z) => { const s = Math.sin(x*127.1 + y*311.7 + z*74.7)*43758.5453; return s - Math.floor(s); };
-function furGeo(ws,hs,amp){
-  return geo(`fur${ws},${hs},${amp}`, () => {
-    const g = new THREE.SphereGeometry(1,ws,hs), p = g.attributes.position, col = [];
-    const shade = new THREE.Color(FUR_SHADE), lit = new THREE.Color('#ffffff'), c = new THREE.Color();
-    for(let i=0;i<p.count;i++){
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      // hash the rounded position so duplicated seam and pole vertices move together (no cracks)
-      const kx = Math.round(x*1e4), ky = Math.round(y*1e4), kz = Math.round(z*1e4);
-      const n = hash3(kx,ky,kz), n2 = hash3(kz,kx,ky);
-      const out = 1 + amp*(n*.9 - .25);
-      const hang = y < .25 ? amp*n2*.9*(.25 - y) : 0;
-      p.setXYZ(i, x*out, y*out - hang, z*out);
-      const ao = clamp(.5 - y*.55 + (n - .5)*.4, 0, 1);
-      c.copy(lit).lerp(shade, ao*.8); col.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
-    g.computeVertexNormals();
-    return g;
-  });
-}
+/* ---------- character materials ---------- */
 let FURTEX = null;
 function furTex(){
   if(FURTEX) return FURTEX;
@@ -432,20 +441,13 @@ const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = new THREE.MeshBasicMateri
   const g = x.createLinearGradient(0,0,0,h);
   g.addColorStop(0,c); g.addColorStop(.5,'#e58fb0'); g.addColorStop(1,'#f6b47a');
   x.fillStyle = g; x.fillRect(0,0,w,h);
+  x.fillStyle='rgba(55,46,106,.58)'; x.beginPath(); x.moveTo(0,h);
+  for(const [u,v] of [[0,.59],[.17,.78],[.31,.48],[.49,.72],[.68,.61],[.81,.79],[1,.52],[1,1]]) x.lineTo(u*w,v*h);
+  x.closePath(); x.fill();
   x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.moveTo(w*.18,0); x.lineTo(w*.32,0); x.lineTo(w*.2,h); x.lineTo(w*.06,h); x.fill();
 })}));
 
 /* ---------- models ---------- */
-function makeTree(a,b,c){
-  const g = new THREE.Group();
-  mk(cyl(.14,.18,.7,8),'#6b4a3a',0,.35,0,g);
-  // three tiers, each with snow resting on top (as in the key art)
-  for(const [r,h,y,col] of [[1.05,1.3,.95,a],[.82,1.15,1.7,b],[.56,.95,2.4,c]]){
-    mk(cone(r,h,8),col,0,y,0,g);
-    mk(cone(r3(r*.5),r3(h*.48),8),SNOW,0,y+h*.27,0,g);
-  }
-  return g;
-}
 function makePower(col){
   const g = new THREE.Group(), c = new THREE.Group(); c.position.y = .8; g.add(c);
   mk(geo('ico', () => new THREE.IcosahedronGeometry(.32,1)), glow(col),0,0,0,c);
@@ -454,7 +456,7 @@ function makePower(col){
   g.userData.spin = c; g.userData.base = .8; return g;
 }
 const MAKE = {
-  tree(){ const g = makeTree('#3f7a5c','#4a8766','#5a9573'); blob(1,g); return g; },
+  tree(){ const g = mountain.tree(Math.floor(Math.random()*3)); blob(1.15,g); return g; },
   rock(){ const g = new THREE.Group(), rg = geo('rock', () => new THREE.DodecahedronGeometry(.8,1));
     const r = mk(rg,'#9c93b8',0,.38,0,g); r.scale.set(1,.7,.95); r.rotation.y = Math.random()*3;
     mk(rg,SNOW,0,.72,0,g).scale.set(.75,.28,.72); blob(1,g); return g; },
@@ -480,139 +482,393 @@ const MAKE = {
     mk(sph(.25,12,10),e.hue,0,.85,0,g).scale.set(1,1.15,.8); mk(sph(.18,12,10),'#f2cfb3',0,1.28,0,g);
     mk(geo('skhat', () => new THREE.SphereGeometry(.19,12,6,0,TAU,0,Math.PI*.5)),e.hue,0,1.31,0,g);
     blob(.5,g); return g; },
-  flake(){ const g = new THREE.Group(); g.userData.spin = mk(geo('oct', () => new THREE.OctahedronGeometry(.26,0)), glow('#a9c4f2'),0,.7,0,g); g.userData.base = .7; return g; },
+  flake(){
+    const g = new THREE.Group();
+    // A faceted violet crystal stays readable over pale snow.
+    const crystal = geo('flake', () => {
+      const shape = new THREE.OctahedronGeometry(.275,0), p = shape.attributes.position;
+      const colors = [];
+      for(let i=0;i<p.count;i++){
+        const tint = p.getY(i) > .1 ? '#efffff' : p.getY(i) < -.1 ? '#5537b2'
+          : p.getX(i) > .1 ? '#61cbed' : p.getX(i) < -.1 ? '#6d60d4' : '#8e97fc';
+        colors.push(...new THREE.Color(tint).toArray());
+      }
+      shape.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      return shape;
+    });
+    if(!MAT.crystal) MAT.crystal = new THREE.MeshBasicMaterial({vertexColors:true});
+    g.userData.spin = mk(crystal,MAT.crystal,0,.7,0,g);
+    g.userData.base = .7;
+    return g;
+  },
   shield(){ return makePower('#7fd6d0'); },
   wax(){ return makePower('#edb65a'); }
 };
 
-// The rider (character sheet 02): athletic carving stance, knees loaded, arms out for balance,
-// board nose down the fall line. About 1.3 units tall in stance. Each piece is a flat base color,
-// with folds only at the knees, elbows and waist.
+// Cross sections run from hem to collar. Each row is height, width radius,
+// depth radius and optional forward offset. All poses reuse the same buffers.
+function profile(key,rows,n=18){
+  return geo(key,()=>{
+    const pos=[], uv=[], idx=[];
+    for(let i=0;i<rows.length;i++){
+      const [y,rx,rz,z=0]=rows[i];
+      for(let j=0;j<=n;j++){
+        const a=j*TAU/n;
+        pos.push(Math.sin(a)*rx,y,Math.cos(a)*rz+z);
+        uv.push(j/n,i/(rows.length-1));
+        const k=i*(n+1)+j;
+        if(i && j) idx.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  });
+}
+
+function deckGeometry(style){
+  return geo('deck-'+style,()=>{
+    const pos=[], colors=[], idx=[];
+    // Rounded, kicked tips, a slight sidecut and a continuous dark running edge.
+    for(let i=0;i<=48;i++){
+      const z=(i-24)/30, a=Math.abs(z), kick=Math.max(0,(a-.57)/.23);
+      const w=(.147+.029*(a/.8)**2)*Math.sqrt(Math.max(0,1-Math.max(0,(a-.64)/.16)**2));
+      const y=.055+.107*kick*kick;
+      const mark=(style==='split' && z>0) || (style==='stripe' && (i+2)%12<4);
+      const t=mark ? .58 : 1;
+      for(const [x,h,value] of [[-w,-.04,.32],[-w,-.013,.42],[-w,0,t],[w,0,t],[w,-.013,.42],[w,-.04,.32],[-w,-.04,.32]]){
+        pos.push(x,y+h,z);
+        colors.push(value,value,value);
+      }
+      for(let j=0;j<6 && i>0;j++){
+        const k=i*7+j;
+        idx.push(k-7,k,k+1,k-7,k+1,k-6);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  });
+}
+function group(parent,x=0,y=0,z=0){
+  const g=new THREE.Group(); g.position.set(x,y,z); parent.add(g); return g;
+}
+function oval(p,c,x,y,z,rx,ry,rz){
+  const m=mk(sph(1,14,10),c,x,y,z,p);
+  m.scale.set(rx,ry,rz); return m;
+}
+
+// The ankle stays locked to the binding. Solve a two-link leg with a forward
+// knee pole so compression bends the knees rather than shrinking the pants.
+const boneDir=V3(), kneePole=V3();
+function fitBone(mesh,start,end){
+  boneDir.subVectors(end,start);
+  mesh.scale.y=boneDir.length();
+  mesh.position.lerpVectors(start,end,.5);
+  mesh.quaternion.setFromUnitVectors(UP,boneDir.normalize());
+}
+function bendKnee(leg,waist){
+  const {s,ankle,hip,knee,shin,thigh,fold}=leg;
+  hip.copy(waist); hip.x+=s*.115;
+  boneDir.subVectors(hip,ankle);
+  const half=boneDir.length()*.5;
+  boneDir.normalize();
+  kneePole.set(s*.21,0,1);
+  kneePole.addScaledVector(boneDir,-kneePole.dot(boneDir)).normalize();
+  knee.lerpVectors(ankle,hip,.5).addScaledVector(kneePole,Math.sqrt(Math.max(0,.225**2-half**2)));
+  fitBone(shin,ankle,knee); fitBone(thigh,knee,hip);
+  fold.position.copy(knee);
+}
+
 function buildRider(r){
-  const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
-  // board: colored deck over a darker base, rounded tips
-  const base = sh(r.board,.45), dk = sh(r.board,.72);
-  mk(box(.3,.025,1.24),base,0,.025,0,tilt); mk(box(.3,.03,1.24),r.board,0,.05,0,tilt);
-  for(const z of [-.62,.62]){ mk(cyl(.15,.15,.025,14),base,0,.025,z,tilt); mk(cyl(.15,.15,.03,14),r.board,0,.05,z,tilt); }
-  if(r.boardStyle === 'stripe') for(const z of [-.4,0,.4]) mk(box(.305,.032,.1),dk,0,.05,z,tilt);
-  else if(r.boardStyle === 'split') mk(box(.305,.032,.62),dk,0,.05,.31,tilt);
-
-  // body local frame: feet along x (x+ is the board nose, pointing downhill), chest faces +z
-  const body = new THREE.Group(); body.rotation.y = 1.7; tilt.add(body);
+  const root=new THREE.Group(), tilt=group(root), body=group(tilt);
+  body.rotation.y=1.61;
+  const boardMat=MAT['deck'+r.board] ||= new THREE.MeshPhongMaterial({
+    color:r.board,vertexColors:true,shininess:34,specular:0x484039
+  });
+  const deck=mk(deckGeometry(r.boardStyle),boardMat,0,0,0,tilt);
+  const deckGrip=V3(-.152,.035,-.32);
+  const legs=[];
   for(const s of [-1,1]){
-    mk(box(.15,.12,.3),NAVY,s*.22,.12,0,body);              // boots
-    mk(box(.16,.15,.035),'#1e2230',s*.22,.16,-.15,body);     // binding highbacks
+    const boot=group(body,s*.235,0,0);
+    boot.rotation.y=s*.16;
+    mk(box(.166,.033,.308),'#191d32',0,.073,0,boot);
+    oval(boot,NAVY,0,.124,.018,.088,.067,.16);
+    mk(cyl(.087,.074,.146,12),NAVY,0,.166,-.035,boot);
+    mk(box(.142,.15,.024),'#171c31',0,.16,-.133,boot).rotation.x=.12;
+    mk(box(.173,.035,.047),lt(r.board,.28),0,.179,.08,boot).rotation.x=.28;
+    mk(cyl(.089,.088,.034,12),'#151d31',0,.19,-.035,boot);
+    legs.push({s,ankle:V3(s*.235,.205,-.026),hip:V3(),knee:V3(),
+      shin:mk(cyl(.088,.098,1,12),r.pants,0,0,0,body),
+      thigh:mk(cyl(.105,.089,1,12),r.pants,0,0,0,body),
+      fold:oval(body,sh(r.pants,.86),0,0,0,.091,.088,.091)});
   }
-  const legs = new THREE.Group(); body.add(legs);
-  const kneeC = sh(r.pants,.86);
+  const upper=group(body);
+  oval(upper,r.pants,0,-.024,-.008,.194,.105,.137);
+  // Quilting is part of the jacket surface, including the back visible in play.
+  const rows=[[.002,.14,.105],[.024,.183,.136]];
+  for(let i=0;i<4;i++){
+    const y=.024+.094*i, w=.184+i*.008;
+    rows.push([y+.021,w+.013,.154],[y+.066,w+.014,.153],[y+.094,w-.012,.126]);
+  }
+  rows.push([.43,.177,.126],[.451,.095,.091],[.452,0,0]);
+  mk(profile('parka',rows,24),r.jacket,0,0,0,upper);
+  mk(cyl(.184,.17,.034,20),sh(r.jacket,.64),0,.019,0,upper).scale.z=.78;
+  mk(cyl(.224,.223,.031,24),lt(r.jacket,.62),0,.347,0,upper).scale.z=.71;
+  mk(box(.015,.371,.015),sh(r.jacket,.47),0,.208,.155,upper);
+  mk(box(.021,.047,.018),SNOW,0,.357,.164,upper);
+  oval(upper,sh(r.jacket,.84),0,.416,-.091,.164,.079,.108);
+  mk(profile('gaiter',[[.392,.089,.09],[.441,.128,.127],[.478,.119,.135],
+    [.512,.122,.13],[.543,.111,.123]],18),r.gaiter,0,0,.025,upper);
+  if(r.extra==='pack'){
+    oval(upper,NAVY,0,.248,-.167,.173,.217,.102);
+    oval(upper,'#535c76',0,.202,-.24,.138,.117,.054);
+    mk(box(.214,.021,.019),r.board,0,.24,-.289,upper);
+    for(const s of [-1,1]){
+      const shoulder=V3(s*.125,.405,.123);
+      limb(V3(s*.14,.4,-.125),shoulder,.022,.022,NAVY,upper);
+      limb(shoulder,V3(s*.098,.117,.139),.022,.021,NAVY,upper);
+    }
+  }
+  const arms=[];
   for(const s of [-1,1]){
-    const A = V3(s*.22,.17,0), K = V3(s*.19,.37,.12), H = V3(s*.11,.55,-.02);
-    limb(A,K,.07,.078,r.pants,legs); limb(K,H,.082,.1,r.pants,legs);
-    mk(sph(.084,10,8),kneeC,K.x,K.y,K.z,legs);              // knee fold
+    const a=group(upper,s*.188,.361,0), elbow=group(a,s*.157,-.114,.044);
+    const end=V3(s*.159,.014,.069);
+    oval(a,r.jacket,0,0,0,.086,.085,.095);
+    limb(V3(),elbow.position,.088,.076,r.jacket,a);
+    oval(a,sh(r.jacket,.9),...elbow.position.toArray(),.078,.076,.079);
+    limb(V3(),end,.076,.061,r.jacket,elbow);
+    const cuff=group(elbow,...end.toArray());
+    cuff.rotation.y=-s*.38;
+    oval(cuff,sh(r.jacket,.55),0,0,0,.042,.067,.065);
+    oval(cuff,NAVY,s*.063,0,0,.082,.069,.058);
+    oval(cuff,NAVY,s*.04,.029,.046,.046,.032,.033);
+    arms.push({a,elbow,s});
   }
-  mk(sph(1,14,10),r.pants,0,.56,-.02,legs).scale.set(.2,.12,.14);
-
-  const upper = new THREE.Group(); upper.position.y = .56; upper.rotation.y = -.35; body.add(upper);
-  mk(cyl(.17,.17,.06,14),sh(r.jacket,.78),0,.03,0,upper);   // waist fold
-  mk(sph(1,18,14),r.jacket,0,.22,0,upper).scale.set(.19,.23,.15);
-  // puffer baffles, a light chest stripe and a zipper
-  const baf = geo('baffle', () => new THREE.TorusGeometry(1,.035,6,24)), bafC = sh(r.jacket,.84);
-  for(const y of [.13,.31]){ const m = mk(baf,bafC,0,y,0,upper); m.rotation.x = Math.PI/2; m.scale.set(.18,.142,1); }
-  mk(box(.28,.026,.05),lt(r.jacket,.45),0,.33,.13,upper);
-  mk(box(.012,.36,.012),sh(r.jacket,.5),0,.22,.15,upper);
-  mk(sph(.1,12,10),sh(r.jacket,.92),0,.42,-.07,upper);      // collar
-  mk(cyl(.075,.09,.09,14),r.gaiter,0,.47,.01,upper);         // gaiter
-  mk(sph(1,14,10),r.gaiter,0,.53,.045,upper).scale.set(.1,.055,.095);
-  if(r.extra === 'pack') mk(sph(1,12,10),'#3a4250',0,.26,-.17,upper).scale.set(.15,.19,.09);
-
-  const arms = [], elbowC = sh(r.jacket,.86);
-  for(const s of [-1,1]){
-    const a = new THREE.Group(); a.position.set(s*.18,.37,0); upper.add(a);
-    const E = V3(s*.15,-.1,.05), W = V3(s*.29,-.07,.1);
-    limb(V3(0,0,0),E,.065,.06,r.jacket,a); limb(E,W,.06,.052,r.jacket,a);
-    mk(sph(.062,10,8),elbowC,E.x,E.y,E.z,a);                // elbow fold
-    mk(sph(1,12,10),NAVY,s*.33,-.06,.11,a).scale.set(.065,.07,.06);   // mitt
-    a.userData.s = s; arms.push(a);
-  }
-
-  const head = new THREE.Group(); head.position.set(0,.62,.02); head.rotation.y = .6; upper.add(head);
-  mk(sph(.115,18,14),r.skin,0,0,0,head);
-  mk(sph(.024,8,6),sh(r.skin,.9),0,-.045,.112,head);         // nose under the goggles
-  if(r.headgear === 'hood'){
-    mk(geo('hood', () => new THREE.SphereGeometry(.15,16,10,Math.PI*.15,Math.PI*1.7)),sh(r.jacket,.92),0,.01,-.01,head).rotation.y = Math.PI;
-  } else if(r.headgear === 'beanie'){
-    mk(geo('bean', () => new THREE.SphereGeometry(.13,16,8,0,TAU,0,Math.PI*.52)),r.helmet,0,.02,0,head);
-    mk(cyl(.133,.133,.04,16),lt(r.helmet,.5),0,.015,0,head);
-    mk(sph(.05,12,10),lt(r.helmet,.7),0,.155,0,head);
+  const head=group(upper,0,.605,.037);
+  oval(head,r.skin,0,-.01,0,.134,.143,.129);
+  oval(head,sh(r.skin,.92),0,-.046,.12,.027,.027,.029);
+  if(r.headgear==='hood'){
+    oval(head,sh(r.jacket,.89),0,.012,-.067,.176,.191,.151);
+    const rim=mk(geo('hoodRim',()=>new THREE.TorusGeometry(.148,.027,8,24)),r.jacket,0,.01,.039,head);
+    rim.scale.y=1.09;
+  } else if(r.headgear==='beanie'){
+    oval(head,r.helmet,0,.092,-.013,.154,.121,.151);
+    mk(cyl(.163,.16,.065,24),lt(r.helmet,.28),0,.091,-.012,head);
+    oval(head,lt(r.helmet,.51),-.02,.217,-.019,.06,.059,.06);
   } else {
-    // helmet: one specular highlight from the key light (Phong), plus a painted gloss mark
-    mk(geo('helm', () => new THREE.SphereGeometry(.135,20,12,0,TAU,0,Math.PI*.58)),helmMat(r.helmet),0,.01,-.005,head);
-    mk(sph(1,10,8),glow('#d9deea'),.045,.115,.05,head).scale.set(.04,.014,.028);
+    mk(profile('helmet',[[-.045,.15,.144],[.033,.168,.166],[.085,.162,.161],
+      [.126,.141,.137],[.16,.103,.103],[.18,.053,.053],[.184,0,0]],24),helmMat(r.helmet),0,0,-.012,head);
+    oval(head,sh(r.helmet,.72),0,.072,.113,.151,.021,.084);
+    for(const s of [-1,1]){
+      oval(head,'#24293d',s*.129,-.032,-.02,.037,.073,.068);
+      oval(head,sh(r.helmet,.43),s*.052,.16,.069,.013,.009,.042).rotation.x=.5;
+    }
   }
-  // goggles worn over the eyes: dark frame, mirrored lens, strap round the back
-  mk(geo('gogF', () => new THREE.CylinderGeometry(.143,.143,.08,22,1,true,-1.05,2.1)),'#1e2230',0,.028,0,head);
-  mk(geo('gogL', () => new THREE.CylinderGeometry(.147,.147,.06,22,1,true,-.92,1.84)),lensMat(r.lens),0,.028,0,head);
-  mk(geo('gogS', () => new THREE.CylinderGeometry(.14,.14,.034,22,1,true,1.05,TAU-2.1)),'#1e2230',0,.028,0,head);
-
-  root.userData = {tilt, upper, legs, arms, head};
+  // Wrap a dark gasket around the mirrored visor. The lower edge dips either side of the nose.
+  mk(cyl(.17,.17,.047,24),'#191e33',0,.013,-.006,head);
+  for(const layer of [0,1]){
+    const visor=geo('visor'+layer,()=>{
+      const a=layer ? 1.04 : 1.14, radius=layer ? .182 : .176;
+      const g=new THREE.CylinderGeometry(radius,radius,layer ? .095 : .126,28,3,true,-a,a*2);
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i), y=p.getY(i);
+        p.setY(i,y*(1-.22*(x/.16)**4)+(y<0 ? .019*Math.exp(-x*x/.001):0));
+      }
+      g.computeVertexNormals(); return g;
+    });
+    mk(visor,layer?lensMat(r.lens):'#131a2c',0,.013,0,head);
+  }
+  root.userData={tilt,deck,deckGrip,upper,legs,arms,head};
+  pose(root.userData,.2,0);
   return root;
 }
-function pose(u,cr,t){
-  u.upper.position.y = .56 - .18*cr; u.upper.rotation.x = cr*.5; u.legs.scale.y = 1 - .35*cr;
-  for(const a of u.arms) a.rotation.z = a.userData.s*(.12 - cr*.55 + Math.sin(t*7 + a.userData.s)*.05);
+function pose(u,cr,t,turn=0,air=0){
+  const swing=RM?0:Math.sin(t*5)*.04;
+  u.upper.position.set(.023+turn*.025,.603-.168*cr,-.058-.084*cr+turn*.052);
+  u.upper.rotation.set(.125+cr*.53-turn*.1,-.57+turn*.3,-.13-turn*.12);
+  for(const leg of u.legs) bendKnee(leg,u.upper.position);
+  u.head.rotation.set(-.11-cr*.37,.99-turn*.24,.11+turn*.1);
+  for(const {a,elbow,s} of u.arms){
+    a.rotation.set(.06,-s*(cr*.67-air*.16),s*(.2-cr*.48+air*.47)+turn*.34+swing);
+    elbow.rotation.set(-.09,-s*(.25+cr*.55),s*(.11+cr*.3+air*.29));
+  }
 }
 
-// The yeti (character sheet 01): a hunched, 3.2-unit ape of the high snow. Long arms, heavy shoulders,
-// small deep-set eyes. Bare hide on the face, hands and feet carries the read at small sizes.
+// A coat has one contoured core and one batch of tapered, overlapping locks.
+// The locks follow each ring of the body, so they read from the chase camera too.
+function coat(parent,key,rows,material,count){
+  const shape=geo(key+'Core',()=>{
+    const g=profile(key+'Shape',rows,24);
+    const p=g.attributes.position, colors=[];
+    for(let i=0;i<p.count;i++){
+      const t=Math.floor(i/25)/(rows.length-1);
+      colors.push(.87+.13*t,.86+.14*t,.94+.06*t);
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    return g;
+  });
+  mk(shape,material,0,0,0,parent);
+  const strands=geo(key+'Tufts',()=>{
+    const r=seeded(88+count), pos=[], colors=[], idx=[], uv=[], normals=[];
+    for(let j=1;j<rows.length-1;j++){
+      const [y,rx,rz,z=0]=rows[j], [below,bx,bz,offset=0]=rows[j-1];
+      const n=Math.max(9,Math.ceil(count*rx*1.78));
+      for(let i=0;i<n;i++){
+        const a=(i+.5*(j%2)+r()*.58)*TAU/n, width=(.36+r()*.42)*TAU/n;
+        const drift=(r()-.5)*width, depth=(y-below)*(.68+r()*.86);
+        const base=pos.length/3, start=y+(r()-.5)*.125;
+        function vertex(theta,h,radX,radZ,dz,light,u,v){
+          pos.push(Math.sin(theta)*radX,h,Math.cos(theta)*radZ+dz);
+          colors.push(light,light*.985,.57+.43*light); uv.push(u,v);
+          const outward=V3(Math.sin(theta),.05+(bx-rx)*2,Math.cos(theta)).normalize();
+          normals.push(...outward.toArray());
+        }
+        const light=.90+r()*.1;
+        vertex(a-width,start,rx,rz,z,light,.01,1);
+        vertex(a,start+.063,rx*1.02,rz*1.02,z,light,.5,1);
+        vertex(a+width,start,rx,rz,z,light,.99,1);
+        vertex(a+drift*.5,y-depth*.42,(rx+bx)*.5+.057,(rz+bz)*.5+.057,(z+offset)*.5,light,.5,.55);
+        vertex(a+drift,y-depth,bx*.63+rx*.37+.075,bz*.63+rz*.37+.075,offset,.86+r()*.11,.5,0);
+        for(const k of [0,3,1,1,3,2,0,4,3,3,4,2]) idx.push(base+k);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const smoothNormal=V3(), surface=V3(), normal=g.attributes.normal;
+    for(let i=0;i<normal.count;i++){
+      smoothNormal.fromArray(normals,i*3);
+      surface.fromBufferAttribute(normal,i).lerp(smoothNormal,.85).normalize();
+      normal.setXYZ(i,surface.x,surface.y,surface.z);
+    }
+    return g;
+  });
+  mk(strands,material,0,0,0,parent);
+}
 function buildYeti(y){
-  const g = new THREE.Group(), fm = furMat(y.fur), hide = y.hide, hideDk = sh(hide,.72), arms = [];
-  blob(1.6,g,1.25);
-  const bodyG = new THREE.Group(); g.add(bodyG);
-  const F = (ws,hs,amp,x,yy,z,sx,sy,sz,p) => { const m = mk(furGeo(ws,hs,amp),fm,x,yy,z,p || bodyG); m.scale.set(sx,sy,sz); return m; };
-  const footG = geo('foot', () => new THREE.SphereGeometry(1,16,8,0,TAU,0,Math.PI/2));
+  const g=new THREE.Group(), fm=furMat(y.fur), hide=y.hide, dark=sh(hide,.57);
+  const arms=[], feet=[], elbows=[], hands=[], brows=[];
+  blob(1.75,g,1.38);
+  const bodyG=group(g);
+  coat(bodyG,'mantle',[
+    [1,.23,.34],[1.26,.66,.55],[1.54,.75,.64],[1.87,.83,.69],
+    [2.17,.99,.77],[2.45,1.08,.79,.04],[2.68,.99,.71,.08],
+    [2.91,.72,.56,.15],[3.07,.43,.35,.22],[3.12,0,0,.26]
+  ],fm,24);
   for(const s of [-1,1]){
-    F(14,12,.22, s*.42,.8,0, .4,.62,.42);                                  // short thick legs
-    mk(footG,hide,s*.45,0,.14,bodyG).scale.set(.4,.26,.56);                // flat-soled hide feet
-    for(let k=-1;k<=1;k++) mk(cone(.035,.16,5),CLAW,s*.45+k*.13,.05,.7,bodyG).rotation.x = Math.PI/2;
-  }
-  F(18,14,.18, 0,1.4,0, .85,.5,.7);                                        // haunches
-  const torso = F(36,28,.11, 0,2.05,.02, 1.0,.98,.85); torso.rotation.x = .18;   // hunched coat
-  for(const s of [-1,1]) F(18,14,.2, s*.62,2.5,.05, .62,.55,.6);           // heavy shoulders
-  F(20,16,.18, 0,2.8,.18, .58,.5,.5);                                      // fur hood round the face
-  for(const [x,z,r] of [[-.2,.24,.15],[0,.16,.18],[.2,.24,.15]]) F(10,8,.35, x,3.18,z, r,r*1.8,r);   // crown tufts
-
-  const hg = new THREE.Group(); hg.position.set(0,2.7,.8); bodyG.add(hg);
-  mk(sph(1,20,16),hide,0,0,0,hg).scale.set(.34,.36,.22);                   // face shield
-  mk(sph(1,16,10),hideDk,0,.14,.14,hg).scale.set(.3,.08,.11);              // brow ridge
-  mk(sph(1,16,12),lt(hide,.1),0,-.12,.12,hg).scale.set(.2,.14,.12);        // muzzle
-  for(const s of [-1,1]){
-    mk(sph(1,10,8),MOUTH,s*.13,.04,.19,hg).scale.set(.085,.06,.04);        // deep-set sockets
-    mk(sph(.036,10,8),y.eyes,s*.13,.04,.212,hg);
-    mk(sph(.018,8,6),'#140a0c',s*.13,.04,.238,hg);
-    mk(sph(.009,6,4),glow('#ffffff'),s*.13+.013,.054,.246,hg);
-  }
-  mk(sph(1,12,8),hideDk,0,-.05,.225,hg).scale.set(.07,.042,.04);           // nose
-  mk(sph(1,16,10),MOUTH,0,-.19,.2,hg).scale.set(.15,.07,.06);              // open mouth
-  for(const s of [-1,1]) mk(cone(.022,.075,5),CLAW,s*.085,-.15,.245,hg).rotation.x = Math.PI;   // fangs
-  if(y.acc === 'horns'){ for(const s of [-1,1]) mk(cone(.12,.45,8),'#f3e2c2',s*.42,.42,-.2,hg).rotation.z = -s*.5; }
-  else if(y.acc === 'mohawk'){ for(let i=-2;i<=2;i++) mk(cone(.09,.36,6),y.eyes,0,.58-Math.abs(i)*.05,-.25+i*.15,hg); }
-  else if(y.acc === 'muffs'){
-    for(const s of [-1,1]) mk(sph(.2,12,10),'#e8562a',s*.58,.05,-.22,hg);
-    mk(geo('band', () => new THREE.TorusGeometry(.6,.05,8,20,Math.PI)),'#edb65a',0,.05,-.22,hg);
+    const foot=group(g,s*.412,0,0);
+    feet.push(foot);
+    const leg=group(foot,0,.165,0);
+    foot.userData.leg=leg;
+    coat(leg,'thigh',[[0,.193,.222],[.177,.327,.35],[.44,.353,.367],
+      [.712,.344,.371],[.91,.352,.329],[1.192,.303,.281],[1.35,0,0]],fm,27);
+    mk(profile('paw',[[0,.334,.46,.13],[.074,.377,.541,.145],
+      [.172,.35,.505,.126],[.292,.235,.308,.033],[.31,0,0]],16),hide,0,0,0,foot);
+    for(let j=-1;j<=1;j++){
+      const z=.661-Math.abs(j)*.07;
+      oval(foot,dark,j*.185,.094,z-.091,.108,.094,.143);
+      mk(cone(.042,.166,7),CLAW,j*.185,.076,z+.08,foot).rotation.x=1.69;
+    }
   }
 
-  // long arms hanging to the knees, hide hands with claws
-  const handG = sph(1,16,12), crease = geo('crease', () => new THREE.TorusGeometry(.1,.012,6,12,Math.PI));
+  const head=group(bodyG,0,2.715,.63);
+  coat(head,'ruff',[[-.49,.19,.17],[-.345,.427,.34],[-.128,.544,.448],
+    [.096,.548,.432],[.298,.463,.347],[.478,.303,.227],[.562,0,0]],fm,32);
+  oval(head,hide,0,-.024,.348,.389,.381,.228);
+  oval(head,lt(hide,.15),0,-.137,.5,.278,.195,.125);
+  const mouth=oval(head,MOUTH,0,-.222,.592,.195,.082,.054);
+  const tongue=oval(head,'#aa515d',0,-.269,.629,.109,.026,.014);
   for(const s of [-1,1]){
-    const a = new THREE.Group(); a.position.set(s*.98,2.55,.12); a.rotation.z = s*.1; bodyG.add(a);
-    F(16,14,.2, 0,-.85,0, .36,.95,.36, a);
-    mk(handG,hide,0,-1.82,.05,a).scale.set(.3,.32,.27);
-    const c = mk(crease,hideDk,0,-1.76,.3,a); c.rotation.z = Math.PI;
-    for(let k=-1;k<=1;k++) mk(cone(.03,.16,5),CLAW,k*.1,-2.17,.1,a).rotation.x = Math.PI;
+    oval(head,dark,s*.148,.051,.541,.128,.098,.046);
+    oval(head,glow(y.eyes),s*.145,.044,.578,.061,.06,.024);
+    oval(head,'#151329',s*.14,.043,.599,.029,.039,.012);
+    oval(head,glow('#fffbe3'),s*.14+.016,.064,.612,.013,.013,.006);
+    brows.push(oval(head,sh(hide,.69),s*.162,.155,.562,.174,.061,.065));
+    mk(cone(.033,.12,8),CLAW,s*.128,-.208,.637,head).rotation.x=Math.PI;
+  }
+  oval(head,dark,0,-.06,.608,.119,.067,.055);
+  for(const s of [-1,1]) oval(head,'#1b1827',s*.056,-.067,.651,.027,.016,.013);
+  if(y.acc==='horns'){
+    for(const s of [-1,1]){
+      const horn=group(head,s*.397,.302,0);
+      horn.rotation.z=-s*.63;
+      mk(profile('horn',[[0,.14,.14],[.162,.118,.118],[.305,.075,.075,-.042],[.505,0,0,-.194]],12),
+        '#f2dfba',0,0,0,horn);
+    }
+  } else if(y.acc==='mohawk'){
+    for(let i=-2;i<=2;i++) mk(cone(.119,.433,8),y.eyes,0,.581-.055*Math.abs(i),i*.156,head);
+  } else if(y.acc==='muffs'){
+    for(const s of [-1,1]){
+      oval(head,'#9a3d31',s*.55,.021,.04,.168,.241,.238);
+      oval(head,'#f7693b',s*.607,.021,.04,.153,.202,.195);
+    }
+    mk(geo('band',()=>new THREE.TorusGeometry(.586,.043,8,24,Math.PI)),'#edb65a',0,.035,.04,head);
+  }
+  for(const s of [-1,1]){
+    const a=group(bodyG,s*.882,2.476,.051);
     arms.push(a);
+    a.rotation.z=s*.149;
+    coat(a,'upperArm',[[-.947,.205,.21],[-.731,.314,.313],[-.482,.368,.366],
+      [-.192,.41,.432],[.078,.38,.371],[.222,.221,.229],[.312,0,0]],fm,37);
+    const elbow=group(a,0,-.816,0);
+    elbows.push(elbow);
+    coat(elbow,'forearm',[[-.795,.166,.161],[-.661,.282,.287],[-.421,.325,.342],
+      [-.171,.303,.331],[.071,.253,.254],[.201,0,0]],fm,39);
+    const hand=group(elbow,0,-.805,.018);
+    hands.push(hand);
+    oval(hand,hide,0,-.066,.011,.304,.299,.237);
+    oval(hand,lt(hide,.081),-s*.237,-.121,.116,.106,.181,.109).rotation.z=-s*.3;
+    for(let j=-1;j<=1;j++){
+      const yy=-.278+.044*Math.abs(j);
+      oval(hand,sh(hide,.91),j*.161,yy,.042,.093,.178,.141);
+      mk(cone(.039,.154,7),CLAW,j*.161,yy-.207,.076,hand).rotation.x=Math.PI-.29;
+    }
   }
-  g.userData = {arms, bodyG};
+  const grip=group(hands[1],0,-.16,-.10);
+  g.userData={arms,bodyG,feet,head,elbows,hands,grip,brows,mouth,tongue};
   return g;
+}
+
+// Feet move in opposite phases. Drive the shoulders from the opposite leg and
+// ease the elbows open as the yeti reaches for the board.
+function yetiPose(u,state,t,phase=0,reach=0){
+  const running=state==='run' || state==='pause' || state==='caught';
+  const stride=running && !RM ? Math.sin(phase) : 0;
+  const bounce=running && !RM ? Math.abs(Math.cos(phase)) : 0;
+  const breath=RM ? 0 : Math.sin(t*2.8);
+  const roar=RM ? 0 : state==='caught' ? 1 : running ? reach : .5+.5*Math.sin(t*2.15);
+  u.bodyG.position.set(stride*.068,bounce*.101,0);
+  u.bodyG.rotation.set(running ? .073 : 0,stride*.084,-stride*.031);
+  u.bodyG.scale.set(1,1+breath*.012,1);
+  u.head.rotation.set(running ? -.15 : -.058+breath*.04,-stride*.092,breath*.034);
+  u.mouth.scale.y=.068+roar*.056;
+  u.mouth.position.y=-.213-roar*.032;
+  u.tongue.position.y=-.246-roar*.056;
+  for(let i=0;i<2;i++){
+    const s=i*2-1;
+    u.brows[i].rotation.z=s*(.196+.158*roar);
+    const step=s*stride;
+    const lift=running && !RM ? Math.max(0,s*Math.cos(phase)) : 0;
+    u.feet[i].position.set(s*.412,lift*.295,step*.407);
+    u.feet[i].rotation.x=lift*.225;
+    const leg=u.feet[i].userData.leg;
+    leg.rotation.x=-step*.336-lift*.225;
+    leg.scale.y=1-lift*.23+bounce*.052;
+    u.elbows[i].rotation.x=running ? -.55+.42*reach+.13*step : -.226;
+    u.hands[i].rotation.x=running ? -.172*reach : .09;
+    if(running) u.arms[i].rotation.x=-.42-reach*.98+step*.62*(1-reach*.76);
+    else if(state==='menu') u.arms[i].rotation.x=i ? -1.069+breath*.041 : -.128-breath*.047;
+    else if(state==='over' && i) u.arms[i].rotation.x=-2.36;
+    else u.arms[i].rotation.x=-.116+s*breath*.093;
+  }
 }
 function applyLooks(){
   if(rider) world.remove(rider); if(yeti) world.remove(yeti);
@@ -622,26 +878,33 @@ function applyLooks(){
 
 /* ---------- scene ---------- */
 const PN = 160, P = {v:new Float32Array(PN*3), life:new Float32Array(PN), i:0};
-const TN = 18, TSTEP = .4, hist = []; let trailOff = 0;
-const SNN = RM ? 0 : 240;
+const TN = 40, TSTEP = .3, hist = []; let trailOff = 0, sprayBudget = 0;
+const SNN = 240;
 let thermal = 0;
+
+function clearSpray(){
+  P.life.fill(0);
+  for(let i=0;i<PN;i++) ptsAttr.setY(i,-50);
+  ptsAttr.needsUpdate=true;
+}
+function updateSnowCount(){
+  snow.geometry.setDrawRange(0,RM ? 0 : thermal >= 2 ? Math.floor(SNN/3) : SNN);
+}
 
 function initGL(){
   renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, powerPreference:'high-performance'});
   renderer.setClearColor(0xf1eef5);
   scene = new THREE.Scene();
-  // key art sky: lavender overhead, rose, then a peach glow at the horizon
-  scene.background = canvasTex(4,256,(x,w,h) => { const g = x.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,'#bcaedb'); g.addColorStop(.2,'#cdbde2'); g.addColorStop(.32,'#e4c8dc'); g.addColorStop(.4,'#f6d6c4'); g.addColorStop(.46,'#ecdfeb'); g.addColorStop(1,'#ece4f0');
-    x.fillStyle = g; x.fillRect(0,0,w,h); });
-  scene.fog = new THREE.Fog(0xe9dfee, 50, 132);
+  scene.fog = new THREE.Fog(0xe7dced, 32, 132);
   camera = new THREE.PerspectiveCamera(62,1,.1,700);
   world = new THREE.Group(); world.rotation.x = -.13; scene.add(world);
-  // one key light from the upper right, lavender bounce from below so shadows stay lavender, never grey
-  scene.add(new THREE.HemisphereLight(0xfff6ee,0xb3abc9,.95));
-  const sun = new THREE.DirectionalLight(0xfff0e0,.55); sun.position.set(6,10,4); scene.add(sun);
-
-  shadowMat = new THREE.MeshBasicMaterial({color:0x8a7fb5, transparent:true, opacity:.22, depthWrite:false});
+  mountain = window.Alpine.build(scene,world,SPAN);
+  scene.add(new THREE.HemisphereLight(0xfff5f0,0xafa7d9,.86));
+  const sun = new THREE.DirectionalLight(0xffdfbb,.78);
+  sun.position.set(8,9,-6); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xd6deff,.32);
+  fill.position.set(-3,4,6); scene.add(fill);
+  shadowMat = new THREE.MeshBasicMaterial({map:mountain.soft,color:0x645891,transparent:true,opacity:.39,depthWrite:false});
   ringMat = new THREE.MeshBasicMaterial({color:0xe8562a, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false});
   bannerMat = new THREE.MeshLambertMaterial({map: canvasTex(256,64,(x,w,h) => {
     x.fillStyle = '#e8562a'; x.fillRect(0,0,w,h); x.fillStyle = '#ffffff'; x.fillRect(0,0,w,5); x.fillRect(0,h-5,w,5);
@@ -651,38 +914,19 @@ function initGL(){
     g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.55,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0,0,w,h); });
 
-  // two ranges of lavender peaks with snowcaps, and a low peach sun glow behind them
-  const rr = seeded(9);
-  const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(60,32), new THREE.MeshBasicMaterial({color:0xffe4c8, transparent:true, opacity:.55, fog:false, depthWrite:false}));
-  sunGlow.position.set(40,10,-470); scene.add(sunGlow);
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(16,32), new THREE.MeshBasicMaterial({color:0xfff2de, transparent:true, opacity:.8, fog:false, depthWrite:false}));
-  sunDisc.position.set(40,12,-469); scene.add(sunDisc);
-  for(let layer=0;layer<2;layer++){
-    const n = layer ? 8 : 7, col = layer ? 0xa99bd0 : 0xc2b5de, z0 = layer ? -340 : -420;
-    for(let i=0;i<n;i++){
-      const h = (layer ? 45 : 80) + rr()*60, rad = h*(.75 + rr()*.3), ry = Math.PI/4 + (rr()-.5)*.3;
-      const x0 = -340 + i*(680/(n-1)) + (rr()-.5)*40;
-      const m = new THREE.Mesh(geo(`mtn${layer}${i}`, () => new THREE.ConeGeometry(rad,h,4)), new THREE.MeshBasicMaterial({color:col, fog:false}));
-      m.position.set(x0, -44+h/2, z0 - rr()*30); m.rotation.y = ry; scene.add(m);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad*.26,h*.26,4), new THREE.MeshBasicMaterial({color:0xf6f2fa, fog:false}));
-      cap.position.set(m.position.x, -44+h-h*.13+.3, m.position.z+.5); cap.rotation.y = ry; scene.add(cap);
-    }
+  // Striped edge markers are fixed to the original trail limits.
+  const post = new THREE.CylinderGeometry(.062,.069,1.3,8,10);
+  const stripes=[];
+  for(let i=0;i<post.attributes.position.count;i++){
+    const y=post.attributes.position.getY(i);
+    const c=new THREE.Color(y>.14 && y<.4 ? '#fffaf2' : y<-.4 ? '#5b4d71' : '#ec5524');
+    stripes.push(c.r,c.g,c.b);
   }
-
-  // slope: white snow with lavender streaks
-  gtex = canvasTex(128,128,(x,w,h) => { x.fillStyle = SNOW; x.fillRect(0,0,w,h);
-    for(let i=0;i<110;i++){ x.fillStyle = `rgba(160,150,200,${.07+rr()*.15})`; x.fillRect(rr()*w, rr()*h, 1+rr()*2, 3+rr()*12); } });
-  gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(15,34);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90,204), new THREE.MeshLambertMaterial({map:gtex}));
-  ground.rotation.x = -Math.PI/2; ground.position.z = -90; world.add(ground);
-
-  for(let i=0;i<46;i++){
-    const side = i%2 ? 1 : -1, t = makeTree('#467f62','#528b6c','#62987a');
-    t.scale.setScalar(.9+rr()*.7); t.position.set(side*(6.8+Math.pow(rr(),1.4)*15),0,-138+i*(SPAN/46)+rr()*2);
-    world.add(t); decor.push(t);
-  }
+  post.setAttribute('color',new THREE.Float32BufferAttribute(stripes,3));
+  const paint = new THREE.MeshLambertMaterial({vertexColors:true});
   for(let i=0;i<24;i++){
-    const p = mk(cyl(.06,.06,1.2,8),i%4 < 2 ? '#e8562a' : '#edb65a',(i%2?1:-1)*5.95,.6,-138+Math.floor(i/2)*12.5,world); decor.push(p);
+    const p=mk(post,paint,(i%2?1:-1)*5.95,.65,-138+Math.floor(i/2)*12.5,world);
+    decor.push(p);
   }
 
   rShadow = blob(.6,world,.45);
@@ -691,18 +935,32 @@ function initGL(){
 
   // carve trail
   for(let i=0;i<TN;i++) hist.push({x:0,w:0});
-  const tg = new THREE.BufferGeometry(), idx = [];
+  const tg = new THREE.BufferGeometry(), idx = [], uv = [];
   trailAttr = new THREE.BufferAttribute(new Float32Array((TN+1)*6),3); tg.setAttribute('position',trailAttr);
-  for(let i=0;i<TN;i++){ const a = i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); }
-  tg.setIndex(idx);
-  trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color:0xdcd5ec, transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false}));
+  for(let i=0;i<=TN;i++) {
+    uv.push(0,1-i/TN,1,1-i/TN);
+    if(i<TN){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); }
+  }
+  tg.setIndex(idx); tg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  // Raised powder lips, a cool cut through the center, and a fading tail.
+  const groove=canvasTex(64,128,(x,w,h)=>{
+    const edge=x.createLinearGradient(0,0,w,0);
+    for(const [at,c] of [[0,'rgba(255,255,255,0)'],[.1,'#ffffff'],[.19,'#aaaad5'],
+      [.34,'#d9ddf3'],[.75,'#cdcfe9'],[.86,'#a1a2cb'],[.92,'#ffffff'],[1,'rgba(255,255,255,0)']]) edge.addColorStop(at,c);
+    x.fillStyle=edge; x.fillRect(0,0,w,h);
+    const fade=x.createLinearGradient(0,0,0,h);
+    fade.addColorStop(0,'white'); fade.addColorStop(1,'rgba(255,255,255,0)');
+    x.globalCompositeOperation='destination-in'; x.fillStyle=fade; x.fillRect(0,0,w,h);
+  });
+  trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({map:groove, transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false}));
   trail.frustumCulled = false; world.add(trail);
 
   // spray
   const pg = new THREE.BufferGeometry(); ptsAttr = new THREE.BufferAttribute(new Float32Array(PN*3),3);
   for(let i=0;i<PN;i++) ptsAttr.array[i*3+1] = -50;
   pg.setAttribute('position',ptsAttr);
-  pts = new THREE.Points(pg, new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.26, transparent:true, opacity:.95, depthWrite:false}));
+  pg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(PN*3),3));
+  pts = new THREE.Points(pg, new THREE.PointsMaterial({vertexColors:true, map:dotTex, size:.22, transparent:true, opacity:.84, depthWrite:false}));
   pts.frustumCulled = false; world.add(pts);
   // snowfall
   const sg = new THREE.BufferGeometry(); snowAttr = new THREE.BufferAttribute(new Float32Array(SNN*3),3);
@@ -710,6 +968,7 @@ function initGL(){
   sg.setAttribute('position',snowAttr);
   snow = new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.2, transparent:true, opacity:.9, depthWrite:false}));
   snow.frustumCulled = false; world.add(snow);
+  updateSnowCount();
 
   applyLooks();
 }
@@ -731,9 +990,9 @@ function setView(frac){
 }
 
 /* ---------- game state ---------- */
-const G = {state:'menu', time:0, dist:0, speed:12, x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0,
+const G = {state:'menu', stride:0, time:0, dist:0, speed:12, x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0,
   stumbleT:0, landT:0, mercy:0, shake:0, flash:0, flakes:0, ents:[], balls:[], pathX:0, caughtT:0, yx:0, mile:500, rowZ:-40, rowGap:25, nextPower:300, nextThrow:8, camX:0, fov:62};
-let uiT = 0, hudC = {}, tab = 'rider', toastTimer = 0, swipe = null;
+let uiT = 0, overStarted = 0, hudC = {}, tab = 'rider', toastTimer = 0, swipe = null;
 // G.tx is where the rider is heading; the rider glides toward it. Thumb drag sets it directly,
 // arrow keys step it one lane. Rows keep their safe line on one of five lanes.
 const LANE_W = 2.1, LANE_MAX = 2, TX_MAX = LANE_W*LANE_MAX;
@@ -860,7 +1119,12 @@ function stepRun(dt){
 
   if(air || G.vy > 0){
     G.vy -= 26*dt; G.jy += G.vy*dt;
-    if(G.jy <= 0){ G.jy = 0; G.vy = 0; G.landT = .28; puff(G.x,.1,0,8,2.5); haptic('light'); if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; } }
+    if(G.jy <= 0){
+      const impact=clamp(-G.vy/8,.6,1.8);
+      G.jy = 0; G.vy = 0; G.landT = .28;
+      puff(G.x,.1,0,Math.round(15*impact),2.7*impact); haptic('light');
+      if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; }
+    }
   }
   G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt); G.boost = Math.max(0,G.boost-dt);
   G.yx += (G.x-G.yx)*Math.min(1,dt*3.2);
@@ -900,9 +1164,11 @@ function stepRun(dt){
   G.balls = G.balls.filter(b => !b.dead);
 
   // edge spray, heavier the harder the carve (halved at a serious thermal state)
-  if(!RM && !air){
-    const amt = Math.abs(G.vx)/latMax + Math.abs(G.skid)*.08;
-    if(Math.random() < (.25 + amt*1.6)*(thermal >= 2 ? .5 : 1)){
+  if(!RM && G.jy <= 0){
+    const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06);
+    sprayBudget += dt*(14+amt*95)*(thermal >= 2 ? .5 : 1);
+    while(sprayBudget>=1){
+      sprayBudget--;
       const sd = G.vx === 0 ? (Math.random() < .5 ? -1 : 1) : -Math.sign(G.vx), a = ptsAttr.array, i = P.i = (P.i+1)%PN;
       a[i*3] = G.x + sd*.2; a[i*3+1] = .08; a[i*3+2] = rnd(-.5,.6);
       P.v[i*3] = sd*rnd(1,2+amt*5); P.v[i*3+1] = rnd(.8,1.5+amt*3); P.v[i*3+2] = rnd(0,2); P.life[i] = rnd(.3,.55);
@@ -919,23 +1185,25 @@ function stepCaught(dt){
   G.shake = Math.max(G.shake, .6*(1-G.caughtT));
   if(G.caughtT > 1.3) gameOver();
 }
-function stepIdle(dt){
-  G.speed += (15-G.speed)*Math.min(1,dt*2);
-  G.x = Math.sin(G.time*.6)*2.8; G.vx = Math.cos(G.time*.6)*.6*2.8*3;
-  G.yaw = clamp(G.vx/latMaxOf(G.speed),-1,1)*.62; G.skid = 0;
-  G.yx += (G.x-G.yx)*Math.min(1,dt*2);
-  if(!RM && Math.random() < .6) puff(G.x - Math.sign(G.vx)*.2, .05, .2, 1, 2);
-}
 function step(dt){
   uiT += dt;
   const st = G.state;
   G.shake = Math.max(0,G.shake-dt*2.2); G.flash = Math.max(0,G.flash-dt*2);
   flashEl.style.opacity = (G.flash*.35).toFixed(3);
   if(st === 'pause' || st === 'over' || st === 'custom') return;
+  const prevX=G.x, prevY=G.jy, previousStride=G.stride;
+  if(st!=='menu') G.stride=(G.stride+dt*(6.5+Math.min(42,G.speed)*.133))%TAU;
   G.time += dt;
-  if(st === 'run') stepRun(dt); else if(st === 'caught') stepCaught(dt); else stepIdle(dt);
-  const d = G.speed*dt;
-  gtex.offset.y = (gtex.offset.y + d/6) % 1;
+  if(st === 'run') stepRun(dt); else if(st === 'caught') stepCaught(dt);
+  const d = st === 'menu' ? 0 : G.speed*dt;
+  if(d) mountain.scroll(d);
+  G.camX += (G.x*.8 - G.camX)*Math.min(1,dt*7);
+  if(!RM && st==='run' && G.gap<.44 && Math.cos(previousStride)*Math.cos(G.stride)<=0){
+    // A foot plants as its lift phase ends. Emit locally so the snow trails behind it.
+    const side=Math.sign(Math.sin(G.stride));
+    const depth=chaserDepth();
+    puff(chaserX(depth,chaseCameraDepth(1-G.gap))-.412*side,.06,depth-.407,8,2.8);
+  }
   for(const o of decor){ o.position.z += d; if(o.position.z > 12) o.position.z -= SPAN; }
   for(const e of G.ents){
     e.m.position.set(e.x,0,e.z);
@@ -944,37 +1212,66 @@ function step(dt){
   }
   G.ents = G.ents.filter(e => { if(e.gone) return false; if(e.z > 12){ release(e); return false; } return true; });
   // particles
-  const a = ptsAttr.array;
+  const a = ptsAttr.array, tint=pts.geometry.attributes.color;
   for(let i=0;i<PN;i++){
     if(P.life[i] <= 0) continue;
     P.life[i] -= dt; P.v[i*3+1] -= 9*dt;
+    const f = Math.min(1,P.life[i]*4);
+    tint.setXYZ(i,.78+.22*f,.81+.19*f,.98+.02*f);
     a[i*3] += P.v[i*3]*dt; a[i*3+1] += P.v[i*3+1]*dt; a[i*3+2] += (P.v[i*3+2] + G.speed*.5)*dt;
     if(P.life[i] <= 0 || a[i*3+1] < 0){ P.life[i] = 0; a[i*3+1] = -50; }
   }
-  ptsAttr.needsUpdate = true;
-  const sa = snowAttr.array;
-  for(let i=0;i<SNN;i++){
-    sa[i*3+2] += (G.speed*.45+3)*dt; sa[i*3+1] -= 1.6*dt;
+  ptsAttr.needsUpdate = tint.needsUpdate = true;
+  const sa = snowAttr.array, snowCount = snow.geometry.drawRange.count;
+  for(let i=0;i<snowCount;i++){
+    sa[i*3+2] += (st === 'menu' ? .5 : G.speed*.45+3)*dt; sa[i*3+1] -= 1.6*dt;
     if(sa[i*3+2] > 8){ sa[i*3+2] -= 42; sa[i*3] = G.camX + rnd(-16,16); }
     if(sa[i*3+1] < 0) sa[i*3+1] += 11;
   }
-  snowAttr.needsUpdate = true;
+  if(snowCount) snowAttr.needsUpdate = true;
   // trail
   trailOff += d;
-  while(trailOff >= TSTEP){ trailOff -= TSTEP; hist.unshift({x:G.x, w: G.jy > 0 ? 0 : .16}); hist.pop(); }
+  // Interpolate samples so fast turns have a smooth groove even at low frame rates.
+  const width = .215 + Math.min(.13,Math.abs(G.vx)*.012);
+  while(trailOff >= TSTEP){
+    trailOff -= TSTEP;
+    const h=hist.pop();
+    h.x=lerp(prevX,G.x,1-trailOff/d);
+    h.w=prevY>0 || G.jy>0 ? 0 : width;
+    hist.unshift(h);
+  }
   const ta = trailAttr.array;
   for(let i=0;i<=TN;i++){
-    const hx = i ? hist[i-1].x : G.x, w = i ? hist[i-1].w : (G.jy > 0 ? 0 : .16), z = i ? trailOff+(i-1)*TSTEP : 0;
+    const hx = i ? hist[i-1].x : G.x, w = i ? hist[i-1].w : (G.jy > 0 ? 0 : width), z = i ? trailOff+(i-1)*TSTEP : 0;
     ta[i*6] = hx-w; ta[i*6+1] = .02; ta[i*6+2] = z; ta[i*6+3] = hx+w; ta[i*6+4] = .02; ta[i*6+5] = z;
   }
   trailAttr.needsUpdate = true;
-  G.camX += (G.x*.8 - G.camX)*Math.min(1,dt*7);
 }
 
 /* ---------- render ---------- */
+const posedPoint=V3();
+function levelDeck({deck,tilt}){
+  // A carve or a stumble can bring either edge down. Find the lowest point
+  // on the rotated base so the visual board rides at the simulation height.
+  const base=deck.geometry.attributes.position;
+  let lowest=Infinity;
+  for(let i=0;i<base.count;i+=7){
+    lowest=Math.min(lowest,
+      posedPoint.fromBufferAttribute(base,i).applyQuaternion(tilt.quaternion).y,
+      posedPoint.fromBufferAttribute(base,i+5).applyQuaternion(tilt.quaternion).y);
+  }
+  tilt.position.y=.015-lowest;
+}
+function chaserDepth(){ return lerp(1.9,9.5,G.gap); }
+function chaseCameraDepth(close){ return 6.6+close*2.6+.75*smooth(.3,.78,close); }
+function chaserX(depth,camZ){
+  // At the yeti's depth, keep its shoulder to the left of the camera-to-rider line.
+  return lerp(G.x,G.camX,depth/camZ)-2.28;
+}
 function render(){
-  const st = G.state, u = rider.userData, ya = yeti.userData.arms, portrait = V.W < V.H;
-  const chase = !(st === 'custom' || st === 'over');
+  const st = G.state, u = rider.userData, beast = yeti.userData, portrait = V.W < V.H;
+  u.tilt.position.y=0;
+  const chase = st === 'run' || st === 'caught' || st === 'pause';
   trail.visible = pts.visible = chase; rShadow.visible = chase; bubble.visible = chase && G.shield;
   for(const b of G.balls){
     const k = 1 - b.t/b.T;
@@ -982,69 +1279,100 @@ function render(){
     b.ball.position.set(lerp(G.yx,b.x,k), lerp(2.6,.3,k) + Math.sin(Math.PI*k)*3.2, lerp(8,0,k));
   }
   ringMat.opacity = .55 + .4*Math.sin(G.time*22);
-  if(chase){
-    const air = G.jy > 0, latMax = latMaxOf(G.speed);
-    rider.visible = !(G.mercy > 0 && st === 'run' && Math.floor(G.time*18)%2 === 0);
-    rider.position.set(G.x,G.jy,0); rider.rotation.set(0,0,0);
-    const wob = G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
-    u.tilt.rotation.set(wob, -G.yaw - clamp(G.skid*.04,-.35,.35), -clamp(G.vx/latMax,-1,1)*.42);
-    // squash on landing, stretch while rising, a tiny breathing bounce while riding
-    const sq = RM ? 0 : (G.landT > 0 ? Math.sin(G.landT/.28*Math.PI)*.24 : 0) - (air ? clamp(G.vy*.012,-.06,.1) : 0) + (air ? 0 : Math.sin(G.time*9)*.02);
-    u.tilt.scale.set(1+sq*.55, 1-sq, 1+sq*.55);
-    pose(u, G.duckT > 0 ? 1 : air ? .45 : .15+.04*Math.sin(G.time*9), G.time);
-    rShadow.position.set(G.x,.03,0); rShadow.scale.set(.6-Math.min(.3,G.jy*.2), .45-Math.min(.2,G.jy*.15), 1);
+  if(st === 'menu'){
+    // A front three-quarter view of the player's own gear against the ridgeline.
+    const h=V.H-(V.panel || $('menuPanel').offsetHeight)+30;
+    const breath=RM ? 0 : Math.sin(uiT*2.9);
+    const aspect=V.W/h;
+    const z=Math.max(5.65,1.58+3.57/aspect);
+    camera.position.set(0,1.14,z); camera.lookAt(0,1.38,0);
+    camera.fov=46; setView(Math.min(1,h/V.H));
+    rider.visible=yeti.visible=rShadow.visible=true;
+    rider.position.set(.62,0,1.43); rider.rotation.set(0,-1.24,0);
+    u.tilt.rotation.set(0,0,0); u.tilt.scale.setScalar(1);
+    pose(u,.44+breath*.055,RM?0:uiT*.48);
+    rShadow.position.set(.56,.03,1.5); rShadow.rotation.z=-1.39; rShadow.scale.set(.51,1.14,1);
+    yeti.position.set(-1.16,0,-3.25); yeti.rotation.set(0,.33+breath*.04,0);
+    yetiPose(beast,st,uiT);
+  } else if(chase){
+    const air = G.jy > 0;
+    rider.visible = true;
+    rider.position.set(G.x,G.jy,0); rider.rotation.set(0,0,0,'XYZ');
+    const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
+    const turn=clamp(G.yaw/.62,-1,1);
+    const landing=RM || air ? 0 : Math.sin(G.landT/.28*Math.PI);
+    const lift=air ? smooth(0,.82,G.jy) : 0;
+    const edge=-turn*(.29-.17*lift);
+    u.tilt.rotation.set(wob+(RM?0:lift*G.vy*.026),-G.yaw-clamp(G.skid*.032,-.27,.27),edge);
+    u.tilt.scale.setScalar(1);
+    levelDeck(u);
+    const tuck=smooth(0,.075,.6-G.duckT)*smooth(0,.11,G.duckT);
+    const stance=.17+.23*Math.abs(turn)+(RM ? 0 : .028*Math.sin(G.time*7));
+    const compression=lerp(lerp(stance,.60,lift)+.55*landing,1,tuck);
+    pose(u,compression,G.time,turn,lift);
+    rShadow.position.set(G.x-.25-G.jy*.32,.03,.2+G.jy*.18);
+    rShadow.rotation.z=-.86;
+    rShadow.scale.set(.48+G.jy*.07,1.12+G.jy*.12,1);
     bubble.position.set(G.x,G.jy+.7,0);
 
-    // the menu shows the yeti looming at a fixed distance, like the key art
-    const menu = st === 'menu';
-    const c = st === 'caught' ? 1 : (st === 'run' || st === 'pause') ? 1-G.gap : menu ? .45 : 0;
-    const camZ = 6.6+c*2.6, camY = 3.5+c*1.3;
-    const yz = st === 'caught' ? lerp(1.9,.9,Math.min(1,G.caughtT*1.5)) : lerp(1.9,9.5,menu ? .35 : G.gap);
+    const c = st === 'caught' ? 1 : 1-G.gap;
+    const camZ = chaseCameraDepth(c), camY = 3.5+c*1.3;
+    const yz = st === 'caught' ? lerp(1.9,.9,Math.min(1,G.caughtT*1.5)) : chaserDepth();
     const vis = smooth(1.2,3,camZ-yz);
     yeti.visible = c > 0 && vis > .01;
-    // yeti hops: squashes wide on landing, stretches tall in the air
-    const hop = RM ? 0 : Math.abs(Math.sin(G.time*7)), land = 1-hop;
-    yeti.position.set(G.yx - 1.7*(st === 'caught' ? Math.max(0,1-G.caughtT*2) : 1), -3.9*(1-vis) + hop*.38, yz); yeti.rotation.set(0,Math.PI,0);
-    yeti.userData.bodyG.scale.set(.97+.11*land*land, 1.05-.16*land*land, .97+.11*land*land);
-    const reach = clamp((c-.45)/.5,0,1);
-    ya.forEach((a,i) => { a.rotation.x = -(.9+.7*reach) + Math.sin(G.time*9+i*Math.PI)*.4*(1-reach*.6); });
+    const catchUp = st === 'caught' ? smooth(0,.5,G.caughtT) : 0;
+    yeti.position.set(lerp(chaserX(yz,camZ),G.yx,catchUp), -3.9*(1-vis), yz);
+    yeti.rotation.set(0,Math.PI,0);
+    if(yeti.visible) yetiPose(beast,st,G.time,G.stride,clamp((c-.45)/.5,0,1));
 
     const sk = G.shake > .01 && !RM ? G.shake : 0;
     camera.position.set(G.camX+(Math.random()-.5)*sk*.5, camY+(Math.random()-.5)*sk*.35, camZ);
-    camera.lookAt(lerp(G.camX,G.x,.5),1,-8);
-    camera.rotation.z += -G.vx*.006;
-    const fv = (portrait ? 72 : 60) + clamp((G.speed-20)*.22,0,8) + (G.boost > 0 ? 5 : 0);
+    camera.lookAt(lerp(G.camX,G.x,.5)-1.85*smooth(.29,.76,c),1,-8);
+    if(!RM) camera.rotation.z -= clamp(G.yaw*.081,-.055,.055);
+    const fv = (portrait ? 72 : 60) + (RM ? 0 : clamp((G.speed-20)*.22,0,8) + (G.boost > 0 ? 5 : 0));
     G.fov += (fv-G.fov)*.1; camera.fov = G.fov;
     setView(1);
   } else if(st === 'custom'){
     const isR = tab === 'rider';
     rider.visible = isR; yeti.visible = !isR;
     if(isR){
-      rider.position.set(0,0,0); rider.rotation.set(0,uiT*.7,0); u.tilt.rotation.set(0,0,Math.sin(uiT*1.3)*.1); pose(u,.15,uiT);
+      rider.position.set(0,0,0); rider.rotation.set(0,RM ? -1.45 : -1.45+uiT*.7,0); u.tilt.rotation.set(0,0,0); pose(u,.23,uiT);
       const b = RM ? 0 : Math.sin(uiT*4)*.03; u.tilt.scale.set(1+b*.5,1-b,1+b*.5);
-      camera.position.set(0,.95,3.1); camera.lookAt(0,.66,0);
+      camera.position.set(0,.97,2.64); camera.lookAt(0,.67,0);
     } else {
-      yeti.position.set(0,0,0); yeti.rotation.set(0,Math.sin(uiT*.7)*.6,0);
-      const b = RM ? 0 : Math.sin(uiT*3)*.03; yeti.userData.bodyG.scale.set(1+b*.6,1-b,1+b*.6);
-      ya.forEach((a,i) => { a.rotation.x = -.15 + Math.sin(uiT*2+i*2)*.15; });
-      camera.position.set(0,1.9,7.4); camera.lookAt(0,1.62,0);
+      yeti.position.set(0,0,0); yeti.rotation.set(0,RM ? 0 : Math.sin(uiT*.7)*.53,0);
+      yetiPose(beast,st,uiT);
+      camera.position.set(0,1.95,6.47); camera.lookAt(0,1.72,0);
     }
     camera.fov = 42; setView(.4);
   } else {
     // game over: the yeti holds the rider up by the board
     yeti.visible = rider.visible = true;
-    yeti.position.set(0,0,0); yeti.rotation.set(0,Math.sin(uiT*.8)*.15,0); yeti.userData.bodyG.scale.set(1,1,1); u.tilt.scale.set(1,1,1);
-    ya[0].rotation.x = -.2 + Math.sin(uiT*2)*.15; ya[1].rotation.x = -2.5;
-    rider.position.set(1.16,4.02,1.2); rider.rotation.set(0,0,Math.PI+Math.sin(uiT*5)*.2); u.tilt.rotation.set(0,0,0); pose(u,.2,uiT);
+    yeti.position.set(0,0,0); yeti.rotation.set(0,0,0);
+    yetiPose(beast,st,uiT);
+    const captureTime=uiT-overStarted;
+    if(!RM) beast.arms[1].rotation.x+=.32*(1-smooth(0,.42,captureTime));
+    rider.rotation.set(0,-1.47,Math.PI+(RM?0:Math.sin(captureTime*4)*.136),'ZXY');
+    beast.grip.getWorldPosition(rider.position);
+    world.worldToLocal(rider.position);
+    // Keep the board edge in the hand as the arm lifts and the rider swings.
+    rider.position.sub(posedPoint.copy(u.deckGrip).applyQuaternion(rider.quaternion));
+    u.tilt.scale.setScalar(1); u.tilt.rotation.set(0,0,0);
+    pose(u,.2,RM ? 0 : uiT);
     camera.position.set(.5,2.3,8.4); camera.lookAt(.5,2.15,0);
     camera.fov = 46; setView(.42);
   }
+  // Preserve the artwork's aspect on wide desktop previews.
+  const extent = Math.max(1, camera.aspect*Math.tan(camera.fov*Math.PI/360)*1.13);
+  mountain.backdrop.scale.set(extent,extent,1);
+  mountain.backdrop.position.y=.18*242*extent;
   renderer.render(scene,camera);
 }
 
 /* ---------- flow ---------- */
 function setState(st){
   G.state = st;
+  if(st === 'over') overStarted=uiT;
   for(const id of ['menu','custom','pause','over']) $(id).hidden = id !== st;
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
   native({type:'state', state:st});   // the shell hides the home indicator and defers edge gestures during a run
@@ -1054,7 +1382,9 @@ function resetWorld(){
   clearEnts();
   Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0,
     flakes:0, pathX:0, caughtT:0, yx:0, camX:0});
-  for(const h of hist) h.w = 0;
+  for(const h of hist){ h.w = 0; h.x = 0; }
+  trailOff = sprayBudget = G.stride = 0;
+  clearSpray();
   swipe = null;
 }
 function startRun(){
@@ -1062,6 +1392,7 @@ function startRun(){
   resetWorld();
   Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:500, rowZ:-40, nextPower:rnd(320,520), nextThrow:G.time+rnd(6,9)});
   G.rowGap = rowDist();
+  G.fov=V.W<V.H ? 72 : 60;
   hudC = {};
   setState('run'); sfx.roar(); toast('Drop in');
 }
@@ -1208,7 +1539,16 @@ function wire(){
   // leaving the foreground pauses a run; coming back stays on the pause screen
   document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else kick(); });
   window.addEventListener('pagehide', pause);
-  if(window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+  motionPreference?.addEventListener('change', ({matches}) => {
+    RM=matches;
+    updateSnowCount();
+    if(RM){ G.fov=V.W<V.H ? 72 : 60; clearSpray(); }
+    kick();
+  });
+  if(window.ResizeObserver){
+    new ResizeObserver(resize).observe(stage);
+    new ResizeObserver(entries=>{ V.panel=entries[0].borderBoxSize?.[0]?.blockSize || $('menuPanel').offsetHeight; }).observe($('menuPanel'));
+  } else window.addEventListener('resize', resize);
 }
 
 /* ---------- loop ---------- */
@@ -1237,16 +1577,17 @@ if(DEBUG) window.__FLY_G = G;   // debug builds only: inspect game state from th
 window.FLY = {
   pause,
   // ProcessInfo.ThermalState raw value: 0 nominal, 1 fair, 2 serious, 3 critical
-  thermal(level){ const was = thermal >= 2; thermal = level|0; if(snow) snow.geometry.setDrawRange(0, thermal >= 2 ? (SNN/3)|0 : SNN); if(renderer && was !== (thermal >= 2)) resize(); }
+  thermal(level){ const was = thermal >= 2; thermal = level|0; if(snow) updateSnowCount(); if(renderer && was !== (thermal >= 2)) resize(); }
 };
 
 function start(){
   load();
   refreshMenu(); refreshMute();
   try{
-    if(!window.THREE) throw new Error('3D library did not load');
+    if(!window.THREE || !window.Alpine) throw new Error('Game scripts did not load');
     initGL();
   }catch(err){
+    console.error('Could not initialize the slope',err);
     $('menu').querySelector('.how').textContent = 'This game needs WebGL, and it could not start here.';
     $('bPlay').disabled = true; $('bCustom').disabled = true; setState('menu'); return;
   }
