@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f1eef5">
-<title>Fall Line Yeti</title>
+<title>Abominable Snowboarder</title>
 <style>
 /* Look from the character sheets (Yeti Fall Line characters.pdf): lavender snow light, deep navy type,
    ember orange and glacier teal accents, heavy rounded display type. System fonts only, so nothing loads from the network. */
@@ -93,10 +93,10 @@ p{margin:0}
 /* The title and controls frame the mountain instead of covering the chase. */
 #menu{padding:0;background:none;justify-content:flex-end;overflow:hidden}
 #menu header{position:absolute;top:calc(var(--st) + clamp(8px,1.4vh,22px));text-align:center;width:100%;pointer-events:none}
-#menu h1{font-size:min(12.2vw,6.3vh,78px);color:var(--ink);font-style:italic;white-space:nowrap;
+#menu h1{font-size:min(11.4vw,5.2vh,66px);color:var(--ink);font-style:italic;white-space:nowrap;
   letter-spacing:-.055em;line-height:1.14;-webkit-text-stroke:.105em #fffaf5;paint-order:stroke fill;
   filter:drop-shadow(0 .075em 0 #403762) drop-shadow(0 .08em .15em #473b7344)}
-#menu h1 span{color:var(--orange)}
+#menu h1 span{color:var(--orange);display:block}   /* the name sits on two lines */
 #menu .eyebrow{color:#352952;margin-top:9px;font-size:clamp(.64rem,2.65vw,.82rem)}
 #menuPanel{position:relative;width:100%;max-height:56%;overflow-y:auto;overscroll-behavior:contain;
   border-radius:28px 28px 0 0;background:linear-gradient(#fffdfd,#f3f1fb);box-shadow:0 -5px 22px #53447525;
@@ -234,7 +234,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 
   <section class="screen" id="menu" aria-label="Main menu">
     <header>
-      <h1>Fall Line <span>Yeti</span></h1>
+      <h1>Abominable <span>Snowboarder</span></h1>
       <p class="eyebrow">One mountain. One yeti. No brakes.</p>
     </header>
     <div id="menuPanel"><div class="card" id="menuMain">

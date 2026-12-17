@@ -1,4 +1,4 @@
-# Fall Line Yeti · Phase 5
+# Abominable Snowboarder · Phase 5
 
 **iPhone performance, Game Center and TestFlight** · Draft · December 14, 2026
 
@@ -10,7 +10,7 @@ Start measuring the current build now. Repeat the same routes after [progression
 
 | Area | Current project | Work for the beta |
 |---|---|---|
-| Identity | The app displays **Fall Line Yeti**. Some artwork reverses the words. | Use **Fall Line Yeti** consistently, subject to name availability. Confirm the developer account, permanent bundle ID and app record before distribution. |
+| Identity | The app displays **Abominable Snowboarder** (renamed from Fall Line Yeti on December 16, 2026). | Use **Abominable Snowboarder** consistently, subject to name availability. Confirm the developer account, permanent bundle ID and app record before distribution. |
 | Signing | Both configurations in the [Xcode project](ios/FallLineYeti.xcodeproj/project.pbxproj) use `com.example.FallLineYeti` and an empty team. | Set the team and registered identifier for both builds. Keep automatic signing. Add Game Center capability and verify the signed entitlement. |
 | Targets | Portrait iPhone, iOS 17.0 minimum, version 1.0, build 1. | Retain the deployment target for testing. Increment the build number on each upload. Record the commit, build number, Xcode version and SDK in the beta notes. |
 | Offline resources | Xcode copies the [web folder](web/index.html) into the app. | Compare the archive with the source. Verify Three.js, scenery, progression files and notices load in airplane mode. Keep development shortcuts and the debug overlay out of Release. |

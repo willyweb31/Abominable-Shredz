@@ -1,4 +1,4 @@
-# Fall Line Yeti · Phase 2
+# Abominable Snowboarder · Phase 2
 
 **Character models and animation** | 12 December 2026
 

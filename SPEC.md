@@ -1,4 +1,6 @@
-# Fall Line Yeti: Spec and Handoff
+# Abominable Snowboarder: Spec and Handoff
+
+The game was renamed from *Fall Line Yeti* on December 16, 2026. Internal identifiers keep the old name.
 
 Version 6 (character models and animation), 2026-12-12
 
@@ -300,7 +302,7 @@ States stay the same: `menu`, `custom`, `run`, `pause`, `caught`, `over`.
 - **Chase framing** The visible yeti stays to the left of the rider until capture. Tests project the models at three portrait sizes and check for blocked sight lines. Confirm the feel on hardware, particularly during hits and jumps.
 - **iOS build** An unsigned Debug build for generic iOS passed. Signing, installation and on-device performance still need verification.
 - **Not checked on a device:** haptics, the ambient audio session with the ringer switch off, edge-gesture deferral, and the thermal path.
-- **Name.** The character sheets and key art say "Yeti Fall Line"; the app and this spec say "Fall Line Yeti". Pick one before reserving the name in App Store Connect.
+- **Name.** Decided: **Abominable Snowboarder**, subtitle "Outrun the yeti". The character sheets and key art still say "Yeti Fall Line" and need updated title art.
 - **App icon** is a first pass drawn from the yeti sheet. Replace it with final art.
 - **Customizer sheet background** is `rgba(251,250,253,.99)` on purpose. A fully opaque scrolling panel over the WebGL canvas blanked the canvas in headless Chromium.
 - **Shadow tradeoff** Trees have projected silhouette textures and moving characters use soft contact shadows. There is no live shadow map.
@@ -347,7 +349,7 @@ The drafts below describe proposed work. The current build includes the [Phase 2
 - Review the privacy policy, App Privacy answers, required API reasons and any tracking permissions against the final build.
 - Complete the age rating questionnaire and review regional results.
 - Recheck export compliance against the existing `ITSAppUsesNonExemptEncryption` declaration.
-- Confirm availability of “Fall Line Yeti” when setting up the App Store Connect record.
+- Confirm availability of “Abominable Snowboarder” when setting up the App Store Connect record.
 
 ## 11. Tuning cheat sheet
 

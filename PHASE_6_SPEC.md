@@ -1,4 +1,4 @@
-# Fall Line Yeti · Phase 6
+# Abominable Snowboarder · Phase 6
 
 **Monetization and App Store release** · Draft · December 14, 2026
 
@@ -60,7 +60,7 @@ Run local StoreKit tests first, then repeat with the configured product on a dev
 
 ### What the product page should show
 
-Use **Fall Line Yeti** if available. Proposed subtitle **Carve, trick and escape**. Show real portrait gameplay from the release candidate. The existing 1024 × 1024 icon has no alpha channel. Review the artwork at Home Screen size and confirm the final title matches.
+Use **Abominable Snowboarder** if available. Proposed subtitle **Outrun the yeti**. Show real portrait gameplay from the release candidate. The existing 1024 × 1024 icon has no alpha channel. Review the artwork at Home Screen size and confirm the final title matches.
 
 | Order | Screenshot | What a new player should understand |
 |---|---|---|

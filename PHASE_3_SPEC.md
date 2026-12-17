@@ -1,4 +1,4 @@
-# Fall Line Yeti · Phase 3
+# Abominable Snowboarder · Phase 3
 
 **Draft for playtesting** · December 14, 2026
 
