@@ -1,63 +1,10 @@
 // Run with node tests/scene.cjs. Uses the actual Three.js scene graph and camera.
-// The DOM and GPU are stubbed. This does not measure iPhone frame time or shader output.
+// The DOM and GPU are stubbed (tests/harness.cjs). This does not measure iPhone frame time or shader output.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const THREE = require('../web/vendor/three.min.js');
-const read = name => fs.readFileSync(path.join(__dirname, '../web', name), 'utf8');
-
-class TestRenderer {
-  render(scene, camera) { scene.updateMatrixWorld(); camera.updateMatrixWorld(); }
-  setViewport() {}
-  setScissor() {}
-  setScissorTest() {}
-  setClearColor() {}
-  setSize() {}
-  setPixelRatio() {}
-  clear() {}
-}
-function load(reduced) {
-  const noop = () => {};
-  const drawing = new Proxy({}, {get: (_,key) => key.startsWith('create') ? () => ({addColorStop:noop}) : noop});
-  const element = () => ({
-    listeners:{}, addEventListener(type,listener){ this.listeners[type]=listener; },
-    style:{}, classList:{toggle:noop}, focus:noop, setAttribute:noop, insertBefore:noop,
-    clientWidth:390, clientHeight:844, setPointerCapture:noop,
-    getContext:()=>drawing, getBoundingClientRect:()=>({width:390,height:844}), offsetHeight:320
-  });
-  const elements = new Map();
-  const document = {createElement:element, addEventListener:noop, getElementById(id){
-    if(!elements.has(id)) elements.set(id,element());
-    return elements.get(id);
-  }};
-  let motionChanged;
-  const matchMedia = () => ({matches:reduced, addEventListener(_, listener){ motionChanged=listener; }});
-  const env = vm.createContext({
-    window:{matchMedia,addEventListener:noop}, document, console, location:{search:''},
-    THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:noop,
-    setTimeout:noop, clearTimeout:noop
-  });
-  vm.runInContext(read('alpine.js'),env);
-  const source=read('index.html').split('<script>')[1].split('</script>')[0];
-  // Exercise the game closure without starting the browser's animation loop.
-  const game = vm.runInContext(source.slice(0,source.indexOf('const hot = window.'))+`
-    initGL(); wire(); resize(); S.muted=true;
-    return {G,V,S,scene,camera,yeti,rider,snow,trail,pts,startRun,step,render,jump,duck,hit,pause,resume,addEnt,startTrick,RAMP,DIFFS,
-      caught,toMenu,looks(r,y){
-        Object.assign(S.rider,r); Object.assign(S.yeti,y); applyLooks();
-        return {rider,yeti};
-      },thermal:window.FLY.thermal,custom(who){tab=who; setState('custom')}};
-  })();`,env);
-  game.setMotion = matches => motionChanged({matches});
-  game.touch = (type,clientX,clientY,timeStamp) => document.getElementById('game').listeners['pointer'+type]({
-    pointerType:'touch', pointerId:1, clientX, clientY, timeStamp
-  });
-  return game;
-}
+const {THREE, load} = require('./harness.cjs');
 
 for(const reduced of [false,true]){
-  const game=load(reduced);
+  const game=load({reduced});
   const {G,V,S,scene,camera,yeti,rider,trail,snow,pts,RAMP,DIFFS}=game;
   const ray=new THREE.Raycaster(), point=new THREE.Vector3(), boardToSlope=new THREE.Matrix4();
   const finite = a => a.every(Number.isFinite);
@@ -77,6 +24,8 @@ for(const reduced of [false,true]){
     });
   }
   function checkChase(){
+    // Outfit changes rebuild the models, so read the current ones.
+    const {rider,yeti}=game;
     assert.ok(rider.visible && yeti.visible);
     if(G.gap<.26){
       point.set(0,2.23,0).applyMatrix4(yeti.userData.bodyG.matrixWorld).project(camera);
@@ -282,10 +231,11 @@ for(const reduced of [false,true]){
   land(); assert.equal(G.flakes,0);
 
   // A changed outfit must rebuild the articulated groups and keep every joint connected.
-  for(const headgear of ['helmet','hood','beanie']){
-    for(const boardStyle of ['solid','split','stripe']){
-      for(const acc of ['none','horns','mohawk','muffs']){
-        const actors=game.looks({headgear,boardStyle,extra:boardStyle==='solid'?'none':'pack'},{acc});
+  for(const headgear of ['helmet','hood','beanie','summit']){
+    for(const boardStyle of ['solid','split','stripe','switchback','aurora']){
+      for(const acc of ['none','horns','mohawk','muffs','goggles','crown']){
+        const extra=['none','pack','patrol'][(boardStyle.length+acc.length)%3];
+        const actors=game.looks({headgear,boardStyle,extra},{acc});
         for(const [W,H] of [[375,667],[430,932]]){
           Object.assign(V,{W,H});
           for(const who of ['rider','yeti']){
@@ -295,10 +245,11 @@ for(const reduced of [false,true]){
         game.toMenu(); tick();
         Object.values(actors).forEach(checkFraming);
         game.startRun(); G.gap=.22; G.tx=-2.1;
+        Object.assign(G,{nextThrow:Infinity,mercy:10});
         for(let i=0;i<22;i++){
           if(i===6) game.jump();
           if(i===15) game.duck();
-          tick();
+          tick(); checkChase();
           const {legs,upper}=actors.rider.userData;
           for(const {hip,ankle,knee} of legs){
             assert.ok(Math.abs(hip.distanceTo(knee)-.225)<1e-6);
@@ -310,6 +261,10 @@ for(const reduced of [false,true]){
           assert.equal(Math.min(...feet.map(foot=>foot.position.y)),0);
           if(reduced) assert.ok(feet.every(foot=>foot.position.z===0));
         }
+        // The capture pose holds the rider up by the board: both characters stay in frame.
+        game.caught(); for(let i=0;i<90 && G.state==='caught';i++) tick();
+        assert.equal(G.state,'over');
+        for(let i=0;i<8;i++){ tick(); Object.values(actors).forEach(checkFraming); }
       }
     }
   }

@@ -1,0 +1,38 @@
+{
+  "identifier" : "6E1F2C3A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6747000001",
+      "localizations" : [
+        {
+          "description" : "Sunrise board, striped racing jacket and a pom hat for the yeti.",
+          "displayName" : "First Chair Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.firstchair.v1",
+      "referenceName" : "First Chair Pack",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

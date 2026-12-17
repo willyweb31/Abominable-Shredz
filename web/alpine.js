@@ -197,7 +197,7 @@ window.Alpine = (() => {
     ground.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
     const surface=new THREE.Mesh(ground,new THREE.MeshBasicMaterial({map,vertexColors:true}));
     surface.rotation.x=-Math.PI/2; surface.position.z=-86; world.add(surface);
-    return map;
+    return {map, material:surface.material};
   }
 
   // Two copies of a continuous snowbank. Its inner edge stays outside the poles.
@@ -229,14 +229,105 @@ window.Alpine = (() => {
     const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
     const sections=[new THREE.Mesh(g,m), new THREE.Mesh(g,m)];
     world.add(...sections);
-    return offset=>{
+    return {material:m, move(offset){
       sections[0].position.z=14+offset-span;
       sections[1].position.z=14+offset-span*2;
-    };
+    }};
+  }
+
+  // Several colored boxes merged into one vertex-colored geometry, so a prop is one draw call.
+  function merged(parts) {
+    const pos=[], col=[];
+    for(const [w,h,d,x,y,z,tint,rz=0] of parts){
+      const b=new THREE.BoxGeometry(w,h,d).toNonIndexed();
+      if(rz) b.rotateZ(rz);
+      b.translate(x,y,z);
+      const c=color(tint), p=b.attributes.position;
+      for(let i=0;i<p.count;i++){ pos.push(p.getX(i),p.getY(i),p.getZ(i)); col.push(c.r,c.g,c.b); }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    return g;
+  }
+
+  // Section props, built once. Each instance has a fixed slot on the 150 m loop and only shows
+  // where the course position under it belongs to a section that uses it.
+  function props(world, span, r) {
+    const flat=new THREE.MeshBasicMaterial({vertexColors:true});
+    // Frozen Canyon: layered blue rock faces standing on the banks.
+    const wall=merged([[3.2,4.6,13.4,0,2.3,0,'#6f86bf'],[3.5,1.3,13,.15,1.2,0,'#8ea6d8'],
+      [3.3,1.1,12.6,-.1,3.1,.2,'#a9bfe6'],[3.4,.35,13.2,0,4.72,0,'#eef4ff'],[1.2,2.4,3,-1.7,1.2,-3,'#5c72aa']]);
+    const walls={mesh:new THREE.InstancedMesh(wall,flat,24), entries:[]};
+    for(let i=0;i<24;i++){
+      const side=i%2 ? -1 : 1;
+      walls.entries.push({x:side*(8.9+r()*.9), z:Math.floor(i/2)*span/12, scale:.85+r()*.45, turn:(r()-.5)*.2});
+    }
+    // Ski Resort: cabins beside the trail and slalom flags on the banks.
+    const cabin=merged([[3.4,2.2,2.8,0,1.1,0,'#8a5a3c'],[3.9,.28,3.3,-.95,2.55,0,'#3a4250',.55],[3.9,.28,3.3,.95,2.55,0,'#3a4250',-.55],
+      [3.6,.2,3.2,-.9,2.75,0,'#f5f2fb',.55],[3.6,.2,3.2,.9,2.75,0,'#f5f2fb',-.55],[.7,.6,.05,-.8,1.3,1.42,'#ffd27a'],[.7,.6,.05,.8,1.3,1.42,'#ffd27a']]);
+    const cabins={mesh:new THREE.InstancedMesh(cabin,flat,4), entries:[]};
+    for(let i=0;i<4;i++) cabins.entries.push({x:(i%2 ? -1 : 1)*(11.5+r()*2), z:i*span/4+r()*8, scale:.9+r()*.3, turn:(r()-.5)*.6});
+    const flag=merged([[.06,1.5,.06,0,.75,0,'#3a4250'],[.05,.5,.62,0,1.22,.31,'#ffffff']]);
+    const flags={mesh:new THREE.InstancedMesh(flag,flat,12), entries:[]};
+    for(let i=0;i<12;i++){
+      const side=i%2 ? -1 : 1;
+      flags.entries.push({x:side*6.9, y:.35, z:i*span/12, scale:1, turn:0});
+      flags.mesh.setColorAt(i,color(i%4<2 ? '#e8562a' : '#3d74c9'));
+    }
+    // One chairlift crossing per loop. Towers stand well outside the trail and the chairs hang
+    // above the highest jump, so nothing here can touch the rider.
+    const lift=new THREE.Group(), steel=new THREE.MeshBasicMaterial({color:0x4d5470});
+    for(const s of [-1,1]){
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(.35,8.6,.35),steel); tower.position.set(s*10.5,4.3,0); lift.add(tower);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,2.4),steel); arm.position.set(s*10.5,8.5,0); lift.add(arm);
+    }
+    for(const z of [-1,1]){ const cable=new THREE.Mesh(new THREE.BoxGeometry(21,.05,.05),steel); cable.position.set(0,8.45,z); lift.add(cable); }
+    const chair=merged([[.05,1.7,.05,0,-.85,0,'#4d5470'],[1.3,.12,.6,0,-1.7,.1,'#e8562a'],[1.3,.6,.1,0,-1.45,-.2,'#e8562a']]);
+    const chairs=[];
+    for(let k=0;k<4;k++){ const c=new THREE.Mesh(chair,flat); c.position.set(0,8.45,k%2 ? 1 : -1); lift.add(c); chairs.push(c); }
+    lift.visible=false; world.add(lift);
+    const sets=[walls,cabins,flags];
+    for(const set of sets){ set.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); set.mesh.frustumCulled=false; world.add(set.mesh); }
+    return {walls, cabins, flags, lift, chairs, sets, material:flat, steel};
+  }
+
+  // Sky effects live on the backdrop, so they follow its framing.
+  function effects(backdrop, world) {
+    const r=random(901);
+    const curtains=texture(512,128,(c,w,h)=>{
+      for(let i=0;i<34;i++){
+        const x=r()*w, width=10+r()*36, top=r()*h*.3, hue=r()<.6 ? '120,255,200' : r()<.5 ? '120,200,255' : '190,140,255';
+        const g=c.createLinearGradient(0,top,0,h);
+        g.addColorStop(0,`rgba(${hue},0)`); g.addColorStop(.35,`rgba(${hue},${.18+r()*.25})`); g.addColorStop(1,`rgba(${hue},0)`);
+        c.fillStyle=g; c.fillRect(x,top,width,h-top);
+      }
+    });
+    curtains.wrapS=THREE.RepeatWrapping;
+    const aurora=new THREE.Mesh(new THREE.PlaneGeometry(484,96),new THREE.MeshBasicMaterial({map:curtains,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,fog:false,depthWrite:false,depthTest:false}));
+    aurora.position.set(0,58,.5); aurora.renderOrder=-9; aurora.visible=false; backdrop.add(aurora);
+    const cloud=texture(256,128,(c,w,h)=>{
+      for(let i=0;i<60;i++){
+        const x=w*(.15+r()*.7), y=h*(.35+r()*.5), rad=10+r()*34, g=c.createRadialGradient(x,y,0,x,y,rad);
+        g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)');
+        c.fillStyle=g; c.fillRect(0,0,w,h);
+      }
+    });
+    const powder=new THREE.Mesh(new THREE.PlaneGeometry(190,70),new THREE.MeshBasicMaterial({map:cloud,transparent:true,opacity:0,
+      fog:false,depthWrite:false,depthTest:false}));
+    powder.position.set(95,-18,.6); powder.renderOrder=-8; powder.visible=false; backdrop.add(powder);
+    // Gust spray rises from the banks well beyond the nearest 70 m of trail.
+    const spray=[];
+    for(const s of [-1,1]){
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(16,6),new THREE.MeshBasicMaterial({map:cloud,transparent:true,opacity:0,depthWrite:false}));
+      m.position.set(s*12,2.5,-96); m.visible=false; world.add(m); spray.push(m);
+    }
+    return {aurora, powder, spray};
   }
 
   function build(scene,world,span) {
-    const backdrop=panorama(scene), snow=snowfield(world), moveBanks=banks(world,span);
+    const backdrop=panorama(scene), snow=snowfield(world), bank=banks(world,span);
     const soft=shadeMap(false);
     const needles=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
     const shapes=[0,1,2].map(spruce);
@@ -266,26 +357,59 @@ window.Alpine = (() => {
       }
       batches.push({trees,entries});
     }
-    const matrix=new THREE.Matrix4();
+    const extra=props(world,span,random(733)), fx=effects(backdrop,world);
+    const matrix=new THREE.Matrix4(), turn=new THREE.Matrix4();
     let offset=0;
     function scroll(d) {
       offset=(offset+d)%span;
-      snow.offset.y=offset/10;
-      moveBanks(offset);
+      snow.map.offset.y=offset/10;
+      bank.move(offset);
+    }
+    // Place the instanced scenery for a rider at course distance dist. at(course) returns the
+    // section's scenery: tree scale, and whether canyon walls or resort props stand there.
+    function view(dist, at, time=0, still=true) {
       let j=0;
       for(const {trees,entries} of batches) {
         for(let i=0;i<count;i++){
           const {x,y,z,scale}=entries[i], depth=(z+offset)%span-span+14;
-          matrix.makeScale(scale,scale,scale).setPosition(x,y,depth);
+          const k=scale*at(dist-depth).trees;
+          matrix.makeScale(k,k,k).setPosition(x,y,depth);
           trees.setMatrixAt(i,matrix);
           matrix.setPosition(x,0,depth); shadows.setMatrixAt(j++,matrix);
         }
         trees.instanceMatrix.needsUpdate=true;
       }
       shadows.instanceMatrix.needsUpdate=true;
+      for(const set of extra.sets){
+        const key=set===extra.walls ? 'walls' : 'resort';
+        for(let i=0;i<set.entries.length;i++){
+          const e=set.entries[i], depth=(e.z+offset)%span-span+14, k=at(dist-depth)[key] ? e.scale : 0;
+          matrix.makeRotationY(e.turn).multiply(turn.makeScale(k,k,k)).setPosition(e.x,e.y||0,depth);
+          set.mesh.setMatrixAt(i,matrix);
+        }
+        set.mesh.instanceMatrix.needsUpdate=true;
+      }
+      const liftDepth=(span*.5+offset)%span-span+14;
+      extra.lift.visible=!!at(dist-liftDepth).resort;
+      extra.lift.position.z=liftDepth;
+      if(extra.lift.visible) for(let k=0;k<extra.chairs.length;k++) extra.chairs[k].position.x=(still ? k*5.2 : (time*2.2+k*5.2)%20.8)-10.4;
     }
-    scroll(0);
-    return {tree,soft,scroll,backdrop};
+    // Multiply the unlit scenery by the section palette (night dims the snow and pines).
+    function tint(ground, pines) {
+      snow.material.color.copy(ground); bank.material.color.copy(ground);
+      extra.material.color.copy(ground); extra.steel.color.setRGB(.3*ground.r,.33*ground.g,.44*ground.b);
+      needles.color.copy(pines);
+    }
+    // aurora and powder are 0..1 section weights; gust is 0..1 for the current snow gust.
+    function sky(aurora, powder, gust, time, still) {
+      fx.aurora.visible=aurora>.01; fx.aurora.material.opacity=aurora*.9;
+      if(!still) fx.aurora.material.map.offset.x=time*.004;
+      fx.powder.visible=powder>.01; fx.powder.material.opacity=powder*(.55+.35*gust);
+      fx.powder.position.x=still ? 95 : 95-14*Math.sin(time*.07);
+      for(const m of fx.spray){ m.visible=gust>.01; m.material.opacity=gust*.7; }
+    }
+    scroll(0); view(0,()=>({trees:1}));
+    return {tree,soft,scroll,view,tint,sky,backdrop,fx,props:extra};
   }
   return {build};
 })();

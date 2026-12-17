@@ -37,6 +37,8 @@ The game builds meshes and generates audio locally (no imported models or audio 
 | `web/index.html` | The game and character models. Runs in the iOS app or a WebGL browser. |
 | `web/alpine.js` | Generates the panorama, snow, banks, trees and shadows. The app bundles the entire web folder. |
 | `tests/scene.cjs` | Offline scene and camera checks. Run `node tests/scene.cjs` from the repository root. |
+| `tests/progression.cjs` | Offline checks for save migration, run settlement, unlocks, combos and practice. Run `node tests/progression.cjs`. |
+| `tests/harness.cjs` | Loads the game into Node with the DOM, GPU, storage and iOS bridge stubbed. Shared by both test files. |
 | `web/vendor/three.min.js` | Three.js r128 (MIT), bundled so nothing loads from the network. |
 | `ios/FallLineYeti.xcodeproj` | Xcode project for the iOS app (UIKit, `WKWebView`). |
 | `ios/FallLineYeti/` | Swift shell: `AppDelegate`, `SceneDelegate`, `GameViewController`, `Platform/` (haptics, persistence, audio), `Info.plist`, `Assets.xcassets` (app icon, launch color). |
@@ -306,10 +308,19 @@ States stay the same: `menu`, `custom`, `run`, `pause`, `caught`, `over`.
 
 ## 10. Roadmap to the App Store
 
+The drafts below describe proposed work. The current build includes the [Phase 2 characters](PHASE_2_SPEC.md), marked ramps, grabs and spins. Start physical device profiling now and repeat it as each phase lands.
+
+| Draft | Milestone |
+|---|---|
+| [Phase 3](PHASE_3_SPEC.md) | Learn a trick, bank flakes and equip a first unlock. |
+| [Phase 4](PHASE_4_SPEC.md) | Ride six sections of one mountain and dodge two new yeti moves. |
+| [Phase 5](PHASE_5_SPEC.md) | Verify performance and saved progress on iPhone, then test distance leaderboards in a signed beta. |
+| [Phase 6](PHASE_6_SPEC.md) | Validate optional purchases and restoration, prepare the App Store listing and release the game. |
+
 ### Engineering
 
 1. ~~Decide Approach A or B and create the Xcode project~~ Done: Approach B, `ios/`. Still to do: set bundle ID and team, confirm minimum iOS.
-2. Port the simulation first, with no rendering, and write tests: the row generator always leaves a reachable line, swept collision never skips, gap math matches 5.3.
+2. Exercise the existing simulation without rendering. Test reachable lines, swept collisions and the gap math in section 5.3.
 3. ~~Pool entities instead of creating nodes per spawn.~~ Done.
 4. Hand-play on a small iPhone and a Pro Max; check the HUD and the close-yeti camera in tall portrait.
 5. ~~Add a debug overlay: speed, `prog()`, gap, safe line, fps, thermal state.~~ Done (`?debug`, or any Debug build of the app).
@@ -319,27 +330,24 @@ States stay the same: `menu`, `custom`, `run`, `pause`, `caught`, `over`.
 
 1. Tune carving rates and `latMax` by hand on a small iPhone and a Pro Max.
 2. ~~Add tricks in the air (spin or grab) for bonus flakes.~~ Done.
-3. Add more terrain variety after snow ramps, including rollers, narrow chutes and a second biome after 2,000 m.
-4. Yeti behaviors: swipe attack at close range, more than one throw pattern.
+3. Introduce Pine Forest at 500 m, then Frozen Canyon, Ski Resort, Avalanche Zone and Night Mountain. Test chutes and ice before adding physical rollers.
+4. Add a split throw and a close swipe with visible warnings and a reachable escape.
 
 ### Monetization and retention
 
-1. Flake economy: persist total flakes, price the customizer options, lock most by default.
-2. In-app purchases with StoreKit 2: a flake pack or two and a one-time "remove ads". Include a Restore Purchases button (required).
-3. Rewarded ads: "continue once" on the game-over screen, "double flakes" after a run. Put both behind one `Ads` protocol so the SDK (AdMob, AppLovin MAX or similar) can be swapped. Ads only when the player taps to watch; no interstitials mid-run.
-4. Game Center: a leaderboard per difficulty (best distance) and a few achievements.
-5. Analytics events: `run_start`, `run_end` (distance, cause, difficulty), `item_unlocked`, `ad_shown`, `purchase`.
-6. Daily missions for retention.
+1. Keep current looks free and let players spend banked flakes on six new cosmetics.
+2. Add Game Center distance leaderboards per difficulty and four achievements. Keep local best scores separate.
+3. The proposed launch offer is one optional, permanent cosmetic pack with StoreKit 2 and Restore Purchases. The game can also launch free without the pack.
+4. The original roadmap included flake packs, optional videos for a continue or extra flakes, ad removal, event analytics and daily missions. Revisit those after launch using player feedback and the conditions in the Phase 6 draft.
 
 ### Submission checklist
 
 - App icon (1024 x 1024, no transparency): first pass in place. Launch screen: solid `#f1eef5` in place.
 - Screenshots for the required iPhone sizes, plus an optional 15 to 30 s app preview video.
-- Privacy policy URL and App Privacy answers. Ad and analytics SDKs collect data and must be declared, along with their privacy manifests.
-- App Tracking Transparency prompt only if an ad SDK uses the advertising identifier for tracking; otherwise serve non-personalized ads and skip the prompt.
-- Age rating questionnaire (expect 4+).
-- Export compliance: no non-exempt encryption (set `ITSAppUsesNonExemptEncryption` to NO).
-- Reserve the name "Fall Line Yeti" in App Store Connect early.
+- Review the privacy policy, App Privacy answers, required API reasons and any tracking permissions against the final build.
+- Complete the age rating questionnaire and review regional results.
+- Recheck export compliance against the existing `ITSAppUsesNonExemptEncryption` declaration.
+- Confirm availability of “Fall Line Yeti” when setting up the App Store Connect record.
 
 ## 11. Tuning cheat sheet
 

@@ -7,6 +7,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Audio.configureSession()
+        Store.shared.start()        // Transaction.updates listener first, so no transaction is missed
+        GameCenter.shared.start()   // sign-in is optional; the game is playable before and without it
         return true
     }
 
