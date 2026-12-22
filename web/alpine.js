@@ -296,11 +296,17 @@ window.Alpine = (() => {
   function effects(backdrop, world) {
     const r=random(901);
     const curtains=texture(512,128,(c,w,h)=>{
-      for(let i=0;i<34;i++){
-        const x=r()*w, width=10+r()*36, top=r()*h*.3, hue=r()<.6 ? '120,255,200' : r()<.5 ? '120,200,255' : '190,140,255';
-        const g=c.createLinearGradient(0,top,0,h);
-        g.addColorStop(0,`rgba(${hue},0)`); g.addColorStop(.35,`rgba(${hue},${.18+r()*.25})`); g.addColorStop(1,`rgba(${hue},0)`);
-        c.fillStyle=g; c.fillRect(x,top,width,h-top);
+      // Three folded ribbons, drawn a column at a time. Whole numbers of waves make the texture wrap cleanly,
+      // and each column fades to nothing at both ends so no edge shows against the sky.
+      for(const [hue,base,waves,gain] of [['96,255,190',.62,2,.5],['110,205,255',.5,3,.3],['190,130,255',.4,1,.32]]){
+        const shift=r()*TAU;
+        for(let x=0;x<w;x++){
+          const a=x/w*TAU, foot=h*(base+.13*Math.sin(a*waves+shift)+.05*Math.sin(a*5+shift*2)), tall=h*(.34+.07*Math.sin(a*4+shift));
+          const ray=.62+.2*Math.sin(a*23+shift)+.18*Math.sin(a*41+shift*3), alpha=gain*ray*(.55+.45*Math.sin(a*waves+shift*1.7));
+          const top=Math.max(0,foot-tall), g=c.createLinearGradient(0,top,0,foot+h*.1);
+          g.addColorStop(0,`rgba(${hue},0)`); g.addColorStop(.72,`rgba(${hue},${alpha})`); g.addColorStop(1,`rgba(${hue},0)`);
+          c.fillStyle=g; c.fillRect(x,top,1,foot+h*.1-top);
+        }
       }
     });
     curtains.wrapS=THREE.RepeatWrapping;

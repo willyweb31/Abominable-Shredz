@@ -3,12 +3,15 @@
 // seeded course replays with a bot. Defaults: 150 seeds per rating to 3,500 m (about a minute in all).
 // The spec's full pass is node tests/mountain.cjs 1000 3500 (about three minutes).
 // To look at one failure: node tests/mountain.cjs trace <rating> <seed> <from m> <to m> [steps/s].
+// To run parts in parallel: node tests/mountain.cjs <seeds> <distance> rules | <rating> [steps/s].
 // See tests/harness.cjs for the stubs.
 const assert = require('node:assert/strict');
 const {load} = require('./harness.cjs');
 
 const SEEDS = Number(process.argv[2]) || 150;
 const TO = Number(process.argv[3]) || 3500;
+// Optional parts, so slow runs can go side by side: 'rules' (no replays) or a rating, then steps per second.
+const PART = process.argv[4], HZ = Number(process.argv[5]) || 0;
 const RATINGS = ['blue','black','double'];
 
 const tick = (game, dt = 1/60) => {
@@ -305,6 +308,7 @@ function moves(reduced){
 // the game proved before showing the warning. Any damage is a failure with its seed, distance and context.
 // The bot models the glide with the same step as the game it is playing.
 const STEP = {h:1/60};
+const ease = (rate,dt) => 1-(1-rate/60)**(dt*60);
 const solid = e => !e.gone && !e.done && !['ramp','ice','flake','shield','wax'].includes(e.kind);
 const depth = e => ({tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, wall:.9}[e.kind]);
 // When the bot jumps or tucks, in seconds before the obstacle arrives: as late as is safe, to keep steering.
@@ -316,7 +320,7 @@ const width = e => ({tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, 
 function glideAt(game, tx, until){
   const {G} = game, cap = (6+.16*G.speed)*1.5*(G.stumbleT > 0 ? .5 : 1), h = STEP.h, air = G.jy > 0 || G.vy > 0;
   let px = G.x, vx = G.vx;
-  for(let t=0; t<until; t+=h){ vx += (clamp((tx-px)*10,-cap,cap)-vx)*Math.min(1,h*(air ? 10 : G.onIce ? 14 : 20)); px += vx*h; }
+  for(let t=0; t<until; t+=h){ vx += (clamp((tx-px)*10,-cap,cap)-vx)*ease(air ? 10 : G.onIce ? 14 : 20,h); px += vx*h; }
   return px;
 }
 // What steering to tx (with the stepRun glide) runs into before the horizon (s): 0 nothing, 1 only rocks, logs,
@@ -342,7 +346,7 @@ function glideHits(game, tx, horizon, near, jumpAt = Infinity){
   let px = G.x, vx = G.vx, firstJump = Infinity, actions = 0, tucks = 0, last = -1, lastTuck = null;
   for(let t=h; t<horizon; t+=h){
     const air = t < land || (t > jumpAt && t < jumpAt+.585);
-    vx += (clamp((tx-px)*10,-cap,cap)-vx)*Math.min(1,h*(air ? 10 : G.onIce ? 14 : 20)); px += vx*h;
+    vx += (clamp((tx-px)*10,-cap,cap)-vx)*ease(air ? 10 : G.onIce ? 14 : 20,h); px += vx*h;
     for(const o of near){
       if(Math.abs(o.ta-t) > o.d || Math.abs(px-o.x) >= o.w) continue;
       // (lead has a step of slack: the bot acts on the first step inside it)
@@ -429,7 +433,7 @@ function replay(seeds, to, dt = 1/60){
   const game = load({});
   game.S.muted = true;
   game.thermal(2);
-  for(const diff of RATINGS) for(let seed=1; seed<=seeds; seed++) failures.push(...replayOne(game,diff,seed,to,stats,null,dt));
+  for(const diff of RATINGS.filter(d => !PART || d === PART)) for(let seed=1; seed<=seeds; seed++) failures.push(...replayOne(game,diff,seed,to,stats,null,dt));
   return {failures, stats};
 }
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -442,11 +446,15 @@ if(process.argv[2] === 'trace'){
   console.log(replayOne(game,diff,Number(seed),Number(until)+5,stats,[Number(from),Number(until)],1/(Number(hz) || 60)));
   process.exit(0);
 }
-for(const reduced of [false,true]) sections(reduced);
-terrain();
-for(const reduced of [false,true]) moves(reduced);
+if(PART && PART !== 'rules' && !RATINGS.includes(PART)) throw new Error(`Unknown part ${PART}`);
+if(!PART || PART === 'rules'){
+  for(const reduced of [false,true]) sections(reduced);
+  terrain();
+  for(const reduced of [false,true]) moves(reduced);
+}
 let failed = [];
-for(const [dt, seeds] of [[1/60, SEEDS], [1/30, Math.ceil(SEEDS/5)], [1/120, Math.ceil(SEEDS/5)]]){
+const passes = PART === 'rules' ? [] : HZ ? [[1/HZ, SEEDS]] : [[1/60, SEEDS], [1/30, Math.ceil(SEEDS/5)], [1/120, Math.ceil(SEEDS/5)]];
+for(const [dt, seeds] of passes){
   const started = Date.now();
   const {failures, stats} = replay(seeds, TO, dt);
   console.log(`Replayed ${stats.runs} courses (${seeds} seeds per rating) to ${TO} m at ${Math.round(1/dt)} steps/s in ${((Date.now()-started)/1000).toFixed(1)} s:`,

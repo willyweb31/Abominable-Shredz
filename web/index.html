@@ -178,6 +178,38 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .stats3.four dd{font-size:clamp(1.05rem,5vw,1.4rem)}
 .purse-line{font-weight:700;font-size:.95rem;color:var(--ink-2)}
 .purse-line svg{width:15px;height:15px;vertical-align:-2px;margin-right:2px}
+/* Flow, close calls and goals */
+.flow{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:800;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.flow-bar{flex:1;height:7px;background:rgba(42,40,72,.12);border-radius:99px;overflow:hidden}
+.flow-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--violet),#c46be0);transition:width .2s ease-out}
+.flow.full{color:var(--violet)}
+.flow.full .flow-fill{background:linear-gradient(90deg,#f6c64f,var(--orange))}
+.send{position:absolute;left:50%;bottom:calc(var(--sb) + 9%);transform:translateX(-50%);font-family:var(--display);font-weight:900;font-size:1.3rem;letter-spacing:.02em;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#f2873f,var(--orange));padding:11px 26px 13px;border-radius:99px;box-shadow:0 5px 0 var(--orange-deep),0 0 0 6px rgba(232,86,42,.22);pointer-events:none;animation:throb .8s ease-in-out infinite}
+@keyframes throb{50%{transform:translateX(-50%) scale(1.07)}}
+.call{position:absolute;top:53%;left:50%;font-family:var(--display);font-weight:900;font-size:1.25rem;font-style:italic;white-space:nowrap;color:var(--violet);
+  -webkit-text-stroke:.24em #fffdfb;paint-order:stroke fill;pointer-events:none;animation:rise .8s ease-out both}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,20%) scale(.6)}18%{opacity:1;transform:translate(-50%,-10%) scale(1.15)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+#vignette{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 46%,transparent 48%,rgba(120,18,40,.62) 118%);transition:opacity .25s}
+#rush{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(255,226,170,.34) 118%);transition:opacity .2s}
+.goals{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.goals li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:8px;font-size:.84rem;font-weight:700;line-height:1.25;color:var(--ink-2);
+  padding:6px 10px;border-radius:11px;background:linear-gradient(90deg,#e0daf6 var(--p,0%),#f0eef8 var(--p,0%))}
+.goals .n{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.goals .r{display:inline-flex;align-items:center;gap:3px;color:var(--violet)}
+.goals .r svg{width:12px;height:12px}
+.goals li.done{background:#d3efe8;color:#17595c}
+/* Results stay short enough that Run it back is on screen without scrolling, and it sticks if they are not. */
+#over .card{gap:9px}
+#over h2.big{font-size:clamp(1.9rem,8.4vw,2.6rem)}
+#over .story{font-size:.95rem;line-height:1.3}
+#over .best{font-size:.9rem;line-height:1.3}
+#over .purse-line{font-size:.86rem}
+#over .how:empty{display:none}
+#over .actions{position:sticky;bottom:calc(-1*(var(--sb) + 16px));padding:6px 0 calc(var(--sb) + 12px);margin-bottom:calc(-1*var(--sb) - 12px);background:linear-gradient(rgba(251,250,253,0),#fbfafd 10px)}
+@media (max-height:730px){#over .story{display:none}#over .eyebrow{font-size:.7rem}#over .card{gap:7px}}
+@media (max-height:730px){#menu .goals li{padding:3px 9px;font-size:.78rem}#menu .goals{gap:3px}}
+@media (prefers-reduced-motion:reduce){.send{animation:none}.call{animation-duration:.8s;animation-timing-function:steps(1)}.flow-fill{transition:none}}
 @media (prefers-reduced-motion:reduce){.toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}.rate,.btn,.sw{transition:none}h1 span,.gap.danger{animation:none}}
 </style>
 </head>
@@ -212,9 +244,13 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
     <div class="gap" id="gapBox">
       <div class="gap-lab"><span>Yeti gap</span><span id="hGap">24 m</span></div>
       <div class="gap-bar"><div class="gap-fill" id="gapFill"></div></div>
+      <div class="flow" id="flowBox"><span>Flow</span><div class="flow-bar"><div class="flow-fill" id="flowFill"></div></div></div>
     </div>
   </div>
 
+  <div class="call" id="call0" aria-hidden="true" hidden></div>
+  <div class="call" id="call1" aria-hidden="true" hidden></div>
+  <div class="send" id="send" hidden>Tap to send it</div>
   <div class="toast" id="toast" hidden></div>
   <div class="cue" id="cue" role="status" aria-live="polite" hidden></div>
   <div class="sr" id="sr" role="status" aria-live="polite"></div>
@@ -254,7 +290,8 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <button class="btn ghost small" id="bBoards" type="button" hidden>Leaderboards</button>
       </div>
       <p class="best meta"><span id="menuBest"></span><span class="purse" id="menuWallet"></span></p>
-      <p class="how">Slide to steer. Flick up to jump or down to tuck.<br>On a marked ramp, flick up to grab or sideways to spin.</p>
+      <p class="how" id="menuHow">Slide to steer. Flick up to jump or down to tuck.<br>On a marked ramp, flick up to grab or sideways to spin.</p>
+      <ul class="goals" id="menuGoals" aria-label="Goals" hidden></ul>
     </div>
     <div class="card" id="menuOffer" hidden>
       <p class="lab">First run</p>
@@ -293,12 +330,16 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
   </section>
 
   <section class="screen" id="pause" aria-label="Paused" hidden>
-    <div class="card">
+    <div class="card boxed">
       <h2 class="big">Paused</h2>
-      <p class="how">Ride a marked snow ramp for more airtime. Flick up to grab or sideways to spin. Land tricks on consecutive ramps for combo points.</p>
+      <p class="how">Ride a marked snow ramp for more airtime. Flick up to grab or sideways to spin, then flick again to string tricks together. Close calls and tricks fill Flow. When it's full, tap to send it.</p>
+      <ul class="goals" id="pauseGoals" aria-label="Goals"></ul>
       <div class="actions">
         <button class="btn" id="bResume" type="button">Keep riding</button>
-        <button class="btn ghost small" id="bQuit" type="button">End run</button>
+        <div class="row">
+          <button class="btn ghost small" id="bMusic" type="button" aria-pressed="true">Music on</button>
+          <button class="btn ghost small" id="bQuit" type="button">End run</button>
+        </div>
       </div>
     </div>
   </section>
@@ -311,10 +352,11 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <dl class="stats3 four">
         <div><dt>Distance</dt><dd id="oDist">0 m</dd></div>
         <div><dt>Flakes</dt><dd id="oFlakes">0</dd></div>
-        <div><dt>Combo bonus</dt><dd id="oBonus">0</dd></div>
+        <div><dt>Style</dt><dd id="oBonus">0</dd></div>
         <div><dt>Score</dt><dd id="oScore">0</dd></div>
       </dl>
       <p class="best" id="oBest"></p>
+      <ul class="goals" id="oGoals" aria-label="Goals"></ul>
       <p class="purse-line" id="oWallet"></p>
       <p class="purse-line" id="oNext" hidden></p>
       <p class="how" id="oSave" role="status"></p>
@@ -334,6 +376,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 <!-- Bundled locally (Three.js r128, MIT) so the game runs offline inside the iOS app -->
 <script src="vendor/three.min.js"></script>
 <script src="alpine.js"></script>
+<script src="audio.js"></script>
 <script>
 (() => {
 'use strict';
@@ -432,6 +475,40 @@ const DIFFS = {
            hint:'Top speed and tight lines. Hit a tree or a snowcat and the run is over.'}
 };
 
+/* ---------- goals ---------- */
+// Three goals are active at a time, taken from this list in order. A 'run' goal needs its number in one run;
+// a 'total' goal adds up across runs. stat names a counter in G.stats, or dist, flakes or chain.
+// After the last goal the list repeats with higher targets. Practice and fixed-seed replays never count.
+const GOALS = [
+  {stat:'dist',   mode:'run',   n:1000, pay:15, text:n => `Ride ${n} m in one run`},
+  {stat:'close',  mode:'total', n:10,   pay:10, text:n => `Get ${n} close calls`},
+  {stat:'sends',  mode:'total', n:1,    pay:10, text:n => `Fill Flow and send it${n > 1 ? ` ${n} times` : ''}`},
+  {stat:'tricks', mode:'total', n:10,   pay:12, text:n => `Land ${n} tricks`},
+  {stat:'flips',  mode:'total', n:1,    pay:15, text:n => `Land ${n > 1 ? n+' backflips' : 'a backflip'} (grab, then flick up again)`},
+  {stat:'smash',  mode:'total', n:8,    pay:12, text:n => `Smash ${n} obstacles with speed`},
+  {stat:'chain',  mode:'run',   n:3,    pay:15, text:n => `Land tricks on ${n} ramps in a row`},
+  {stat:'streak', mode:'run',   n:4,    pay:15, text:n => `Chain ${n} close calls`},
+  {stat:'dist',   mode:'run',   n:1500, pay:20, text:n => `Ride ${n} m in one run`},
+  {stat:'multi',  mode:'total', n:3,    pay:20, text:n => `String 2 tricks on ${n} jumps`},
+  {stat:'flakes', mode:'run',   n:60,   pay:20, text:n => `Collect ${n} flakes in one run`},
+  {stat:'sevens', mode:'total', n:2,    pay:20, text:n => `Land ${n} 720s`},
+  {stat:'sends',  mode:'run',   n:3,    pay:25, text:n => `Send it ${n} times in one run`},
+  {stat:'clean',  mode:'run',   n:1000, pay:25, text:n => `Ride ${n} m before your first crash`},
+  {stat:'close',  mode:'run',   n:25,   pay:25, text:n => `Get ${n} close calls in one run`},
+  {stat:'dist',   mode:'run',   n:2500, pay:40, text:n => `Ride ${n} m in one run`}
+];
+function goalAt(i){
+  const g = GOALS[i%GOALS.length], n = Math.ceil(g.n*(1+.5*Math.floor(i/GOALS.length)));
+  return {...g, i, n, label:g.text(n.toLocaleString())};
+}
+const newGoals = () => ({next:3, active:[{i:0,p:0},{i:1,p:0},{i:2,p:0}]});
+function readGoals(g){
+  const whole = v => Number.isSafeInteger(v) && v >= 0;
+  if(!g || !whole(g.next) || !Array.isArray(g.active) || g.active.length !== 3) return newGoals();
+  if(!g.active.every(a => a && whole(a.i) && a.i < g.next && whole(a.p)) || new Set(g.active.map(a => a.i)).size !== 3) return newGoals();
+  return {next:g.next, active:g.active.map(({i,p}) => ({i,p}))};
+}
+
 /* ---------- saved state ---------- */
 // The iOS shell injects window.__FLY_SAVED from UserDefaults before this runs and stores every save.
 // In a browser, localStorage is used instead. v1 saves still load: their scores, difficulty and mute carry over,
@@ -439,7 +516,7 @@ const DIFFS = {
 // Phase 3 adds a banked flake wallet, the IDs of unlocked items and whether the practice offer was dismissed.
 // Old saves start with an empty wallet: their scores mix distance and flakes, so no balance is inferred from them.
 const KEY = 'fall-line-yeti.v2', OLD_KEY = 'fall-line-yeti.v1';
-const S = { rider:{...DEF.rider}, yeti:{...DEF.yeti}, diff:'blue', best:{blue:0,black:0,double:0}, bestDist:{blue:0,black:0,double:0}, muted:false, wallet:0, owned:[], tutorialSeen:false };
+const S = { rider:{...DEF.rider}, yeti:{...DEF.yeti}, diff:'blue', best:{blue:0,black:0,double:0}, bestDist:{blue:0,black:0,double:0}, muted:false, music:true, wallet:0, owned:[], tutorialSeen:false, goals:newGoals() };
 const owns = id => S.owned.includes(id);
 // Native store state, pushed by the iOS shell through window.FLY.store. In a browser it stays unavailable.
 const STORE = {native:!!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fly), known:false,
@@ -470,6 +547,8 @@ function load(){
   // Phase 5: the longest run in whole metres per rating, for Game Center. Older saves start at 0.
   for(const k in S.bestDist) if(s.bestDist && Number.isSafeInteger(s.bestDist[k]) && s.bestDist[k] > 0) S.bestDist[k] = s.bestDist[k];
   S.muted = !!s.muted;
+  S.music = s.music !== false;
+  S.goals = readGoals(s.goals);
 }
 // persist() resolves true once the save is stored. In the iOS app the shell acknowledges each save
 // through window.FLY.saved(id, ok); a missing reply counts as a failure.
@@ -492,33 +571,10 @@ async function persist(state=S){
 function save(){ persist(); }
 
 /* ---------- sound ---------- */
-let AC = null;
-function tone(f,d,type,vol,slide){
-  if(S.muted) return;
-  try{
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    // iOS can leave the context 'interrupted' (not just 'suspended') after a call or backgrounding
-    if(AC.state !== 'running'){ const r = AC.resume(); if(r && r.catch) r.catch(() => {}); }
-    const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime;
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(f, t0);
-    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f+slide), t0+d);
-    g.gain.setValueAtTime(vol || .06, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0+d);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t0); o.stop(t0+d+.02);
-  }catch(e){}
-}
-const sfx = {
-  jump:  () => tone(300,.18,'triangle',.07,280),
-  duck:  () => tone(220,.12,'triangle',.05,-90),
-  flake: () => tone(900+Math.random()*140,.08,'sine',.045,320),
-  hit:   () => { tone(130,.3,'sawtooth',.1,-80); tone(70,.25,'square',.06,-20); },
-  roar:  () => { tone(95,.75,'sawtooth',.11,-45); tone(61,.85,'square',.06,-20); },
-  power: () => { tone(520,.12,'square',.05,300); tone(780,.2,'triangle',.05,300); },
-  warn:  () => tone(640,.1,'square',.035,0),
-  tick:  () => tone(520,.05,'triangle',.04,60)
-};
+// web/audio.js synthesizes everything. Without it, or without Web Audio, these calls do nothing.
+const SND = window.FlyAudio || {play(){}, update(){}, wake(){}, sleep(){}, setMuted(){}, setMusic(){}};
+const sfx = Object.fromEntries(['jump','land','duck','flake','trick','spin','close','hit','smash','roar','growl','stomp','power','ready','send','warn','best','tick']
+  .map(k => [k, arg => { if(!S.muted) SND.play(k,arg); }]));
 
 
 /* ================= 3D ================= */
@@ -532,8 +588,15 @@ const WAX_SPEED = 1.3;
 // points are the trick's combo base: a qualifying ramp landing adds points × (multiplier − 1) to the bonus.
 const TRICKS = {
   grab:{label:'Grab',duration:.27,flakes:2,points:20},
-  spin:{label:'360',duration:.37,flakes:3,points:30}
+  spin:{label:'360',duration:.37,flakes:3,points:30},
+  flip:{label:'Backflip',duration:.46,flakes:4,points:45}
 };
+// Flow fills from close calls, cleared obstacles, tricks and flakes. A full bar is one Full Send.
+const FLOW = {close:.14, clear:.07, trickFlake:.06, flake:.012, hitKeeps:.5};
+const SEND = {time:3.2, gap:.3, smash:15};
+const CLOSE = {edge:.6, points:10, cap:5, window:6};   // clearance in metres, points per streak step, streak cap, seconds between calls
+// Per-second easing that gives the same glide at any frame rate. Rates were tuned as rate × dt at 60 steps/s.
+const ease = (rate,dt) => 1-(1-rate/60)**(dt*60);
 const COMBO_MAX = 3;
 const stage = $('stage'), cv = $('game');
 const V = {W:300, H:500, pr:1, panel:0};
@@ -1229,6 +1292,27 @@ const TN = 40, TSTEP = .3, hist = []; let trailOff = 0, sprayBudget = 0;
 const SNN = 240;
 let thermal = 0;
 
+const LN = 54;
+let lines, lineAttr, bestMark;
+// Each line is a slim triangle, pointed at the tail, on a ring around the view clear of the rider and the trail ahead.
+function placeLine(i,z){
+  const a = rnd(-.2,Math.PI+.2), rad = rnd(3.6,8), w = rnd(.012,.034), p = lineAttr.array, k = i*9;
+  const x = G.camX+Math.cos(a)*rad, y = Math.max(.35,2.4+Math.sin(a)*rad*.8), nx = -Math.sin(a)*w, ny = Math.cos(a)*w;
+  p[k] = x-nx; p[k+1] = y-ny; p[k+3] = x+nx; p[k+4] = y+ny; p[k+6] = x; p[k+7] = y; p[k+2] = p[k+5] = p[k+8] = z;
+}
+function stepLines(d){
+  const want = RM || thermal >= 2 || G.state !== 'run' ? 0 : G.boost > 0 ? .85 : .4*smooth(30,48,G.speed);
+  const m = lines.material; m.opacity += (want-m.opacity)*.12; lines.visible = m.opacity > .02;
+  if(!lines.visible) return;
+  const p = lineAttr.array, len = G.boost > 0 ? 5 : 2.4;
+  for(let i=0;i<LN;i++){
+    const k = i*9;
+    p[k+2] += d*1.5; p[k+5] = p[k+2]; p[k+8] = p[k+2]-len;
+    if(p[k+8] > 9) placeLine(i,rnd(-70,-45));
+  }
+  lineAttr.needsUpdate = true;
+}
+
 function clearSpray(){
   P.life.fill(0);
   for(let i=0;i<PN;i++) ptsAttr.setY(i,-50);
@@ -1322,6 +1406,20 @@ function initGL(){
     const m = mk(plate,new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false}),0,.06,0,world);
     m.scale.set(.9,1,.9); m.visible = false; NUMS.push(m);
   }
+  // The player's longest run on this rating, marked across the trail well above the highest jump.
+  bestMark = group(world);
+  for(const s of [-1,1]){ mk(cyl(.09,.11,6.2,8),'#2a8c93',s*6.1,3.1,0,bestMark); mk(sph(.2),'#edb65a',s*6.1,6.3,0,bestMark); }
+  mk(new THREE.PlaneGeometry(12.2,1.15),new THREE.MeshBasicMaterial({side:THREE.DoubleSide, map:canvasTex(1024,96,(ctx,w,h) => {
+    ctx.fillStyle = '#2a8c93'; ctx.fillRect(0,0,w,h);
+    for(let i=0;i<64;i++){ ctx.fillStyle = i%2 ? '#ffffff' : '#2a2848'; ctx.fillRect(i*16,0,16,10); ctx.fillRect(i*16+16,h-10,16,10); }
+    ctx.fillStyle = '#fffaf2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 52px ui-rounded,"Arial Rounded MT Bold",Arial,sans-serif';
+    ctx.fillText('YOUR LONGEST RUN',w/2,h/2+3); })}),0,5.5,0,bestMark);
+  bestMark.visible = false;
+  // Speed lines rush past at high speed. The tails stretch with speed.
+  const lg = new THREE.BufferGeometry(); lineAttr = new THREE.BufferAttribute(new Float32Array(LN*9),3); lg.setAttribute('position',lineAttr);
+  for(let i=0;i<LN;i++) placeLine(i,rnd(-60,6));
+  lines = new THREE.Mesh(lg,new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0, fog:false, depthWrite:false, side:THREE.DoubleSide}));
+  lines.frustumCulled = false; lines.visible = false; world.add(lines);
   rShadow = blob(.6,world,.45);
   bubble = new THREE.Mesh(new THREE.SphereGeometry(1.0,20,16), new THREE.MeshBasicMaterial({color:0x7fd6d0, transparent:true, opacity:.28, depthWrite:false}));
   world.add(bubble);
@@ -1383,12 +1481,16 @@ function setView(frac){
 }
 
 /* ---------- game state ---------- */
+function newStats(){ return {close:0, streak:0, sends:0, tricks:0, flips:0, sevens:0, multi:0, smash:0}; }
 const G = {state:'menu', stride:0, time:0, dist:0, speed:12, x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0,
   stumbleT:0, landT:0, mercy:0, shake:0, flash:0, flakes:0, trick:null, trickUsed:false, rampHeight:0,
   ents:[], balls:[], pathX:0, caughtT:0, yx:0, mile:500, rowZ:-40, rowGap:25, nextRamp:60, nextPower:300, nextThrow:8, camX:0, fov:62,
   // Phase 3: chain counts consecutive ramp landings with a completed trick; bonus is the combo points earned.
   // launch is where the current jump started ('ramp' or 'manual'). settled marks a run already paid out.
   chain:0, bonus:0, launch:null, launchStep:null, settled:false, result:null, runDiff:'blue',
+  // flow is 0..1; streak counts close calls in a row; tricks lists what this jump has completed; queued is a
+  // trick flicked just before the current one finished. bestAt is the distance of the player's longest run.
+  flow:0, sending:false, streak:0, streakT:0, stats:newStats(), tricks:[], queued:null, slowT:0, tailed:false, bestAt:0, goalMet:[],
   // Practice runs inside the normal run state. hold freezes the simulation: 'grab' or 'spin' while
   // a teaching hold waits for that gesture, 'miss' or 'done' while the lesson card is showing.
   practice:false, lesson:null, hold:null,
@@ -1405,6 +1507,7 @@ const laneX = l => l*LANE_W;
 const flashEl = document.createElement('div');
 flashEl.style.cssText = 'position:absolute;inset:0;background:#e8562a;opacity:0;pointer-events:none';
 stage.insertBefore(flashEl, $('hud'));
+for(const id of ['vignette','rush']){ const el = document.createElement('div'); el.id = id; stage.insertBefore(el, $('hud')); }
 
 const HW = {tree:.9, rock:.85, log:1.55, gate:1.75, skier:.6, cat:1.6, wall:1};
 const CW = {tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, wall:1, ice:1.05, flake:.8, shield:.95, wax:.95};
@@ -1677,15 +1780,16 @@ function puff(x,y,z,n,sp){
   }
 }
 function hit(kind,e){
-  if(G.boost > 0){ if(e){ kill(e); puff(G.x,.6,0,10,3); } return; }
+  if(G.boost > 0){ if(e){ kill(e); puff(e.x,.7,0,18,4.5); G.shake = Math.max(G.shake,.3); G.stats.smash++; G.bonus += SEND.smash; callout(`Smash! +${SEND.smash}`); sfx.smash(); haptic('medium'); } return; }
   if(G.mercy > 0) return;
   if(G.practice && e && e.step != null) lessonMiss(e.step);
-  G.trick = null;
+  G.trick = null; G.queued = null; G.tricks = [];
   G.trickUsed = true;
   if(G.shield){ G.shield = false; G.mercy = .7; G.shake = .4; if(e) kill(e); puff(G.x,.8,0,14,4); toast('Shield cracked'); sfx.power(); haptic('medium'); return; }
   // A damaging hit breaks the combo chain. Hot wax and shields returned above, so they keep it.
   if(!G.practice && G.cleanTo == null) G.cleanTo = G.dist;   // Clean Line ends at the first damaging hit
   breakChain();
+  G.streak = 0; G.flow *= FLOW.hitKeeps; G.slowT = RM ? 0 : .09;
   const d = D();
   // Practice has no capture: the yeti holds its distance.
   if(!G.practice) G.gap -= kind === 'hard' ? d.hard : kind === 'ball' ? d.soft*.75 : kind === 'swipe' ? d.soft*.5 : d.soft;
@@ -1857,29 +1961,119 @@ function riderOnIce(){
 
 // Called once per jump, on landing. Ramp jumps need a completed trick to keep the chain;
 // manual jumps keep it unless a trick was started and failed.
+// Everything completed in the air pays on landing. A trick cut short by the landing earns nothing itself, but
+// only breaks the chain when nothing else was completed on that jump.
 function finishTrick(){
-  const trick = G.trick, fromRamp = G.launch === 'ramp';
-  G.trick = null; G.launch = null;
-  if(!trick){ if(fromRamp) breakChain(); return {ok:false, kind:null, ramp:fromRamp}; }
+  const trick = G.trick, fromRamp = G.launch === 'ramp', done = G.tricks;
+  G.trick = null; G.launch = null; G.queued = null; G.tricks = [];
+  if(trick && trick.elapsed >= TRICKS[trick.kind].duration) done.push(trick);
+  if(!done.length){
+    if(!trick){ if(fromRamp) breakChain(); return {ok:false, kind:null, ramp:fromRamp}; }
+    G.trickNoticeUntil = G.time+1.3;
+    breakChain(); toast('Trick incomplete');
+    return {ok:false, kind:trick.kind, ramp:fromRamp};
+  }
   G.trickNoticeUntil = G.time+1.3;
-  const {label,duration,flakes,points} = TRICKS[trick.kind];
-  if(trick.elapsed < duration){ breakChain(); toast('Trick incomplete'); return {ok:false, kind:trick.kind, ramp:fromRamp}; }
+  const kind = done[0].kind, many = done.length > 1;
+  let flakes = 0, points = 0;
+  const labels = [];
+  for(const t of done){
+    const T = TRICKS[t.kind], last = labels.length-1;
+    flakes += T.flakes; points += T.points;
+    // Two spins the same way read as one bigger spin.
+    if(t.kind === 'spin' && t.joined && labels[last] === '360') labels[last] = '720'; else labels.push(T.label);
+    if(t.kind === 'flip') G.stats.flips++;
+  }
+  G.stats.sevens += labels.filter(l => l === '720').length;
+  G.stats.tricks += done.length; if(many) G.stats.multi++;
   G.flakes += flakes;
-  let bonus = 0;
+  let bonus = many ? points : 0;   // stringing tricks together pays their points once more
   if(fromRamp){
     G.chain++;
     G.topChain = Math.max(G.topChain || 0, G.chain);
-    bonus = points*(Math.min(COMBO_MAX,G.chain)-1);
-    G.bonus += bonus;
+    bonus += points*(Math.min(COMBO_MAX,G.chain)-1);
   }
+  G.bonus += bonus;
+  addFlow(flakes*FLOW.trickFlake);
   if(!G.practice) G.landed = true;
-  toast(`${label} · +${flakes} flakes` + (bonus ? ` · +${bonus} bonus` : ''));
-  sfx.flake(); haptic('success');
+  toast(`${labels.join(' + ')} · +${flakes} flakes` + (bonus && !many ? ` · +${bonus} bonus` : ''));
+  if(many) callout(`+${bonus} style`);
+  sfx.trick(done.length); haptic('success');
   if(G.practice){
     const best = G.lesson.best;
-    if(!best || flakes > TRICKS[best.kind].flakes || (trick.kind === best.kind && bonus > best.bonus)) G.lesson.best = {kind:trick.kind, bonus};
+    if(!best || flakes > TRICKS[best.kind].flakes || (kind === best.kind && bonus > best.bonus)) G.lesson.best = {kind, bonus};
   }
-  return {ok:true, kind:trick.kind, ramp:fromRamp, bonus};
+  return {ok:true, kind, ramp:fromRamp, bonus};
+}
+
+/* ---------- flow and close calls ---------- */
+function addFlow(v){
+  if(G.practice || G.sending) return;
+  const was = G.flow;
+  G.flow = Math.min(1,G.flow+v);
+  if(was < 1 && G.flow > .999){ G.flow = 1; sfx.ready(); haptic('success'); }
+}
+// Spend a full Flow bar: speed, protection and distance on the yeti. Anything in the way gets smashed.
+function sendIt(){
+  if(G.state !== 'run' || G.practice || G.flow < 1) return false;
+  G.flow = 0; G.sending = true; G.stats.sends++;
+  G.boost = Math.max(G.boost,SEND.time); G.gap = Math.min(1,G.gap+SEND.gap); G.shake = Math.max(G.shake,.5);
+  G.trickNoticeUntil = G.time+1.1;   // a goal finished by this send is announced after it
+  puff(G.x,.3,.4,26,5); toast('Full send!'); sfx.send(); haptic('heavy');
+  return true;
+}
+// An obstacle has just gone by without touching the rider. edge is the narrowest gap at the rider's side;
+// below zero means the rider went over or under it.
+function passed(e,edge){
+  if(G.practice || G.mercy > 0 || G.boost > 0) return;
+  if(edge < 0){ addFlow(FLOW.clear); return; }
+  if(edge > CLOSE.edge || e.kind === 'wall') return;
+  G.streak++; G.streakT = CLOSE.window; G.stats.close++; G.stats.streak = Math.max(G.stats.streak,G.streak);
+  const points = CLOSE.points*Math.min(CLOSE.cap,G.streak);
+  G.bonus += points; addFlow(FLOW.close);
+  callout(`${edge < .2 ? 'Whisker!' : 'Close!'}${G.streak > 1 ? ` ×${G.streak}` : ''} +${points}`,Math.sign(e.x-G.x));
+  sfx.close(Math.min(6,G.streak)); haptic('light');
+}
+let callI = 0;
+// A small label beside the rider. The two elements alternate so one can finish while the next starts.
+function callout(text,side=0){
+  const el = $('call'+(callI ^= 1));
+  el.textContent = text; el.style.left = clamp(50+(G.x-G.camX)*11+side*13,24,76)+'%';
+  el.hidden = true; void el.offsetWidth; el.hidden = false;
+  clearTimeout(el.timer); el.timer = setTimeout(() => { el.hidden = true; },800);
+}
+
+/* ---------- goal progress ---------- */
+const runStat = stat => stat === 'dist' ? Math.floor(G.dist) : stat === 'flakes' ? G.flakes : stat === 'chain' ? G.topChain || 0
+  : stat === 'clean' ? Math.floor(G.cleanTo ?? G.dist) : G.stats[stat];
+// Where a goal stands including the current run.
+function goalNow({i,p},live){
+  const g = goalAt(i), v = live ? runStat(g.stat) : 0;
+  g.at = Math.min(g.n, g.mode === 'total' ? p+v : Math.max(p,v));
+  g.done = g.at >= g.n;
+  return g;
+}
+const goalsCount = () => !G.practice && !G.assisted;
+function checkGoals(){
+  if(!goalsCount()) return;
+  S.goals.active.forEach((a,k) => {
+    if(G.goalMet[k] || !goalNow(a,true).done) return;
+    G.goalMet[k] = true;
+    G.mileNotice = G.mileNotice || `Goal done · +${goalAt(a.i).pay} flakes`;
+    sfx.best(); haptic('success');
+  });
+}
+// The goals after this run: finished ones pay out and the next ones on the list take their places.
+function settleGoals(){
+  const list = S.goals.active.map(a => goalNow(a,goalsCount()));
+  let next = S.goals.next, pay = 0;
+  const active = list.map(g => { if(!g.done) return {i:g.i, p:g.at}; pay += g.pay; return {i:next++, p:0}; });
+  return {list, pay, state:{next,active}};
+}
+function drawGoals(id,list){
+  const row = g => `<li class="${g.done ? 'done' : ''}" style="--p:${Math.round(100*g.at/g.n)}%"><span>${g.done ? '✓ ' : ''}${g.label}</span>`+
+    `<span class="n">${g.done ? 'Done' : g.n > 1 ? `${g.at.toLocaleString()}/${g.n.toLocaleString()}` : ''}</span><span class="r">${FLAKE_SVG}${g.done ? '+' : ''}${g.pay}</span></li>`;
+  $(id).innerHTML = list.map(row).join('');
 }
 
 function stepRun(dt){
@@ -1892,7 +2086,7 @@ function stepRun(dt){
   const want = clamp((G.tx - G.x)*10, -cap, cap);
   // Grounded on ice the board answers more slowly (14/s rather than 20/s). Blue shows ice without the slip.
   G.onIce = !air && G.rampHeight === 0 && riderOnIce();
-  G.vx += (want - G.vx)*Math.min(1, dt*(air ? 10 : G.onIce ? 14 : 20));
+  G.vx += (want - G.vx)*ease(air ? 10 : G.onIce ? 14 : 20, dt);
   G.yaw += (clamp(G.vx/latMax,-1,1)*.62 - G.yaw)*Math.min(1, dt*10);
   G.skid = want - G.vx;
   G.x += G.vx*dt;
@@ -1938,7 +2132,7 @@ function stepRun(dt){
       G.jy = 0; G.vy = 0; G.landT = .28;
       G.rampHeight = support;
       landed = true;
-      puff(G.x,support+.1,0,Math.round(15*impact),2.7*impact); haptic('light');
+      puff(G.x,support+.1,0,Math.round(15*impact),2.7*impact); sfx.land(); haptic('light');
       if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; }
     }
   } else if(launchHeight>0){
@@ -1950,7 +2144,17 @@ function stepRun(dt){
   } else {
     G.rampHeight = support;
   }
-  G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt); G.boost = Math.max(0,G.boost-dt);
+  G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt);
+  if(G.boost > 0){
+    G.boost = Math.max(0,G.boost-dt);
+    // A moment of grace as speed runs out, so the obstacle right behind a smashed one is never a cheap hit.
+    if(G.boost === 0){ G.sending = false; G.mercy = Math.max(G.mercy,.5); }
+  }
+  if(G.streak && (G.streakT -= dt) <= 0) G.streak = 0;
+  // A completed trick makes room for the next: at once if one was queued, otherwise on the next flick.
+  if(G.trick && G.jy > 0 && G.queued && G.trick.elapsed >= TRICKS[G.trick.kind].duration){
+    const q = G.queued; beginTrick(q.kind,q.dir);
+  }
   G.yx += (G.x-G.yx)*Math.min(1,dt*3.2);
   if(G.stumbleT <= 0 && G.speed > tv()*.88) G.gap = Math.min(1, G.gap + d0.rec*dt);
 
@@ -1974,13 +2178,17 @@ function stepRun(dt){
       if(isPickup(e)){
         if(Math.abs(G.x-e.x) < CW[e.kind]){
           kill(e);
-          if(e.kind === 'flake'){ G.flakes++; sfx.flake(); }
+          if(e.kind === 'flake'){ G.flakes++; addFlow(FLOW.flake); sfx.flake(); }
           else if(e.kind === 'shield'){ G.shield = true; toast('Shield on'); sfx.power(); haptic('success'); }
           else { G.boost = 3; G.gap = Math.min(1,G.gap+.3); toast('Hot wax'); sfx.power(); haptic('success'); }
         }
       } else {
         const k = collide(e);
         if(k){ e.done = true; hit(k,e); if(G.state !== 'run') return; }
+        else {
+          e.edge = Math.min(e.edge ?? 9, Math.abs(G.x-e.x)-CW[e.kind]*(e.widthScale || 1)-.25);
+          if(e.z >= HD[e.kind]) passed(e,e.edge);
+        }
       }
     }
   }
@@ -1994,7 +2202,7 @@ function stepRun(dt){
 
   // edge spray, heavier the harder the carve (halved at a serious thermal state)
   if(!RM && G.jy <= 0 && G.rampHeight === 0){
-    const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06);
+    const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06 + (G.boost > 0 ? .9 : 0));
     sprayBudget += dt*(14+amt*95)*(thermal >= 2 ? .5 : 1);
     while(sprayBudget>=1){
       sprayBudget--;
@@ -2010,6 +2218,10 @@ function stepRun(dt){
     G.mile += SECTION_LEN;
   }
   G.reached = Math.max(G.reached, secIndex(G.dist));
+  if(G.bestAt && G.dist > G.bestAt){ G.bestAt = 0; G.mileNotice = 'Longest run yet!'; sfx.best(); haptic('success'); puff(G.x,1,-2,40,5); }
+  checkGoals();
+  // A growl each time the yeti gets on the rider's tail.
+  if(G.gap < .28 && !G.tailed && !G.practice){ G.tailed = true; sfx.growl(); } else if(G.gap > .42) G.tailed = false;
   if(landed){
     const step = G.launchStep, result = finishTrick();
     G.launchStep = null;
@@ -2062,6 +2274,7 @@ function refreshLesson(){
   const cue = $('cue'), warn = !L && G.state === 'run' && G.attack && G.attack.cue;
   const text = warn || (live && !card ? L.cue : '');
   cue.hidden = !text;
+  cue.style.top = L ? '' : 'calc(var(--st) + 184px)';   // below the gap and Flow bars, which practice hides
   if(text && cue.textContent !== text) cue.textContent = text;
   cue.classList.toggle('hold', live && (G.hold === 'grab' || G.hold === 'spin'));
 }
@@ -2145,8 +2358,11 @@ function step(dt){
   if(st === 'run') stepRun(dt); else if(st === 'caught') stepCaught(dt);
   const d = st === 'menu' ? 0 : G.speed*dt;
   if(d) mountain.scroll(d);
+  stepLines(d);
   G.camX += (G.x*.8 - G.camX)*Math.min(1,dt*7);
-  if(!RM && st==='run' && G.gap<.44 && Math.cos(previousStride)*Math.cos(G.stride)<=0){
+  const planted = st==='run' && Math.cos(previousStride)*Math.cos(G.stride)<=0;
+  if(planted && !G.practice && G.gap<.6) sfx.stomp(clamp(1-G.gap/.6,0,1));
+  if(!RM && planted && G.gap<.44){
     // A foot plants as its lift phase ends. Emit locally so the snow trails behind it.
     const side=Math.sign(Math.sin(G.stride));
     const depth=chaserDepth();
@@ -2234,6 +2450,9 @@ function render(){
   const chase = st === 'run' || st === 'caught' || st === 'pause';
   const scoredView = (chase && !G.practice) || st === 'over';
   updateMountainView(scoredView ? G.dist : 0);
+  const markZ = G.dist-G.bestAt;
+  bestMark.visible = chase && G.bestAt > 0 && markZ > -135; bestMark.position.z = markZ;
+  if(!chase){ lines.visible = false; lines.material.opacity = 0; }
   trail.visible = pts.visible = chase; rShadow.visible = chase; bubble.visible = chase && G.shield;
   for(const b of G.balls){
     const k = 1 - b.t/b.T;
@@ -2272,6 +2491,12 @@ function render(){
     const spin = !RM && trick?.kind==='spin' ? trick.dir*TAU*smooth(0,1,progress) : 0;
     rider.visible = true;
     rider.position.set(G.x,height,0); rider.rotation.set(0,spin,0,'XYZ');
+    if(!RM && trick?.kind==='flip'){
+      // Turn backwards about the rider's middle rather than the board.
+      const a = TAU*smooth(0,1,progress), mid = .62;
+      rider.rotation.x = a;
+      rider.position.y += mid*(1-Math.cos(a)); rider.position.z -= mid*Math.sin(a);
+    }
     const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
     const turn=clamp(G.yaw/.62,-1,1);
     const landing=RM || air ? 0 : Math.sin(G.landT/.28*Math.PI);
@@ -2285,7 +2510,7 @@ function render(){
     const tuck=smooth(0,.075,.6-G.duckT)*smooth(0,.11,G.duckT);
     const stance=.17+.23*Math.abs(turn)+(RM ? 0 : .028*Math.sin(G.time*7));
     const compression=lerp(lerp(stance,.60,lift)+.55*landing,1,tuck);
-    pose(u,lerp(compression,.96,trickPose),G.time,turn,lift,trick?.kind==='grab' ? trickPose : 0);
+    pose(u,lerp(compression,.96,trickPose),G.time,turn,lift,trick && trick.kind!=='spin' ? trickPose : 0);
     rShadow.position.set(G.x-.25-G.jy*.32,.03,.2+G.jy*.18);
     rShadow.rotation.z=-.86;
     rShadow.scale.set(.48+G.jy*.07,1.12+G.jy*.12,1);
@@ -2305,7 +2530,7 @@ function render(){
     camera.position.set(G.camX+(Math.random()-.5)*sk*.5, camY+(Math.random()-.5)*sk*.35, camZ);
     camera.lookAt(lerp(G.camX,G.x,.5)-1.85*smooth(.29,.76,c),1,-8);
     if(!RM) camera.rotation.z -= clamp(G.yaw*.081,-.055,.055);
-    const fv = (portrait ? 72 : 60) + (RM ? 0 : clamp((G.speed-20)*.22,0,8) + (G.boost > 0 ? 5 : 0));
+    const fv = (portrait ? 72 : 60) + (RM ? 0 : clamp((G.speed-20)*.22,0,8) + (G.sending ? 11 : G.boost > 0 ? 6 : 0));
     G.fov += (fv-G.fov)*.1; camera.fov = G.fov;
     setView(1);
   } else if(st === 'custom'){
@@ -2352,6 +2577,8 @@ function setState(st){
   if(st === 'over') overStarted=uiT;
   for(const id of ['menu','custom','pause','over']) $(id).hidden = id !== st;
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
+  if(st !== 'run'){ $('send').hidden = $('call0').hidden = $('call1').hidden = true; hudC.full = false; }
+  if(st === 'menu' || st === 'over' || st === 'custom'){ $('vignette').style.opacity = $('rush').style.opacity = 0; hudC.v = 0; }
   native({type:'state', state:st});   // the shell hides the home indicator and defers edge gestures during a run
   refreshLesson();
   kick();
@@ -2360,7 +2587,8 @@ function resetWorld(){
   clearEnts();
   Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0,
     flakes:0, trick:null, trickUsed:false, rampHeight:0, pathX:0, caughtT:0, yx:0, camX:0,
-    chain:0, bonus:0, launch:null, launchStep:null, settled:false, result:null, practice:false, lesson:null, hold:null, mileNotice:'', trickNoticeUntil:0,
+    chain:0, bonus:0, flow:0, sending:false, streak:0, streakT:0, stats:newStats(), tricks:[], queued:null, slowT:0, tailed:false, bestAt:0, goalMet:[],
+    launch:null, launchStep:null, settled:false, result:null, practice:false, lesson:null, hold:null, mileNotice:'', trickNoticeUntil:0,
     needOrdinary:false, swipeArmed:true, reached:0, rowLog:[], rowSec:-1, secRow:0, feature:null, iceUntil:-1, iceLane:0, onIce:false, lastBlock:-1e9, gust:0, gustT:0});
   for(const h of hist){ h.w = 0; h.x = 0; }
   trailOff = sprayBudget = G.stride = 0;
@@ -2386,6 +2614,7 @@ function startRun(seed){
   if(!G.assisted) native({type:'runStarted', runId:G.runId, mode:'scored', rating:S.diff});
   resetFrameTiming();   // each run's frame statistics start fresh
   Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:SECTION_LEN, rowZ:-40, nextRamp:60, nextPower:crnd(320,520), nextThrow:G.time+arnd(6,9), runDiff:S.diff, nextGust:G.time+srnd(2,5)});
+  G.bestAt = S.bestDist[S.diff] >= 150 ? S.bestDist[S.diff] : 0;
   G.rowGap = rowDist();
   G.fov=V.W<V.H ? 72 : 60;
   hudC = {};
@@ -2403,7 +2632,7 @@ function settleRun(ended){
   G.result = {ended:!!ended, diff, dist, flakes, bonus, score, prev, isBest, section:sectionAt(dist), reached:secIndex(dist), seed:G.seed, saveState:'new',
     // Phase 5: G.dist stops at capture (stepCaught moves only the scenery), so dist is the last playable metre.
     runId:G.runId, assisted:!!G.assisted, seconds:Math.round(G.time*100)/100, prevDist:S.bestDist[diff] || 0,
-    achievements:achievementsOf(dist), reported:false};
+    achievements:achievementsOf(dist), goals:settleGoals(), reported:false};
   saveRunResult(G.result);
   return G.result;
 }
@@ -2427,12 +2656,12 @@ async function saveRunResult(result){
   if(!result || !['new','failed'].includes(result.saveState)) return;
   result.saveState = 'saving';
   if(G.state === 'over') refreshResultSave(result);
-  const wallet = S.wallet + result.flakes;
+  const wallet = S.wallet + result.flakes + result.goals.pay, goals = result.goals.state;
   const best = {...S.best, [result.diff]:Math.max(result.prev,result.score)};
   const bestDist = {...S.bestDist, [result.diff]:Math.max(result.prevDist,result.dist)};
-  const saved = await persist({...S,wallet,best,bestDist});
+  const saved = await persist({...S,wallet,best,bestDist,goals});
   if(result !== G.result) return;
-  if(saved){ S.wallet = wallet; S.best = best; S.bestDist = bestDist; }
+  if(saved){ S.wallet = wallet; S.best = best; S.bestDist = bestDist; S.goals = goals; }
   result.saveState = saved ? 'saved' : 'failed';
   reportRun(result);
   if(G.state === 'over') refreshResultSave(result);
@@ -2468,9 +2697,21 @@ function showResults(){
   $('oFlakes').textContent = R.flakes.toLocaleString();
   $('oBonus').textContent = R.bonus.toLocaleString();
   $('oScore').textContent = R.score.toLocaleString();
+  drawGoals('oGoals',R.goals.list);
   refreshResultSave(R);
   setState('over');
+  countUp($('oScore'),R.score);
   $(R.saveState === 'saved' ? 'bAgain' : 'oTitle').focus({preventScroll:true});
+}
+// The final number is set first, so it is right even if no frame ever runs.
+function countUp(el,to){
+  if(RM || to < 50) return;
+  const t0 = performance.now(), tickUp = t => {
+    const k = clamp((t-t0)/700,0,1), done = k >= 1 || G.state !== 'over';
+    el.textContent = (done ? to : Math.round(to*(1-(1-k)**3))).toLocaleString();
+    if(!done) requestAnimationFrame(tickUp);
+  };
+  requestAnimationFrame(tickUp);
 }
 function refreshResultSave(R){
   const readyToSpend = R.saveState === 'saved';
@@ -2484,7 +2725,7 @@ function refreshResultSave(R){
   $('oBest').textContent = (R.isBest ? `New best score on ${d.label}.` : `Best score on ${d.label}: ${R.prev.toLocaleString()}.`) +
     (R.dist > R.prevDist ? ' Your longest run yet.' : ` Longest run: ${Math.max(R.prevDist,R.dist).toLocaleString()} m.`);
   refreshBoards();
-  $('oWallet').innerHTML = `${FLAKE_SVG} Balance: ${plural(S.wallet,'flake')}` + (readyToSpend && R.flakes ? ` (+${R.flakes.toLocaleString()})` : '');
+  $('oWallet').innerHTML = `${FLAKE_SVG} Balance: ${plural(S.wallet,'flake')}` + (readyToSpend && R.flakes+R.goals.pay ? ` (+${(R.flakes+R.goals.pay).toLocaleString()})` : '');
   const next = nextItem(), ready = next && next.price <= S.wallet, link = $('bOverCustom');
   $('oNext').hidden = !readyToSpend || !next;
   if(next) $('oNext').textContent = ready ? `${next.name} is ready to unlock.` : `${plural(next.price-S.wallet,'more flake')} for ${next.name}.`;
@@ -2496,12 +2737,14 @@ function pause(){
   if(G.state !== 'run') return;
   swipe = null;
   $('bQuit').textContent = G.practice ? 'End practice' : 'End run';
+  $('pauseGoals').hidden = !goalsCount();
+  drawGoals('pauseGoals',S.goals.active.map(a => goalNow(a,true)));
   setState('pause'); $('bResume').focus({preventScroll:true});
 }
 function resume(){ if(G.state === 'pause') setState('run'); }
 function announce(msg){ const el = $('sr'); el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 50); }
 function toast(msg){
-  const t = $('toast'); t.textContent = msg; t.hidden = true; void t.offsetWidth; t.hidden = false;
+  const t = $('toast'); t.textContent = msg; t.style.fontSize = msg.length > 20 ? 'clamp(1.05rem,5.2vw,1.6rem)' : ''; t.hidden = true; void t.offsetWidth; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 1300);
 }
 function refreshMenu(){
@@ -2512,6 +2755,9 @@ function refreshMenu(){
   const bd = S.bestDist[S.diff] || 0;
   $('menuBest').textContent = b ? `Best score ${b.toLocaleString()}` + (bd ? ` · ${bd.toLocaleString()} m` : '') : `No runs logged on ${d.label} yet.`;
   refreshWallet(); refreshBoards();
+  // New players see the controls; anyone who knows them sees their goals.
+  $('menuHow').hidden = S.tutorialSeen; $('menuGoals').hidden = !S.tutorialSeen;
+  drawGoals('menuGoals',S.goals.active.map(a => goalNow(a,false)));
   $('menuMain').hidden = false; $('menuOffer').hidden = true;
 }
 // The menu and Customize show the same saved balance.
@@ -2526,6 +2772,9 @@ function dropIn(){
   $('bLearn').focus({preventScroll:true});
 }
 function refreshMute(){
+  SND.setMuted(S.muted); SND.setMusic(S.music);
+  $('bMusic').textContent = S.music ? 'Music on' : 'Music off';
+  $('bMusic').setAttribute('aria-pressed', String(S.music));
   $('icoOn').hidden = S.muted; $('icoOff').hidden = !S.muted;
   $('bMute').setAttribute('aria-pressed', String(S.muted));
   $('bMute').setAttribute('aria-label', S.muted ? 'Unmute sound' : 'Mute sound');
@@ -2546,7 +2795,14 @@ function updateHud(){
     $('gapBox').hidden = G.practice;
   }
   if(G.shield !== hudC.s){ hudC.s = G.shield; $('hShield').hidden = !G.shield; }
-  const bo = G.boost > 0; if(bo !== hudC.b){ hudC.b = bo; $('hWax').hidden = !bo; }
+  const bo = G.boost > 0; if(bo !== hudC.b){ hudC.b = bo; $('hWax').hidden = !bo; $('hWax').textContent = G.sending ? 'Full send' : 'Hot wax'; $('rush').style.opacity = bo ? 1 : 0; }
+  // While sending, the bar drains with the time left.
+  const flow = Math.round(100*(G.sending ? clamp(G.boost/SEND.time,0,1) : G.flow));
+  if(flow !== hudC.fl){ hudC.fl = flow; $('flowFill').style.width = flow+'%'; }
+  const full = !G.practice && G.flow >= 1 && G.state === 'run';
+  if(full !== hudC.full){ hudC.full = full; $('flowBox').classList.toggle('full',full); $('send').hidden = !full; }
+  const fear = G.practice ? 0 : Math.round(20*smooth(.42,.08,G.gap))/20;
+  if(fear !== hudC.v){ hudC.v = fear; $('vignette').style.opacity = fear; }
   const pct = Math.round(clamp(G.gap,0,1)*100);
   if(pct !== hudC.g){
     hudC.g = pct; $('gapFill').style.width = pct+'%';
@@ -2559,21 +2815,35 @@ function updateHud(){
 function move(dir){ if(G.state !== 'run' || frozen()) return; const l = clamp(Math.round(G.tx/LANE_W)+dir, -LANE_MAX, LANE_MAX); G.tx = laneX(l); }
 // source is 'ramp' for a launch off a marked ramp and 'manual' for a flick-up jump.
 function takeOff(speed,height,source='manual'){
-  Object.assign(G,{vy:speed,jy:height,rampHeight:0,duckT:0,wantDuck:false,trick:null,trickUsed:false,launch:source,launchStep:null});
+  Object.assign(G,{vy:speed,jy:height,rampHeight:0,duckT:0,wantDuck:false,trick:null,trickUsed:false,tricks:[],queued:null,launch:source,launchStep:null});
   sfx.jump(); haptic('light');
 }
 // While a lesson card is up, gameplay input is ignored.
 const frozen = () => G.hold === 'miss' || G.hold === 'done';
+// The trick just completed goes on this jump's list and the next one starts.
+function beginTrick(kind,dir){
+  const prev = G.trick;
+  if(prev) G.tricks.push(prev);
+  G.trick = {kind,dir,elapsed:0,joined:!!prev && prev.kind === 'spin' && kind === 'spin' && prev.dir === dir};
+  G.trickUsed = true; G.queued = null;
+  if(kind !== 'grab') sfx.spin();
+}
+// Tricks can be strung together in one jump. A flick in the second half of a trick queues the next one.
+// After a grab, another upward flick is a backflip.
 function startTrick(kind,dir=1){
   // A teaching hold only accepts the gesture it asked for.
   if(G.hold && G.hold !== kind) return false;
-  if(G.state==='run' && G.jy>0 && !G.trickUsed && !G.wantDuck){
-    G.trick = {kind,dir,elapsed:0};
-    G.trickUsed = true;
+  if(G.state !== 'run' || G.jy <= 0 || G.wantDuck) return false;
+  if(!G.trickUsed){
+    beginTrick(kind,dir);
     if(G.hold === kind){ G.hold = null; refreshLesson(); }
     return true;
   }
-  return false;
+  const T = G.trick;
+  if(!T || G.practice || T.elapsed < TRICKS[T.kind].duration*.5) return false;
+  if(kind === 'grab' && T.kind === 'grab') kind = 'flip';
+  if(T.elapsed < TRICKS[T.kind].duration) G.queued = {kind,dir}; else beginTrick(kind,dir);
+  return true;
 }
 function jump(){
   if(G.state !== 'run' || frozen()) return;
@@ -2583,7 +2853,7 @@ function jump(){
 function duck(){
   if(G.state !== 'run' || G.hold) return;
   // A fast-drop cancels any trick and breaks the combo chain.
-  if(G.jy>0){ G.vy = Math.min(G.vy,-14); G.wantDuck = true; G.trick = null; breakChain(); }
+  if(G.jy>0){ G.vy = Math.min(G.vy,-14); G.wantDuck = true; G.trick = null; G.queued = null; G.tricks = []; breakChain(); }
   else G.duckT = .6;
   sfx.duck();
 }
@@ -2796,7 +3066,8 @@ function wire(){
   $('bQuit').addEventListener('click', () => { if(G.practice) toMenu(); else endRun(); });
   $('bResume').addEventListener('click', resume);
   $('bPause').addEventListener('click', pause);
-  $('bMute').addEventListener('click', () => { if(G.result?.saveState === 'saving') return; S.muted = !S.muted; save(); refreshMute(); });
+  $('bMute').addEventListener('click', () => { if(G.result?.saveState === 'saving') return; S.muted = !S.muted; save(); refreshMute(); sfx.tick(); });
+  $('bMusic').addEventListener('click', () => { S.music = !S.music; save(); refreshMute(); });
   BUY.go.addEventListener('click', buy);
   BUY.cancel.addEventListener('click', () => { dismissPreview(); buildFields(); });
   // Switching tabs keeps a pack preview, so the player can see both characters in it.
@@ -2821,16 +3092,17 @@ function wire(){
   // Only the first finger steers; other fingers are ignored until it lifts.
   // A flick must be fast (FLICK_PX within FLICK_MS), so slow vertical drift while steering never jumps or tucks.
   // Touches that start in the bottom EDGE_PX belong to iOS (home indicator) and are ignored.
-  const FLICK_PX = 30, SPIN_PX = 50, FLICK_MS = 150, EDGE_PX = 20;
+  const FLICK_PX = 30, SPIN_PX = 50, FLICK_MS = 150, EDGE_PX = 20, TAP_PX = 9, TAP_MS = 260;
   cv.addEventListener('pointerdown', e => {
     if(G.state !== 'run' || swipe || frozen()) return;
     if(e.pointerType !== 'mouse' && e.clientY > stage.clientHeight - EDGE_PX) return;
-    swipe = {id:e.pointerId, x0:e.clientX, tx0:G.tx, k:(TX_MAX*2)/Math.max(200, cv.clientWidth*.6),
+    swipe = {id:e.pointerId, x0:e.clientX, tx0:G.tx, k:(TX_MAX*2)/Math.max(200, cv.clientWidth*.6), y0:e.clientY, t0:e.timeStamp, still:true,
              hist:[{x:e.clientX, y:e.clientY, t:e.timeStamp, tx:G.tx}]};
     try{ cv.setPointerCapture(e.pointerId); }catch(err){}
   });
   cv.addEventListener('pointermove', e => {
     if(!swipe || e.pointerId !== swipe.id) return;
+    if(swipe.still && Math.hypot(e.clientX-swipe.x0,e.clientY-swipe.y0) > TAP_PX) swipe.still = false;
     G.tx = clamp(swipe.tx0 + (e.clientX-swipe.x0)*swipe.k, -TX_MAX, TX_MAX);
     const h = swipe.hist, now = e.timeStamp;
     h.push({x:e.clientX, y:e.clientY, t:now, tx:G.tx});
@@ -2853,7 +3125,13 @@ function wire(){
     }
   });
   const end = e => { if(swipe && e.pointerId === swipe.id) swipe = null; };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerup', e => {
+    // A quick touch that never moved is a tap: it spends a full Flow bar.
+    const tap = swipe && e.pointerId === swipe.id && swipe.still && e.timeStamp-swipe.t0 < TAP_MS;
+    end(e);
+    if(tap) sendIt();
+  });
+  cv.addEventListener('pointercancel', end);
   cv.addEventListener('contextmenu', e => e.preventDefault());
 
   // debug keyboard (Simulator and hardware keyboards)
@@ -2865,6 +3143,7 @@ function wire(){
       else if(k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' '){ if(!e.repeat) jump(); e.preventDefault(); }
       else if(k === 'ArrowDown' || k === 's' || k === 'S'){ if(!e.repeat) duck(); e.preventDefault(); }
       else if(k === 'q' || k === 'Q' || k === 'e' || k === 'E'){ if(!e.repeat) startTrick('spin',k.toLowerCase()==='q'?-1:1); e.preventDefault(); }
+      else if(k === 'f' || k === 'F' || k === 'Enter'){ if(!e.repeat) sendIt(); e.preventDefault(); }
       else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
   });
@@ -2905,11 +3184,22 @@ function frame(ts){
   const raw = Math.max(0, ts-last), dt = Math.min(.034, raw/1000); last = ts;
   // Only active riding counts toward the targets.
   if(G.state === 'run' && !G.hold) recordFrame(raw); else FT.fresh = true;
-  step(dt); render();
+  // Impacts hang for a few frames. Only the browser loop does this, so the simulation itself stays exact.
+  const slow = G.slowT > 0 ? .22 : 1;
+  G.slowT = Math.max(0,G.slowT-dt);
+  step(dt*slow); render(); hear();
   if(G.state === 'run' || G.state === 'caught') updateHud();
   if(DEBUG) debugHud(ts);
-  if(G.state === 'pause' || document.hidden){ rafOn = false; return; }
+  if(G.state === 'pause' || document.hidden){ rafOn = false; SND.sleep(); return; }
   requestAnimationFrame(frame);
+}
+// What the soundtrack and the wind should follow this frame. Layers join with distance and speed.
+function hear(){
+  if(S.muted) return;
+  const run = G.state === 'run', d = G.dist;
+  SND.update({run, song:G.practice ? 'summit' : sectionOf(d).pal, level:G.practice ? 1 : G.boost > 0 ? 3 : d < 60 ? 0 : d < 220 ? 1 : d < 600 ? 2 : 3,
+    speed:run ? G.speed : 0, slide:Math.min(1,Math.abs(G.vx)/latMaxOf(G.speed)*.7+Math.abs(G.skid)*.05), air:G.jy > 0,
+    danger:run && !G.practice && G.gap < .3, boost:G.boost > 0, near:G.practice || G.boost > 0 ? 0 : smooth(.55,.12,G.gap)});
 }
 function debugHud(ts){
   if(ts - dbgT < 250) return;

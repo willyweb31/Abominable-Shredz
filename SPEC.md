@@ -41,6 +41,8 @@ The game builds meshes and generates audio locally (no imported models or audio 
 | `tests/scene.cjs` | Offline scene and camera checks. Run `node tests/scene.cjs` from the repository root. |
 | `tests/progression.cjs` | Offline checks for save migration, run settlement, unlocks, combos and practice. Run `node tests/progression.cjs`. |
 | `tests/harness.cjs` | Loads the game into Node with the DOM, GPU, storage and iOS bridge stubbed. Shared by both test files. |
+| `web/audio.js` | Synthesizes the sound effects, wind and soundtrack. |
+| `tests/flow.cjs` | Offline checks for close calls, Flow, trick strings and goals. Run `node tests/flow.cjs`. |
 | `web/vendor/three.min.js` | Three.js r128 (MIT), bundled so nothing loads from the network. |
 | `ios/FallLineYeti.xcodeproj` | Xcode project for the iOS app (UIKit, `WKWebView`). |
 | `ios/FallLineYeti/` | Swift shell: `AppDelegate`, `SceneDelegate`, `GameViewController`, `Platform/` (haptics, persistence, audio), `Info.plist`, `Assets.xcassets` (app icon, launch color). |
@@ -62,6 +64,8 @@ Touch is the only shipping input. Keyboard controls stay in the game for the Sim
 | Grab | Lift your thumb, then flick up again while airborne | Up, W, or Space while airborne |
 | Spin | Flick left or right (50 pt) while airborne | Q or E |
 | Tuck | Flick down (30 pt) | Down or S |
+| String tricks | Flick again as a trick finishes. After a grab, another flick up is a backflip | The same keys again |
+| Full Send | Tap anywhere when Flow is full | F or Enter |
 | Fast-drop in air | Flick down while airborne | Down while airborne |
 | Pause | Pause button (top corner, inside the safe area) | P or Esc |
 
@@ -83,7 +87,7 @@ A flick must cover its distance within 150 ms. An up or down flick preserves you
 `G.tx` is the target x, from -4.2 to 4.2. A thumb drag sets it to the x where the touch began plus the drag distance times a scale. `move(dir)` (keys) snaps it to the next of five lanes, `LANE_W = 2.1` apart.
 
 1. Wanted sideways speed = `(tx - x) * 10`, capped at `latMax * 1.5` (halved while stumbling).
-2. `G.vx` eases toward it at 20/s on snow, 10/s in the air. One lane takes about 0.2 s.
+2. `G.vx` eases toward it at 20/s on snow, 10/s in the air (`ease`, which gives the same glide at any frame rate). One lane takes about 0.2 s.
 3. Board angle `G.yaw` follows `vx / latMax` for the carve look.
 
 - `latMax = 6 + speed * 0.16` (units/s).
@@ -95,7 +99,8 @@ A flick must cover its distance within 150 ms. An up or down flick preserves you
 - Jump: launch velocity 7.6, gravity 26. Peak about 1.1 units, airtime about 0.58 s.
 - Tuck lasts 0.6 s. Tucking in the air sets downward velocity to -14 and tucks on landing.
 - Snow ramps have violet arrows and orange markers. Ride up a ramp for an automatic launch from the lip. A centered launch gives about 0.9 s of airtime.
-- Each jump allows one trick. A grab takes 0.27 s and earns two flakes. A 360 takes 0.37 s and earns three flakes. The game awards flakes on landing when the trick completes. A hit or fast-drop cancels the trick.
+- A grab takes 0.27 s and earns two flakes, a 360 takes 0.37 s and earns three, and a backflip (flick up again after a grab) takes 0.46 s and earns four. The game awards flakes on landing. A hit or fast-drop cancels every trick on that jump.
+- Tricks can be strung together. A flick in the second half of a trick queues the next one. Two or more tricks on one jump pay their points once more as style. Two 360s the same way count as a 720. If the last trick is cut short by the landing, the completed ones still pay and keep the chain. Practice allows one trick per jump.
 - Reduce Motion suppresses the 360 rotation while keeping the trick timing and reward.
 
 ### 5.3 Yeti gap (the health system)
@@ -160,6 +165,18 @@ The yeti throws at where the rider is heading (`G.tx`). A red ring marks the lan
 - **Shield:** absorbs one hit.
 - **Hot wax:** 3 s of 1.3x speed and invulnerability, and +0.3 gap.
 
+### 5.8a Close calls, Flow and Full Send
+
+- **Close call:** passing an obstacle with 0.6 m or less between it and the rider pays 10 style points times the streak (up to 5). A streak lapses after 6 s without a close call, or on a crash. Style points are part of the score only; Game Center ranks distance.
+- **Flow** fills from close calls (0.14), jumping or tucking past an obstacle (0.07), tricks (0.06 per flake earned) and flakes (0.012). A crash halves it.
+- **Full Send:** a tap spends a full bar for 3.2 s of hot wax speed and protection, and +0.3 gap. Obstacles hit during it (or during hot wax) smash for 15 points each. 0.5 s of protection follows as the speed runs out.
+- Constants: `FLOW`, `SEND` and `CLOSE`.
+
+### 5.8b Goals and the longest run
+
+- Three goals are active at a time, taken in order from `GOALS`. They pay flakes when a run settles, in the same save as the run. After the last one the list repeats with higher targets. Practice and fixed-seed replays never count.
+- A banner across the trail marks the longest run on the current rating (from 150 m).
+
 ### 5.9 Visual style: Yeti Fall Line character sheets
 
 Source: `Yeti Fall Line characters.pdf` (character 01 the yeti, character 02 the rider, scale lineup, key art).
@@ -211,7 +228,8 @@ Player-entered names are shown only on the player's own device. If names ever ap
 
 ### 7.4 Audio
 
-- Sounds are generated (Web Audio oscillator beeps), no audio files.
+- Sounds are generated in `web/audio.js` (oscillators and one noise buffer), no audio files. Wind follows speed and carving follows the board's slide. The soundtrack gains layers with distance, changes chords by section, and darkens as the yeti closes. The game loop schedules it, so it stops with the loop.
+- Music has its own toggle on the pause screen, because the ambient session mixes with the player's own music.
 - Audio session category: ambient, so the game mixes with the player's music and is silent when the ringer switch is off. Set natively in `Platform/Audio.swift` and in the page with `navigator.audioSession.type = 'ambient'`. Confirm on a device with the ringer switch off.
 - Keep the in-game mute toggle and save it.
 
@@ -246,7 +264,7 @@ The page keeps one state object `S` (looks, difficulty, best scores, mute), save
 | Helpers and options | `$`, `clamp`, `lerp`, palettes, `DEF`, `SCHEMA`, `DIFFS` | Data only |
 | Native bridge | `native`, `haptic`, `window.FLY` | Messages to and from the iOS shell; no-ops in a browser |
 | Saved state | `S`, `load`, `save` | All `localStorage` access is wrapped in try/catch |
-| Sound | `tone`, `sfx` | Oscillator beeps, no audio files |
+| Sound | `sfx`, `hear`, `web/audio.js` | Synthesized effects, wind and music, no audio files |
 | Model builders | `MAKE`, `web/alpine.js`, `buildRider`, `buildYeti`, `pose`, `bendKnee`, `coat`, `furTex`, `yetiPose` | Procedural character meshes and articulated poses |
 | Scene setup | `initGL`, `Alpine.build`, `resize`, `setView` | Sky, fog, lights, slope, decor, trail, particles |
 | Game state | `G` | One mutable object |
