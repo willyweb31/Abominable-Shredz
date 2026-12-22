@@ -231,11 +231,16 @@ for(const reduced of [false,true]){
   land(); assert.equal(G.flakes,0);
 
   // A changed outfit must rebuild the articulated groups and keep every joint connected.
-  for(const headgear of ['helmet','hood','beanie','summit']){
-    for(const boardStyle of ['solid','split','stripe','switchback','aurora']){
-      for(const acc of ['none','horns','mohawk','muffs','goggles','crown']){
+  // The Jacked Pack is checked as a set, with the husky along. Deliver it from the menu: mid-run, new looks would wait.
+  game.toMenu();
+  game.window.FLY.store({available:true, status:'idle', message:null, active:null, products:{jacked:{owned:true}, husky:{owned:true}}});
+  for(const headgear of ['helmet','hood','beanie','summit','sweatband']){
+    for(const boardStyle of ['solid','split','stripe','switchback','aurora','barbell']){
+      for(const acc of ['none','horns','mohawk','muffs','goggles','crown','sweat']){
+        const set=[headgear==='sweatband',boardStyle==='barbell',acc==='sweat'].filter(Boolean).length;
+        if(set===1 || set===2) continue;
         const extra=['none','pack','patrol'][(boardStyle.length+acc.length)%3];
-        const actors=game.looks({headgear,boardStyle,extra},{acc});
+        const actors=game.looks({headgear,boardStyle,extra,jacketStyle:set ? 'jacked' : 'plain',pet:set ? 'husky' : 'none'},{acc});
         for(const [W,H] of [[375,667],[430,932]]){
           Object.assign(V,{W,H});
           for(const who of ['rider','yeti']){

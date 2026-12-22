@@ -6,6 +6,8 @@ const {load, memoryStorage, nativeBridge} = require('./harness.cjs');
 
 const flush = () => new Promise(r => setImmediate(r));
 const tick = (game, dt = 1/60) => { game.step(dt); game.render(); if(game.G.state === 'run' || game.G.state === 'caught') game.updateHud(); };
+// The state the iOS shell sends: a status about one product (or the whole store) and every product's price and ownership.
+const shop = (status, products, active = Object.keys(products)[0]) => ({available:true, status, message:null, active, products});
 const ofType = (native, type) => native.messages.filter(m => m.type === type);
 // Acknowledge every outstanding save, as the shell does once UserDefaults stores it.
 const ackAll = (game, native, ok = true) => { for(const m of native.saves()) game.window.FLY.saved(m.id, ok); };
@@ -147,45 +149,45 @@ async function suite(){
 
     game.openCustom(null);
     assert.equal(ofType(native,'store').at(-1).action, 'refresh');
-    assert.equal(game.$('bPackBuy').disabled, true, 'No price shown before the store answers');
+    assert.equal(game.$('bPackBuy-firstchair').disabled, true, 'No price shown before the store answers');
     // An unavailable product never shows an invented price, and restore stays reachable.
-    game.window.FLY.store({available:true, price:null, owned:false, status:'idle', message:null});
-    assert.equal(game.$('bPackBuy').disabled, true);
+    game.window.FLY.store(shop('idle',{firstchair:{price:null, owned:false}}));
+    assert.equal(game.$('bPackBuy-firstchair').disabled, true);
     assert.equal(game.$('bPackRestore').disabled, false);
-    game.window.FLY.store({available:true, price:'$1.99', owned:false, status:'idle', message:null});
-    assert.match(game.$('bPackBuy').textContent, /\$1\.99/);
+    game.window.FLY.store(shop('idle',{firstchair:{price:'$1.99', owned:false}}));
+    assert.match(game.$('bPackBuy-firstchair').textContent, /\$1\.99/);
 
     // Preview survives switching tabs and changes nothing saved.
-    game.$('bPackPreview').click();
-    assert.equal(game.packPreview, true);
+    game.$('bPackPreview-firstchair').click();
+    assert.equal(game.packPreview, 'firstchair');
     assert.equal(game.lookOf('rider').boardStyle, 'sunrise');
     game.$('tab-yeti').click();
     assert.equal(game.lookOf('yeti').acc, 'pom');
     const wallet = game.S.wallet;
 
     // One purchase flow: a second tap while purchasing sends nothing.
-    game.$('bPackBuy').click(); game.$('bPackBuy').click();
+    game.$('bPackBuy-firstchair').click(); game.$('bPackBuy-firstchair').click();
     assert.equal(ofType(native,'store').filter(m => m.action === 'purchase').length, 1);
-    game.window.FLY.store({available:true, price:'$1.99', owned:false, status:'cancelled', message:null});
+    game.window.FLY.store(shop('cancelled',{firstchair:{price:'$1.99', owned:false}}));
     assert.equal(game.effective('yeti').acc, 'none', 'Cancel grants nothing');
-    game.window.FLY.store({available:true, price:'$1.99', owned:false, status:'pending', message:null});
-    assert.equal(game.$('bPackBuy').disabled, true);
-    game.window.FLY.store({available:true, price:'$1.99', owned:true, status:'purchased', message:null});
-    game.window.FLY.store({available:true, price:'$1.99', owned:true, status:'purchased', message:null});
+    game.window.FLY.store(shop('pending',{firstchair:{price:'$1.99', owned:false, pending:true}}));
+    assert.equal(game.$('bPackBuy-firstchair').disabled, true);
+    game.window.FLY.store(shop('purchased',{firstchair:{price:'$1.99', owned:true}}));
+    game.window.FLY.store(shop('purchased',{firstchair:{price:'$1.99', owned:true}}));
     assert.equal(game.effective('yeti').acc, 'pom', 'The saved choice shows once ownership is verified');
     assert.equal(game.S.wallet, wallet, 'Wallet untouched');
     assert.deepEqual([...game.S.owned], []);
-    game.$('bPackEquip').click();
+    game.$('bPackEquip-firstchair').click();
     assert.equal(game.S.rider.boardStyle, 'sunrise'); assert.equal(game.S.rider.jacketStyle, 'racing');
     // Mixing with free gear, then Reset, keeps ownership.
     game.$('bReset').click();
-    assert.equal(game.STORE.owned, true);
+    assert.equal(game.STORE.products.firstchair.owned, true);
 
     // Revocation mid-run waits for a safe screen before the models change.
-    game.$('bPackEquip').click();
+    game.$('bPackEquip-firstchair').click();
     game.toMenu(); quietRun(game);
     const riderModel = game.rider;
-    game.window.FLY.store({available:true, price:'$1.99', owned:false, status:'revoked', message:null});
+    game.window.FLY.store(shop('revoked',{firstchair:{price:'$1.99', owned:false}}));
     tick(game);
     assert.equal(game.rider, riderModel, 'No model swap during a descent');
     game.pause(); game.endRun();
@@ -196,7 +198,7 @@ async function suite(){
   {
     // Randomize never draws a paid piece without ownership; the browser lists no pack items at all.
     const {game} = device();
-    game.window.FLY.store({available:true, price:'$1.99', owned:false, status:'idle', message:null});
+    game.window.FLY.store(shop('idle',{firstchair:{price:'$1.99', owned:false}}));
     game.openCustom(null);
     for(let i=0;i<60;i++){ game.$('bRandom').click(); assert.notEqual(game.S.rider.boardStyle,'sunrise'); assert.notEqual(game.S.rider.jacketStyle,'racing'); }
     const browser = load({saved:{tutorialSeen:true}, storage:memoryStorage()});
@@ -204,13 +206,66 @@ async function suite(){
     const chips = browser.$('fields').children.flatMap(f => f.children).flatMap(c => c.children || []);
     assert.ok(!chips.some(c => /Sunrise|Racing stripes/.test(c.textContent)), 'No paid options in a browser');
     // Every pack piece builds without errors.
-    game.window.FLY.store({available:true, price:'$1.99', owned:true, status:'purchased', message:null});
+    game.window.FLY.store(shop('purchased',{firstchair:{price:'$1.99', owned:true}}));
     const meshes = o => { let n = 0; o.traverse(() => n++); return n; };
     const plain = game.looks({boardStyle:'solid', jacketStyle:'plain', jacket:'#f1eef5'}, {acc:'none'});
     const [r0, y0] = [meshes(plain.rider), meshes(plain.yeti)];
     const fancy = game.looks({boardStyle:'sunrise', jacketStyle:'racing'}, {acc:'pom'});
     assert.ok(meshes(fancy.rider) > r0, 'Sunrise art and racing stripes add parts');
     assert.ok(meshes(fancy.yeti) > y0, 'The pom hat adds parts');
+  }
+  /* ---------- several packs ---------- */
+  {
+    const {game, native} = device(), price = {jacked:{price:'$1.99'}, husky:{price:'$0.99'}, firstchair:{price:'$1.99'}};
+    const own = (...keys) => Object.fromEntries(Object.entries(price).map(([k,p]) => [k,{...p, owned:keys.includes(k)}]));
+    const buys = () => ofType(native,'store').filter(m => m.action === 'purchase').map(m => m.product);
+    // Every paid look belongs to exactly one pack, and none can be earned with flakes.
+    const listed = Object.values(game.PACKS).flatMap(p => [...p.items]);
+    assert.equal(new Set(listed).size, listed.length);
+    assert.deepEqual([...game.PACK.map(i => i.id)].sort(), [...listed].sort(), 'Every pack piece is a real option');
+    assert.ok(listed.every(id => !game.ITEM[id]));
+
+    game.openCustom(null);
+    game.window.FLY.store(shop('idle',own(),null));
+    assert.match(game.$('bPackBuy-husky').textContent, /\$0\.99/);
+    // Buying names its product, and blocks every other purchase until the shell answers.
+    game.$('bPackBuy-jacked').click(); game.$('bPackBuy-husky').click(); game.$('bPackBuy-jacked').click();
+    assert.deepEqual(buys(), ['jacked']);
+    game.window.FLY.store(shop('purchased',own('jacked'),'jacked'));
+    game.$('bPackEquip-jacked').click();
+    assert.equal(game.effective('rider').jacketStyle, 'jacked'); assert.equal(game.effective('yeti').acc, 'sweat');
+    // One pack never unlocks another.
+    game.S.rider.pet = 'husky'; game.S.rider.boardStyle = 'sunrise';
+    assert.equal(game.effective('rider').pet, 'none'); assert.equal(game.effective('rider').boardStyle, 'solid');
+    game.$('bPackPreview-husky').click();
+    assert.equal(game.lookOf('rider').pet, 'husky'); assert.ok(game.pet, 'The pet previews');
+    // Waiting for approval holds that product only.
+    game.window.FLY.store(shop('pending',{...own('jacked'), husky:{price:'$0.99', pending:true}},'husky'));
+    assert.equal(game.$('bPackBuy-husky').disabled, true); assert.equal(game.$('bPackBuy-firstchair').disabled, false);
+    // Malformed ownership never unlocks anything.
+    for(const products of [null, 7, {husky:{owned:'true'}}, {husky:{owned:1}}, {huskies:{owned:true}}]){
+      game.window.FLY.store({available:true, status:'idle', message:null, active:null, products});
+      assert.equal(game.effective('rider').pet, 'none'); assert.equal(game.effective('rider').jacketStyle, 'plain');
+    }
+    game.window.FLY.store(shop('restored',own('jacked','husky'),null));
+    assert.equal(game.$('shopStatus').textContent, 'Purchases restored.');
+    assert.equal(game.effective('rider').pet, 'husky');
+  }
+  {
+    // A pet is company only: the same seed and inputs give the same run with and without one.
+    const ride = pet => {
+      const {game} = device(); game.window.FLY.store(shop('idle',{husky:{price:'$0.99', owned:true}},null));
+      game.looks({pet},{}); assert.equal(!!game.pet, pet !== 'none');
+      game.startRun(11); const {G} = game, log = [];
+      for(let i=0;i<1500 && G.state === 'run';i++){
+        if(i%90 === 0) G.tx = [0,2.1,-2.1,4.2,-4.2][(i/90)%5]; if(i%130 === 0) game.jump();
+        G.gap = Math.max(G.gap,.5); tick(game);
+        if(game.pet){ assert.ok([...game.pet.position.toArray(),game.pet.rotation.y].every(Number.isFinite)); assert.ok(Math.abs(game.pet.position.x) < 7 && game.pet.position.y >= 0); }
+        log.push([G.dist,G.x,G.jy,G.gap,G.flakes,G.bonus,G.ents.length]);
+      }
+      return JSON.stringify(log);
+    };
+    assert.equal(ride('husky'), ride('none'));
   }
   console.log('Release checks passed');
 }

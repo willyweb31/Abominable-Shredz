@@ -1,4 +1,4 @@
-// Abominable Snowboarder • offline scenery. Build the artwork once, then scroll the near field.
+// Abominable Shredz • offline scenery. Build the artwork once, then scroll the near field.
 window.Alpine = (() => {
   'use strict';
   const TAU = Math.PI * 2;

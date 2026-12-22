@@ -1,8 +1,6 @@
 {
   "identifier" : "6E1F2C3A",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
     {
       "displayPrice" : "1.99",
@@ -18,19 +16,45 @@
       "productID" : "com.example.FallLineYeti.firstchair.v1",
       "referenceName" : "First Chair Pack",
       "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6747000002",
+      "localizations" : [
+        {
+          "description" : "Shirtless build, sweatband and spiky hair, barbell board and a yeti sweatband.",
+          "displayName" : "Jacked Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.jacked.v1",
+      "referenceName" : "Jacked Pack",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6747000003",
+      "localizations" : [
+        {
+          "description" : "A husky that runs beside you down the mountain.",
+          "displayName" : "Husky",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.husky.v1",
+      "referenceName" : "Husky",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {
     "_failTransactionsEnabled" : false,
     "_locale" : "en_US",
     "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ]
+    "_storeKitErrors" : []
   },
-  "subscriptionGroups" : [
-
-  ],
+  "subscriptionGroups" : [],
   "version" : {
     "major" : 4,
     "minor" : 0

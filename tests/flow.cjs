@@ -100,6 +100,32 @@ async function main(reduced){
     tick(game); assert.equal(turned > 5,!reduced); assert.equal(game.rider.rotation.x,0);
   }
 
+  /* ---------- double tap 360 ---------- */
+  {
+    const {game} = fresh({reduced}), {G} = game;
+    const tap = (x,t) => { game.touch('down',x,550,t); game.touch('up',x,550,t+60); };
+    for(const [x,dir] of [[90,-1],[300,1]]){
+      quietRun(game); ramp(game); G.flow = 1; tick(game); assert.equal(game.$('send').hidden,true,'No send prompt in the air');
+      tap(x,1000); assert.equal(G.trick,null); assert.equal(G.boost,0,'One tap in the air does nothing');
+      tap(x,1150); assert.equal(G.trick.kind,'spin'); assert.equal(G.trick.dir,dir);
+      land(game); assert.equal(G.flakes,3); assert.equal(G.boost,0);
+      tick(game); assert.equal(game.$('send').hidden,false); tap(x,3000); assert.ok(G.boost > 0,'On the snow a tap sends');
+    }
+    quietRun(game); ramp(game); tap(190,1000); tap(190,1600); assert.equal(G.trick,null,'Slow taps are not a double tap');
+    // A double tap that ends just after landing never sends.
+    quietRun(game); ramp(game); G.flow = 1; tap(190,5000); assert.equal(G.trick,null); land(game); tap(190,5200); assert.equal(G.boost,0);
+    // The 360 carries the rider further than a grab, then the speed settles. A crash ends the push.
+    const far = kind => { quietRun(game); ramp(game); G.speed = 20; const d = G.dist; game.startTrick(kind,1); fly(game,1.2); return [G.dist-d,G.speed]; };
+    const [spin,after] = far('spin'), [grab] = far('grab');
+    assert.ok(spin-grab > 2 && spin-grab < 6,`360 gains ${spin-grab} m`); assert.ok(after < 21);
+    quietRun(game); ramp(game); game.startTrick('spin',1); G.mercy = 0; game.hit('soft'); assert.equal(G.push,0);
+    // Rocks do damage on every rating.
+    for(const diff of ['blue','black','double']){
+      game.S.diff = diff; quietRun(game); const gap = G.gap, rock = game.addEnt('rock',0,-3); fly(game,.25);
+      assert.ok(rock.done && G.gap < gap-.2,`rock damage on ${diff}`);
+    }
+  }
+
   /* ---------- goals ---------- */
   {
     const {game, storage} = fresh({reduced}), {G,S} = game;

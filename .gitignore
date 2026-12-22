@@ -3,3 +3,9 @@ xcuserdata/
 DerivedData/
 *.xcuserstate
 build/
+ABOMINABLE_SHREDZ.md
+
+# Spec docs (kept locally only)
+SPEC.md
+PHASE_*_SPEC.md
+APP_STORE_GUIDE.md

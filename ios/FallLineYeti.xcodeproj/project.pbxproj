@@ -242,7 +242,7 @@
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FallLineYeti/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Abominable Snowboarder";
+				INFOPLIST_KEY_CFBundleDisplayName = "Abominable Shredz";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games";
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
@@ -275,7 +275,7 @@
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FallLineYeti/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Abominable Snowboarder";
+				INFOPLIST_KEY_CFBundleDisplayName = "Abominable Shredz";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games";
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;

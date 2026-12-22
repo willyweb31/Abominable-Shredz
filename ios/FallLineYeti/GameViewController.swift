@@ -3,7 +3,7 @@ import WebKit
 
 /// Hosts the bundled web game (web/index.html) full screen in a WKWebView and bridges it to iOS:
 /// haptics, saved state in UserDefaults, run-state-aware system UI, lifecycle pause, thermal state,
-/// Game Center (Platform/GameCenter.swift) and the First Chair Pack purchase (Platform/Store.swift).
+/// Game Center (Platform/GameCenter.swift) and the cosmetic purchases (Platform/Store.swift).
 ///
 /// Messages are accepted only from the main frame of the bundled page (a file URL inside the app's web folder).
 ///
@@ -18,7 +18,8 @@ import WebKit
 ///      achievements: [string]}` — sent once, after the local settlement is saved. Achievement keys are
 ///     "firstTracks", "hatTrick", "afterDark", "cleanLine"; native maps them to `<bundleID>.<key>`.
 ///   - `{type: "gameCenter", action: "leaderboards"}`
-///   - `{type: "store", action: "refresh" | "purchase" | "restore"}`
+///   - `{type: "store", action: "refresh" | "purchase" | "restore", product: "firstchair" | "jacked" | "husky"}`
+///     `product` is required for a purchase and ignored otherwise.
 ///   Unknown types and actions are ignored.
 ///
 /// Native → page (each guarded with `window.FLY && window.FLY.x && ...`, JSON built with JSONSerialization):
@@ -26,12 +27,13 @@ import WebKit
 ///   - `window.FLY.thermal(level)` — ProcessInfo.ThermalState raw value, 0 nominal ... 3 critical
 ///   - `window.FLY.saved(id, ok)` — acknowledges a save so the page can confirm an unlock before showing it
 ///   - `window.FLY.gameCenter({available: bool, authenticated: bool})`
-///   - `window.FLY.store({available: bool, price: string | null, owned: bool,
+///   - `window.FLY.store({available: bool, products: {<product>: {price: string | null, owned: bool, pending: bool}},
+///      active: <product> | null,
 ///      status: "idle" | "loading" | "purchasing" | "pending" | "cancelled" | "failed" | "purchased" |
 ///              "restored" | "noPurchases" | "restoreFailed" | "revoked",
 ///      message: string | null})`
 ///     `available` is AppStore.canMakePayments; `price` is the store's localized displayPrice, or null if the
-///     product didn't load; `owned` is verified StoreKit ownership (never derived from the page's save).
+///     product didn't load; `active` is the product `status` is about, or null for the whole store; `owned` is verified StoreKit ownership (never derived from the page's save).
 final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
     private var webView: WKWebView!
     private let haptics = Haptics()
@@ -134,8 +136,11 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         let store = Store.shared
         call("store", [
             "available": store.available,
-            "price": store.price ?? NSNull(),
-            "owned": store.owned,
+            "products": Dictionary(uniqueKeysWithValues: Store.Item.allCases.map { item in
+                (item.rawValue, ["price": store.price(item) ?? NSNull(), "owned": store.owned.contains(item),
+                                 "pending": store.pending.contains(item)] as [String: Any])
+            }),
+            "active": store.active?.rawValue ?? NSNull(),
             "status": store.status.rawValue,
             "message": store.message ?? NSNull()
         ])
@@ -203,7 +208,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
                 sendStoreState()
                 Task { await Store.shared.refresh() }
             case "purchase":
-                Task { await Store.shared.purchase() }
+                // Only products this app knows can start a purchase.
+                guard let item = (body["product"] as? String).flatMap({ Store.Item(rawValue: $0) }) else { return }
+                Task { await Store.shared.purchase(item) }
             case "restore":
                 Task { await Store.shared.restore() }
             default:

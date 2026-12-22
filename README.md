@@ -1,6 +1,6 @@
-# Abominable Snowboarder
+# Abominable Shredz
 
-Formerly *Fall Line Yeti*. Internal names (the Xcode target, folders, save keys and the placeholder bundle ID) keep the old name on purpose: renaming save keys would hide existing saves.
+Formerly *Fall Line Yeti*, then *Abominable Snowboarder*. Internal names (the Xcode target, folders, save keys and the placeholder bundle ID) keep the old name on purpose: renaming save keys would hide existing saves.
 
 A 3D endless snowboard runner for iPhone. The game is a self-contained web page (`web/`) that runs in a native iOS shell (`ios/`). Nothing loads from the network.
 

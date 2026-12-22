@@ -1,4 +1,4 @@
-// Abominable Snowboarder • synthesized sound. No audio files: wind, carving, music and effects are all
+// Abominable Shredz • synthesized sound. No audio files: wind, carving, music and effects are all
 // built from oscillators and one noise buffer. The game loop drives everything through update(), so the
 // music stops with the loop and needs no timers. Without Web Audio every call does nothing.
 window.FlyAudio = (() => {
@@ -92,6 +92,7 @@ window.FlyAudio = (() => {
     send(t){ osc('sawtooth',70,t,.7,.2,{to:420,attack:.05,cut:1700}); hiss(t,.9,.34,'bandpass',400,{to:4200,attack:.2}); osc('sine',62,t+.02,.6,.4,{to:30}); },
     warn(t){ osc('square',660,t,.1,.06,{cut:2400}); osc('square',660,t+.15,.1,.06,{cut:2400}); },
     best(t){ [0,4,7,12,7,12,16].forEach((s,i) => osc('triangle',hz(67+s),t+i*.085,.36,.12)); },
+    bark(t){ for(const d of [0,.15]){ osc('sawtooth',430,t+d,.1,.13,{to:210,cut:1500}); hiss(t+d,.07,.09,'bandpass',900,{q:2}); } },
     tick(t){ osc('triangle',560,t,.06,.07,{to:700}); }
   };
   function play(name,arg){ if(!wake()) return; try{ fx[name](AC.currentTime,arg); }catch(e){} }
