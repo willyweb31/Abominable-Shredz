@@ -19,7 +19,7 @@ const wanted = ['firstchair','husky','jacked'].map(k => `${ids[0]}.${k}.v1`);
 need(products.sort().join() === wanted.sort().join(), 'Make the product IDs in FirstChair.storekit start with your bundle ID');
 // The privacy answers say nothing is collected. Hold the shipped files to that.
 const swift = fs.readdirSync(path.join(root,'ios/FallLineYeti/Platform')).map(f => 'ios/FallLineYeti/Platform/'+f).concat('ios/FallLineYeti/GameViewController.swift');
-const code = ['web/index.html','web/alpine.js','web/audio.js','web/legal/legal.js',...swift];
+const code = ['web/index.html','web/alpine.js','web/audio.js','web/sculpt.js','web/legal/legal.js',...swift];
 for(const f of code) need(!/\bfetch\(|XMLHttpRequest|WebSocket\(|sendBeacon|URLSession|ASIdentifierManager|ATTrackingManager/.test(read(f)), `${f} can reach the network: review the privacy policy and App Privacy answers`);
 need(/NSPrivacyTracking<\/key>\s*<false\/>/.test(read('ios/FallLineYeti/PrivacyInfo.xcprivacy')), 'The privacy manifest should say there is no tracking');
 

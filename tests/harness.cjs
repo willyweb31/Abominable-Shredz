@@ -69,6 +69,7 @@ function load({reduced = false, saved, storage, native} = {}) {
   });
   if(storage) env.localStorage = storage;
   vm.runInContext(read('alpine.js'),env);
+  vm.runInContext(read('sculpt.js'),env);
   vm.runInContext(read('audio.js'),env);
   const source = read('index.html').split('<script>')[1].split('</script>')[0];
   // Exercise the game closure without starting the browser's animation loop.
