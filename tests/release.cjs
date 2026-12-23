@@ -196,7 +196,7 @@ async function suite(){
     assert.equal(game.S.rider.boardStyle, 'sunrise', 'The preference survives for a later restore');
   }
   {
-    // Randomize never draws a paid piece without ownership; the browser lists no pack items at all.
+    // Randomize never draws a paid piece without ownership; a browser sells nothing, so every pack is free there.
     const {game} = device();
     game.window.FLY.store(shop('idle',{firstchair:{price:'$1.99', owned:false}}));
     game.openCustom(null);
@@ -204,7 +204,10 @@ async function suite(){
     const browser = load({saved:{tutorialSeen:true}, storage:memoryStorage()});
     browser.openCustom(null);
     const chips = browser.$('fields').children.flatMap(f => f.children).flatMap(c => c.children || []);
-    assert.ok(!chips.some(c => /Sunrise|Racing stripes/.test(c.textContent)), 'No paid options in a browser');
+    assert.ok(chips.some(c => /Racing stripes/.test(c.textContent)), 'Pack looks are listed in a browser');
+    Object.assign(browser.S.rider,{pet:'husky', jacketStyle:'jacked'});
+    assert.equal(browser.effective('rider').pet,'husky'); assert.equal(browser.effective('rider').jacketStyle,'jacked');
+    assert.equal(browser.$('fields').children.some(f => f.id === 'shop'), false, 'No shop in a browser');
     // Every pack piece builds without errors.
     game.window.FLY.store(shop('purchased',{firstchair:{price:'$1.99', owned:true}}));
     const meshes = o => { let n = 0; o.traverse(() => n++); return n; };

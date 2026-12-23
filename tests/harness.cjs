@@ -52,7 +52,7 @@ function load({reduced = false, saved, storage, native} = {}) {
       click(){ if(listeners.click) return listeners.click({}); }
     };
   };
-  const document = {createElement:element, addEventListener:noop, getElementById(id){
+  const document = {createElement:element, documentElement:element(), addEventListener:noop, getElementById(id){
     if(!byId.has(id)){ const e = element(); e.id = id; }
     return byId.get(id);
   }};
@@ -74,10 +74,10 @@ function load({reduced = false, saved, storage, native} = {}) {
   // Exercise the game closure without starting the browser's animation loop.
   const game = vm.runInContext(source.slice(0,source.indexOf('const hot = window.'))+`
     load(); refreshMenu(); refreshMute();
-    initGL(); wire(); resize(); S.muted=true;
+    initGL(); wireSettings(); wire(); applyOpts(); refreshSettings(); resize(); S.muted=true;
     return {G,V,S,scene,camera,snow,trail,pts,RAMP,DIFFS,TRICKS,ITEMS,ITEM,LESSON_STEPS,LESSON_ITEMS,
       get rider(){ return rider; }, get yeti(){ return yeti; }, get preview(){ return preview; }, get tab(){ return tab; },
-      startRun,step,render,updateHud,jump,duck,hit,pause,resume,spawnRow,addEnt,clearEnts,startTrick,caught,toMenu,endRun,settleRun,
+      openSettings,closeSettings,flipOpt,applyOpts,get RM(){ return RM; },startRun,step,render,updateHud,jump,duck,hit,pause,resume,spawnRow,addEnt,clearEnts,startTrick,caught,toMenu,endRun,settleRun,
       startPractice,retryStep,continueLesson,skipLesson,previewItem,dismissPreview,buy,openCustom,buildFields,nextItem,persist,
       sendIt,addFlow,goalAt,GOALS,settleGoals,readGoals,FLOW,SEND,CLOSE,ease,STORE,GC,PACK,PACKS,PET,get pet(){ return pet; },effective,lookOf,frameStats,recordFrame,finishTrick,frame,get packPreview(){ return packPreview; },
       sectionOf,sectionAt,secIndex,planAttack,launchAttack,startAttack,findEscape,MOVES,LANDMARKS,NUMS,VIEW,PALETTES,HALF,LANE_W,

@@ -1,0 +1,14 @@
+/* Shared by the policy pages. They are bundled in the app (Settings) and hosted for the App Store links. */
+:root{--ink:#2a2848;--ink-2:#3e3a5c;--soft:#57527a;--link:#4a37a8;--bg:#f1eef5;--card:#fbfafd;--line:#cfc9e0;color-scheme:light}
+html{font:-apple-system-body;-webkit-text-size-adjust:none;text-size-adjust:none}
+body{margin:0;background:var(--bg);color:var(--ink-2);font-family:-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;font-size:1rem;line-height:1.55;overflow-wrap:break-word}
+main,footer{max-width:42rem;margin:0 auto;padding:1.5rem 1.25rem}
+h1,h2{font-family:ui-rounded,'SF Pro Rounded',system-ui,sans-serif;color:var(--ink);line-height:1.2;text-wrap:balance}
+h1{font-size:1.9rem;margin:0 0 .3rem}h2{font-size:1.25rem;margin:1.8rem 0 .4rem}
+p,ul{margin:.5rem 0}ul{padding-left:1.3rem}li{margin:.35rem 0}
+a{color:var(--link);text-underline-offset:.15em}a:focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:3px}
+.meta{color:var(--soft);font-weight:600}
+.short{background:var(--card);border:2px solid var(--line);border-radius:1rem;padding:.9rem 1.1rem;margin:1.1rem 0}
+footer{border-top:2px solid var(--line)}footer a{display:inline-block;padding:.6rem .9rem .6rem 0}
+.hc{--ink:#000;--ink-2:#000;--soft:#1d1a33;--link:#2c1a86;--bg:#fff;--card:#fff;--line:#000}
+@media (prefers-contrast:more){:root{--ink:#000;--ink-2:#000;--soft:#1d1a33;--link:#2c1a86;--bg:#fff;--card:#fff;--line:#000}}

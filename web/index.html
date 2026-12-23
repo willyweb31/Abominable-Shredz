@@ -5,12 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f1eef5">
 <title>Abominable Shredz</title>
+<meta name="description" content="One mountain. One yeti. No brakes. A free 3D snowboard chase that runs in your browser, on phone or computer.">
+<link rel="canonical" href="https://willyweb31.github.io/Abominable-Shredz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Abominable Shredz">
+<meta property="og:title" content="Abominable Shredz: outrun the yeti">
+<meta property="og:description" content="One mountain. One yeti. No brakes. A free 3D snowboard chase that runs in your browser, on phone or computer.">
+<meta property="og:url" content="https://willyweb31.github.io/Abominable-Shredz/">
+<meta property="og:image" content="https://willyweb31.github.io/Abominable-Shredz/docs/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="A furry white yeti chasing a snowboarder and a husky down a snowy mountain at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 /* Look from the character sheets (Yeti Fall Line characters.pdf): lavender snow light, deep navy type,
    ember orange and glacier teal accents, heavy rounded display type. System fonts only, so nothing loads from the network. */
 :root{
   --bg:#f1eef5; --card:#fbfafd; --ink:#2a2848; --ink-2:#3e3a5c; --ink-soft:#6a6585;
-  --orange:#e8562a; --orange-deep:#b8401c; --teal:#2a8c93; --aqua:#3fb6b0; --gold:#edb65a; --gold-deep:#c08a2e;
+  --orange:#e8562a; --orange-deep:#b8401c; --teal:#1f747a; --cta:#cf4418; --aqua:#3fb6b0; --gold:#edb65a; --gold-deep:#c08a2e;
   --lav:#b3abc9; --violet:#6e5bc9;
   --line:rgba(42,40,72,.14); --pill:rgba(251,250,253,.9); --lift:0 3px 0 rgba(42,40,72,.10);
   --display:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',system-ui,sans-serif;
@@ -22,7 +36,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink-2);font-family:var(--body);font-size:16px;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+html{font-size:calc(16px*var(--fs,1))}
+body{background:var(--bg);color:var(--ink-2);font-family:var(--body);font-size:1rem;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 
@@ -38,7 +53,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline
 .sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:3px;font-weight:800;font-size:1.02rem;color:var(--violet);font-variant-numeric:tabular-nums}
 .flk{display:inline-flex;align-items:center;gap:5px}
 .flk svg{width:16px;height:16px}
-.chip{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--aqua);color:#fff}
+.chip{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--teal);color:#fff}
 .chip.hot{background:var(--gold);color:var(--ink)}
 .hud-btns{display:flex;gap:8px}
 .icon{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;background:var(--pill);border:0;border-radius:14px;padding:0;box-shadow:var(--lift);transition:transform .12s}
@@ -54,7 +69,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline
 .gap.danger{animation:nudge .5s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
 
-.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:clamp(1.5rem,7vw,2.3rem);text-align:center;white-space:nowrap;color:var(--orange);background:var(--pill);padding:4px 20px 6px;border-radius:99px;box-shadow:0 4px 0 rgba(42,40,72,.12);pointer-events:none;animation:pop 1.3s cubic-bezier(.2,.9,.3,1.3) both}
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:clamp(1.5rem,7vw,2.3rem);text-align:center;white-space:nowrap;color:var(--orange-deep);background:var(--pill);padding:4px 20px 6px;border-radius:99px;box-shadow:0 4px 0 rgba(42,40,72,.12);pointer-events:none;animation:pop 1.3s cubic-bezier(.2,.9,.3,1.3) both}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-75%) scale(.95)}}
 
 #dbg{position:absolute;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 10px);font:600 11px/1.35 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--pill);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre}
@@ -82,7 +97,7 @@ p{margin:0}
 .hint{font-size:.98rem;font-weight:600;color:var(--ink-2);min-height:2.9em}
 .actions{display:grid;gap:10px}
 .actions .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{font-family:var(--display);font-weight:900;font-size:1.35rem;padding:13px 16px;background:var(--orange);color:#fff;border:0;border-radius:18px;box-shadow:0 5px 0 var(--orange-deep);transition:transform .08s,box-shadow .08s}
+.btn{font-family:var(--display);font-weight:900;font-size:1.35rem;padding:13px 16px;background:var(--cta);color:#fff;border:0;border-radius:18px;box-shadow:0 5px 0 var(--orange-deep);transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 var(--orange-deep)}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line),var(--lift)}
 .btn.ghost:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--line)}
@@ -97,7 +112,8 @@ p{margin:0}
   letter-spacing:-.055em;line-height:1.14;-webkit-text-stroke:.105em #fffaf5;paint-order:stroke fill;
   filter:drop-shadow(0 .075em 0 #403762) drop-shadow(0 .08em .15em #473b7344)}
 #menu h1 span{color:var(--orange);display:block}   /* the name sits on two lines */
-#menu .eyebrow{color:#352952;margin-top:9px;font-size:clamp(.64rem,2.65vw,.82rem)}
+#menu #bBoards{grid-column:1/-1}
+#menu .eyebrow{-webkit-text-stroke:.34em #fffaf5;paint-order:stroke fill;color:#352952;margin-top:9px;font-size:clamp(.64rem,2.65vw,.82rem)}
 #menuPanel{position:relative;width:100%;max-height:56%;overflow-y:auto;overscroll-behavior:contain;
   border-radius:28px 28px 0 0;background:linear-gradient(#fffdfd,#f3f1fb);box-shadow:0 -5px 22px #53447525;
   padding:18px calc(18px + var(--sr)) calc(16px + var(--sb)) calc(18px + var(--sl))}
@@ -187,7 +203,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .flow.full{color:var(--violet)}
 .flow.full .flow-fill{background:linear-gradient(90deg,#f6c64f,var(--orange))}
 .send{position:absolute;left:50%;bottom:calc(var(--sb) + 9%);transform:translateX(-50%);font-family:var(--display);font-weight:900;font-size:1.3rem;letter-spacing:.02em;color:#fff;white-space:nowrap;
-  background:linear-gradient(180deg,#f2873f,var(--orange));padding:11px 26px 13px;border-radius:99px;box-shadow:0 5px 0 var(--orange-deep),0 0 0 6px rgba(232,86,42,.22);pointer-events:none;animation:throb .8s ease-in-out infinite}
+  background:var(--cta);padding:11px 26px 13px;border-radius:99px;box-shadow:0 5px 0 var(--orange-deep),0 0 0 6px rgba(232,86,42,.22);pointer-events:none;animation:throb .8s ease-in-out infinite}
 @keyframes throb{50%{transform:translateX(-50%) scale(1.07)}}
 .call{position:absolute;top:53%;left:50%;font-family:var(--display);font-weight:900;font-size:1.25rem;font-style:italic;white-space:nowrap;color:var(--violet);
   -webkit-text-stroke:.24em #fffdfb;paint-order:stroke fill;pointer-events:none;animation:rise .8s ease-out both}
@@ -197,8 +213,8 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .goals{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .goals li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:8px;font-size:.84rem;font-weight:700;line-height:1.25;color:var(--ink-2);
   padding:6px 10px;border-radius:11px;background:linear-gradient(90deg,#e0daf6 var(--p,0%),#f0eef8 var(--p,0%))}
-.goals .n{color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.goals .r{display:inline-flex;align-items:center;gap:3px;color:var(--violet)}
+.goals .n{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.goals .r{display:inline-flex;align-items:center;gap:3px;color:#5a47b5}
 .goals .r svg{width:12px;height:12px}
 .goals li.done{background:#d3efe8;color:#17595c}
 /* Results stay short enough that Run it back is on screen without scrolling, and it sticks if they are not. */
@@ -212,6 +228,68 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 @media (max-height:730px){#over .story{display:none}#over .eyebrow{font-size:.7rem}#over .card{gap:7px}}
 @media (max-height:730px){#menu .goals li{padding:3px 9px;font-size:.78rem}#menu .goals{gap:3px}}
 @media (prefers-reduced-motion:reduce){.send{animation:none}.call{animation-duration:.8s;animation-timing-function:steps(1)}.flow-fill{transition:none}}
+/* Settings, the policy reader and accessibility options (applyOpts sets rm, hc, big and padded on <html>) */
+.rm .send,.rm h1 span,.rm .gap.danger{animation:none}
+.rm .call{animation-duration:.8s;animation-timing-function:steps(1)}
+.rm .toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}
+.rm .flow-fill,.rm .rate,.rm .btn,.rm .sw,.rm .switch i,.rm .switch i::after{transition:none}
+#bSettings{align-self:flex-end;margin:0 calc(14px + var(--sr)) 12px 0;flex:none}
+#settings{background:var(--bg)}
+#settings .card{margin:0 auto}
+#setTitle:focus,#readTitle:focus{outline:none}
+.switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;width:100%;min-height:52px;padding:9px 0;text-align:left;background:none;border:0;border-top:1px solid var(--line);font-weight:800;color:var(--ink)}
+.switch small{grid-column:1;font-size:.86rem;font-weight:600;line-height:1.35;color:var(--ink-soft)}
+.switch i{grid-column:2;grid-row:1;width:54px;height:32px;border-radius:99px;background:#757091;position:relative;transition:background-color .15s}
+.switch i::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-checked="true"] i{background:var(--teal)}
+.switch[aria-checked="true"] i::after{transform:translateX(22px);background:#fff radial-gradient(circle,var(--teal) 0 4px,transparent 4.5px)}
+.switch:disabled{opacity:1;cursor:default}
+.links{display:grid}
+.links button{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-weight:800;color:var(--ink)}
+.links button::after{content:'›';font-size:1.4em;line-height:1;color:var(--ink-soft)}
+.switch:focus-visible,.links button:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:8px}
+#reader{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:var(--st) var(--sr) 0 var(--sl)}
+#reader .chead{padding:12px 16px;border-bottom:2px solid var(--line)}
+#reader iframe{flex:1;width:100%;border:0;background:var(--bg)}
+.goals li.done .n::before{content:'✓ '}
+#pad{position:absolute;inset:auto calc(var(--sr) + 12px) calc(var(--sb) + 24px) calc(var(--sl) + 12px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:'l j t r' 'l d t r';gap:8px;touch-action:none;pointer-events:none}
+#pad button{pointer-events:auto;min-height:58px;border:2px solid var(--ink);border-radius:18px;background:var(--pill);color:var(--ink);font-weight:900;font-size:1.02rem;touch-action:none;padding:4px}
+#pad button:active{background:var(--ink);color:#fff}
+.padded .send{display:none}   /* the Trick button lights up instead of the badge covering the rider */
+#pad .ready{background:var(--cta);color:#fff}
+.padded .lesson{bottom:calc(var(--sb) + 164px)}
+.big .rate svg,.big #menu .rate svg{height:26px}
+.hc{--card:#fff;--ink:#000;--ink-2:#000;--ink-soft:#1d1a33;--line:#000;--pill:#fff;--orange:#a3330f;--cta:#a3330f;--orange-deep:#7a2409;--teal:#0d565b;--violet:#3b2a94;--gold:#b87a10}
+.hc .gap-bar,.hc .flow-bar{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc .hud-row>div:first-child,.hc .gap,.hc .icon,.hc .toast,.hc .cue{box-shadow:0 0 0 2px #000}
+.hc .goals li{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc .goals .r,.hc .goals li.done{color:#000}
+@media (prefers-contrast:more){:root{--card:#fff;--ink:#000;--ink-2:#000;--ink-soft:#1d1a33;--line:#000;--pill:#fff;--orange:#a3330f;--cta:#a3330f;--orange-deep:#7a2409;--teal:#0d565b;--violet:#3b2a94;--gold:#b87a10}
+  .gap-bar,.flow-bar{background:#fff;box-shadow:inset 0 0 0 2px #000}.hud-row>div:first-child,.gap,.icon,.toast,.cue{box-shadow:0 0 0 2px #000}
+  .goals li{background:#fff;box-shadow:inset 0 0 0 2px #000}.goals .r,.goals li.done{color:#000}}
+/* Large text: menus reflow to one column. The HUD grows in fixed steps so it never covers the slope. */
+.big #menuPanel{max-height:74%}
+.big #menu .eyebrow,.big #menu header{display:none}
+.big .rates,.big #menu .actions,.big .actions .row,.big .buy .row{grid-template-columns:minmax(0,1fr)}
+.big #menu #bPlay{grid-row:auto}
+.big .rate,.big #menu .rate{font-size:1rem}
+.big .stats3,.big .stats3.four{grid-template-columns:1fr 1fr}
+.big .stats3.four dt{font-size:.8rem}.big .goals li{font-size:1rem}
+.big .goals li{grid-template-columns:minmax(0,1fr) auto}.big .goals li>:first-child{grid-column:1/-1}
+.big .chead{flex-wrap:wrap}.big h2.big{overflow-wrap:anywhere}
+.big .btn,.big .chipb{overflow-wrap:anywhere}
+.big .btn{font-size:1.15rem}.big .btn.small{font-size:1rem}
+.big .tabs button{letter-spacing:0}
+.big .sw{width:56px;height:56px}
+.big #custom,.big #over{inset:24% 0 0 0}
+.big #over .actions{position:static}
+.big #over .story{display:block}
+.big .dist{font-size:42px}.big .sub{font-size:22px}.big #hSection{font-size:17px}.big .chip{font-size:17px}
+.big .gap-lab{font-size:17px;letter-spacing:.04em}.big .gap{width:100%}.big .flow{font-size:16px}
+.big .icon.text{font-size:18px}
+.big .toast{font-size:38px!important;white-space:normal;width:max-content;max-width:92%}
+.big .send{font-size:30px}.big .call{font-size:28px}.big .cue{font-size:25px;top:calc(var(--st) + 150px)}
+.big #pad button{font-size:21px}
 @media (prefers-reduced-motion:reduce){.toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}.rate,.btn,.sw{transition:none}h1 span,.gap.danger{animation:none}}
 </style>
 </head>
@@ -275,6 +353,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <h1>Abominable <span>Shredz</span></h1>
       <p class="eyebrow">One mountain. One yeti. No brakes.</p>
     </header>
+    <button class="icon" id="bSettings" type="button" aria-label="Settings">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 14h14" stroke="#2a2848" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="6" r="2.6" fill="#fff" stroke="#2a2848" stroke-width="2"/><circle cx="13" cy="14" r="2.6" fill="#fff" stroke="#2a2848" stroke-width="2"/></svg>
+    </button>
     <div id="menuPanel"><div class="card" id="menuMain">
       <div class="field">
         <div class="lab" id="rateLab">Trail rating</div>
@@ -334,7 +415,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
   <section class="screen" id="pause" aria-label="Paused" hidden>
     <div class="card boxed">
       <h2 class="big">Paused</h2>
-      <p class="how">Ride a marked snow ramp for more airtime. Flick up to grab. Double tap or flick sideways for a 360, which carries you further. Flick again to string tricks together. Close calls and tricks fill Flow. When it's full, tap to send it.</p>
+      <p class="how" id="pauseHow">Ride a marked snow ramp for more airtime. Flick up to grab. Double tap or flick sideways for a 360, which carries you further. Flick again to string tricks together. Close calls and tricks fill Flow. When it's full, tap to send it.</p>
       <ul class="goals" id="pauseGoals" aria-label="Goals"></ul>
       <div class="actions">
         <button class="btn" id="bResume" type="button">Keep riding</button>
@@ -342,6 +423,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
           <button class="btn ghost small" id="bMusic" type="button" aria-pressed="true">Music on</button>
           <button class="btn ghost small" id="bQuit" type="button">End run</button>
         </div>
+        <button class="btn ghost small" id="bPauseSettings" type="button">Settings</button>
       </div>
     </div>
   </section>
@@ -373,6 +455,39 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       </div>
     </div>
   </section>
+
+  <div id="pad" role="group" aria-label="Ride controls" hidden>
+    <button id="padLeft" type="button" style="grid-area:l">Left</button>
+    <button id="padJump" type="button" style="grid-area:j">Jump</button>
+    <button id="padTuck" type="button" style="grid-area:d">Tuck</button>
+    <button id="padRight" type="button" style="grid-area:r">Right</button>
+    <button id="padTrick" type="button" style="grid-area:t">Trick</button>
+  </div>
+
+  <section class="screen" id="settings" aria-labelledby="setTitle" hidden>
+    <div class="card boxed">
+      <div class="chead"><h2 id="setTitle" tabindex="-1">Settings</h2><button class="btn small" id="bSetDone" type="button">Done</button></div>
+      <div class="field">
+        <div class="lab" id="textLab">Text size</div>
+        <div class="opts" id="textSizes" role="group" aria-labelledby="textLab"></div>
+      </div>
+      <div id="switches"></div>
+      <div class="field">
+        <div class="lab">About</div>
+        <div class="links">
+          <button id="bPrivacy" type="button">Privacy Policy</button>
+          <button id="bTerms" type="button">Terms of Use</button>
+          <button id="bAccess" type="button">Accessibility</button>
+          <button id="bSupport" type="button">Support</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reader" aria-labelledby="readTitle" hidden>
+    <div class="chead"><h2 id="readTitle" tabindex="-1"></h2><button class="btn small" id="bReadDone" type="button">Done</button></div>
+    <iframe id="readFrame" title=""></iframe>
+  </section>
 </div>
 
 <!-- Bundled locally (Three.js r128, MIT) so the game runs offline inside the iOS app -->
@@ -399,7 +514,7 @@ const srnd = (a,b) => a + RNG.scenery()*(b-a);
 const URL_SEED = /[?&]seed=(\d+)/.exec(location.search);
 const TAU = Math.PI*2;
 const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let RM = motionPreference?.matches ?? false;
+let systemRM = motionPreference?.matches ?? false, RM = systemRM;   // RM also turns on with the game's own setting (applyOpts)
 const DEBUG = /[?&]debug\b/.test(location.search) || !!window.__FLY_DEBUG;
 
 /* ---------- native bridge (iOS shell) ---------- */
@@ -407,7 +522,9 @@ const DEBUG = /[?&]debug\b/.test(location.search) || !!window.__FLY_DEBUG;
 // In a plain browser NB is undefined and these calls do nothing.
 const NB = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fly;
 function native(msg){ if(!NB) return false; try{ NB.postMessage(msg); return true; }catch(e){ return false; } }
-const haptic = kind => native({type:'haptic', kind});
+// A computer with a mouse or trackpad gets keyboard instructions. Touch works everywhere either way.
+const KEYS = !NB && typeof navigator !== 'undefined' && !!window.matchMedia?.('(hover:hover) and (pointer:fine)').matches;
+const haptic = kind => S.opts.haptics && native({type:'haptic', kind});
 // Safari 16.4+: mix with the player's music and stay silent when the ringer switch is off
 try{ if(navigator.audioSession) navigator.audioSession.type = 'ambient'; }catch(e){}
 
@@ -497,7 +614,7 @@ const GOALS = [
   {stat:'close',  mode:'total', n:10,   pay:10, text:n => `Get ${n} close calls`},
   {stat:'sends',  mode:'total', n:1,    pay:10, text:n => `Fill Flow and send it${n > 1 ? ` ${n} times` : ''}`},
   {stat:'tricks', mode:'total', n:10,   pay:12, text:n => `Land ${n} tricks`},
-  {stat:'flips',  mode:'total', n:1,    pay:15, text:n => `Land ${n > 1 ? n+' backflips' : 'a backflip'} (grab, then flick up again)`},
+  {stat:'flips',  mode:'total', n:1,    pay:15, text:n => `Land ${n > 1 ? n+' backflips' : 'a backflip'} (grab, then ${KEYS ? 'press' : 'flick'} up again)`},
   {stat:'smash',  mode:'total', n:8,    pay:12, text:n => `Smash ${n} obstacles with speed`},
   {stat:'chain',  mode:'run',   n:3,    pay:15, text:n => `Land tricks on ${n} ramps in a row`},
   {stat:'streak', mode:'run',   n:4,    pay:15, text:n => `Chain ${n} close calls`},
@@ -529,16 +646,15 @@ function readGoals(g){
 // Phase 3 adds a banked flake wallet, the IDs of unlocked items and whether the practice offer was dismissed.
 // Old saves start with an empty wallet: their scores mix distance and flakes, so no balance is inferred from them.
 const KEY = 'fall-line-yeti.v2', OLD_KEY = 'fall-line-yeti.v1';
-const S = { rider:{...DEF.rider}, yeti:{...DEF.yeti}, diff:'blue', best:{blue:0,black:0,double:0}, bestDist:{blue:0,black:0,double:0}, muted:false, music:true, wallet:0, owned:[], tutorialSeen:false, goals:newGoals() };
+const S = { rider:{...DEF.rider}, yeti:{...DEF.yeti}, diff:'blue', best:{blue:0,black:0,double:0}, bestDist:{blue:0,black:0,double:0}, muted:false, music:true, wallet:0, owned:[], tutorialSeen:false, goals:newGoals(), opts:{text:0, contrast:false, motion:false, pad:false, slow:false, haptics:true} };
 const owns = id => S.owned.includes(id);
 // Native store state, pushed by the iOS shell through window.FLY.store. In a browser it stays unavailable.
 const STORE = {native:!!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fly), known:false,
   available:false, status:'idle', message:null, active:null, products:{}};
 const product = key => STORE.products[key] || {price:null, owned:false, pending:false};
-const ownsPack = key => product(key).owned;
+// Nothing is sold in a browser, so every pack is free there. In the iOS app only StoreKit can unlock one.
+const ownsPack = key => !STORE.native || product(key).owned;
 const usable = opt => !opt[2] || (isPack(opt[2]) ? ownsPack(packOf(opt[2])) : owns(opt[2]));
-// Pack options are hidden where the store can't sell them (a browser).
-const listed = opt => !opt[2] || !isPack(opt[2]) || STORE.native;
 function readSaved(){
   if(window.__FLY_SAVED && typeof window.__FLY_SAVED === 'object') return window.__FLY_SAVED;
   try{ return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); }catch(e){ return null; }
@@ -564,6 +680,9 @@ function load(){
   S.muted = !!s.muted;
   S.music = s.music !== false;
   S.goals = readGoals(s.goals);
+  const o = s.opts && typeof s.opts === 'object' ? s.opts : {};
+  for(const k in S.opts) if(typeof o[k] === typeof S.opts[k]) S.opts[k] = o[k];
+  if(!TEXT_SIZES.some(t => t[0] === S.opts.text)) S.opts.text = 0;
 }
 // persist() resolves true once the save is stored. In the iOS app the shell acknowledges each save
 // through window.FLY.saved(id, ok); a missing reply counts as a failure.
@@ -1577,9 +1696,7 @@ function initGL(){
   shadowMat = new THREE.MeshBasicMaterial({map:mountain.soft,color:0x645891,transparent:true,opacity:.39,depthWrite:false});
   ringMat = new THREE.MeshBasicMaterial({color:0xe8562a, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false});
   // soft round dot for snowfall and spray
-  dotTex = canvasTex(32,32,(x,w,h) => { const g = x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
-    g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.72)'); g.addColorStop(.7,'rgba(255,255,255,.2)'); g.addColorStop(1,'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0,0,w,h); });
+  dotTex = window.Alpine.softDot(32,[[0,1],[.35,.72],[.7,.2],[1,0]]);
 
   // Striped edge markers are fixed to the original trail limits.
   const post = new THREE.CylinderGeometry(.062,.069,1.3,8,10);
@@ -1772,6 +1889,13 @@ const LESSON_STEPS = [
   {at:252, until:330, cue:'Flick up in the air to grab.', trick:'grab', miss:'After takeoff, lift your thumb and flick up again. Hold on until you land.'},
   {at:372, until:450, cue:'Double tap or flick sideways in the air to spin.', trick:'spin', miss:'In the air, double tap or flick quickly left or right. The spin needs a moment to finish before you land.'}
 ];
+if(KEYS) [
+  ['Use the left and right arrow keys to follow the flakes.'],
+  ['Press the up arrow or Space to jump.','Press up just before the log to hop over it.'],
+  ['Press the down arrow to slide under the branch.','Press down just before the fallen tree to slide under it.'],
+  ['Press up again in the air to grab.','After takeoff, press up again. Hold on until you land.'],
+  ['Press Q or E in the air to spin.','In the air, press Q or E. The spin needs a moment to finish before you land.']
+].forEach(([cue,miss],i) => { LESSON_STEPS[i].cue = cue; if(miss) LESSON_STEPS[i].miss = miss; });
 const prog = () => clamp((tv()-D().v0)/(D().vMax-D().v0),0,1);
 const rowDist = () => tv()*lerp(D().rowT0,D().rowT1,prog())*crnd(.92,1.18);
 const latMaxOf = v => 6 + v*.16;
@@ -2886,6 +3010,8 @@ function setState(st){
   if(looksStale && !inPlay()) refreshLooksSafely();
   if(st === 'over') overStarted=uiT;
   for(const id of ['menu','custom','pause','over']) $(id).hidden = id !== st;
+  $('settings').hidden = $('reader').hidden = true;
+  $('pad').hidden = !(st === 'run' && S.opts.pad);
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
   if(st !== 'run'){ $('send').hidden = $('call0').hidden = $('call1').hidden = true; hudC.cs = false; }
   if(st === 'menu' || st === 'over' || st === 'custom'){ $('vignette').style.opacity = $('rush').style.opacity = 0; hudC.v = 0; }
@@ -2920,8 +3046,8 @@ function startRun(seed){
   const d = D();
   // Phase 5: a run registers with the shell so only this run can report to Game Center. A fixed seed is a replay.
   const replay = typeof seed === 'number' || !!URL_SEED;
-  Object.assign(G,{runId:newRunId(), assisted:replay, landed:false, topChain:0, cleanTo:null});
-  if(!G.assisted) native({type:'runStarted', runId:G.runId, mode:'scored', rating:S.diff});
+  Object.assign(G,{runId:newRunId(), assisted:replay, eased:S.opts.slow, landed:false, topChain:0, cleanTo:null});
+  if(!G.assisted && !G.eased) native({type:'runStarted', runId:G.runId, mode:'scored', rating:S.diff});
   resetFrameTiming();   // each run's frame statistics start fresh
   Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:SECTION_LEN, rowZ:-40, nextRamp:60, nextPower:crnd(320,520), nextThrow:G.time+arnd(6,9), runDiff:S.diff, nextGust:G.time+srnd(2,5)});
   G.bestAt = S.bestDist[S.diff] >= 150 ? S.bestDist[S.diff] : 0;
@@ -2941,7 +3067,7 @@ function settleRun(ended){
   // section is where the last playable distance lies; reached is the furthest section index of the run.
   G.result = {ended:!!ended, diff, dist, flakes, bonus, score, prev, isBest, section:sectionAt(dist), reached:secIndex(dist), seed:G.seed, saveState:'new',
     // Phase 5: G.dist stops at capture (stepCaught moves only the scenery), so dist is the last playable metre.
-    runId:G.runId, assisted:!!G.assisted, seconds:Math.round(G.time*100)/100, prevDist:S.bestDist[diff] || 0,
+    runId:G.runId, assisted:!!G.assisted, eased:!!G.eased, seconds:Math.round(G.time*100)/100, prevDist:S.bestDist[diff] || 0,
     achievements:achievementsOf(dist), goals:settleGoals(), reported:false};
   saveRunResult(G.result);
   return G.result;
@@ -2957,7 +3083,7 @@ function achievementsOf(dist){
 }
 // Report a run to Game Center once, only after its local settlement is saved. Never sends names.
 function reportRun(R){
-  if(!R || R.reported || R.assisted || R.saveState !== 'saved') return;
+  if(!R || R.reported || R.assisted || R.eased || R.saveState !== 'saved') return;
   R.reported = true;
   native({type:'runFinished', runId:R.runId, mode:'scored', rating:R.diff, metres:R.dist, seconds:R.seconds, achievements:[...R.achievements]});
 }
@@ -3134,7 +3260,7 @@ function updateHud(){
   const full = !G.practice && G.flow >= 1 && G.state === 'run';
   if(full !== hudC.full){ hudC.full = full; $('flowBox').classList.toggle('full',full); }
   const canSend = full && G.jy <= 0;   // taps in the air spin instead
-  if(canSend !== hudC.cs){ hudC.cs = canSend; $('send').hidden = !canSend; }
+  if(canSend !== hudC.cs){ hudC.cs = canSend; $('send').hidden = !canSend; const b = $('padTrick'); b.textContent = canSend ? 'Send it' : 'Trick'; b.classList.toggle('ready',canSend); }
   const fear = G.practice ? 0 : Math.round(20*smooth(.42,.08,G.gap))/20;
   if(fear !== hudC.v){ hudC.v = fear; $('vignette').style.opacity = fear; }
   const pct = Math.round(clamp(G.gap,0,1)*100);
@@ -3260,9 +3386,8 @@ function buildFields(){
   $('tab-rider').setAttribute('aria-selected', String(tab === 'rider'));
   $('tab-yeti').setAttribute('aria-selected', String(tab === 'yeti'));
   for(const [k,type,label,opts] of SCHEMA[tab]){
-    if(opts && opts.filter(listed).length < 2) continue;   // nothing to choose here (a browser hides paid looks)
     const f = document.createElement('div'); f.className = 'field';
-    const lab = document.createElement(type === 'text' ? 'label' : 'div'); lab.className = 'lab'; lab.textContent = label; f.appendChild(lab);
+    const lab = document.createElement(type === 'text' ? 'label' : 'div'); lab.className = 'lab'; lab.textContent = type === 'color' ? `${label} · ${opts.find(o => o[0] === effective(tab)[k])?.[1] || ''}` : label; f.appendChild(lab);   // colors are named, not only shown
     if(type === 'text'){
       const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'name-'+tab; inp.maxLength = 12; inp.autocomplete = 'off'; inp.value = S[tab][k];
       lab.htmlFor = inp.id;
@@ -3271,7 +3396,6 @@ function buildFields(){
     } else {
       const row = document.createElement('div'); row.className = 'opts'; row.setAttribute('role','group'); row.setAttribute('aria-label',label);
       opts.forEach(([val,name,id],i) => {
-        if(!listed([val,name,id])) return;
         const b = document.createElement('button'); b.type = 'button'; b.id = `opt-${tab}-${k}-${i}`;
         const item = id && ITEM[id], locked = !!item && !owns(id), pack = id && packOf(id), paid = !!pack, paidLocked = paid && !ownsPack(pack);
         if(type === 'color'){ b.className = 'sw'; b.style.setProperty('--c',val); b.setAttribute('aria-label',`${label}: ${name}`); }
@@ -3281,14 +3405,14 @@ function buildFields(){
           if(locked){
             const p = document.createElement('span'); p.className = 'price'; p.innerHTML = FLAKE_SVG + item.price;
             b.appendChild(p);
-          } else if(paid){
+          } else if(paid && STORE.native){
             // Paid pieces carry the pack name, never a number, so a cash item can't be mistaken for a flake price.
             const p = document.createElement('span'); p.className = 'price pack'; p.textContent = PACKS[pack].name;
             b.appendChild(p);
           }
           // Announce each item's name, price and ownership.
           if(item) b.setAttribute('aria-label', `${label}: ${name}, ${plural(item.price,'flake')}, ${locked ? 'locked' : 'owned'}`);
-          if(paid) b.setAttribute('aria-label', `${label}: ${name}, part of ${PACKS[pack].name}, ${paidLocked ? 'not owned' : 'owned'}`);
+          if(paid && STORE.native) b.setAttribute('aria-label', `${label}: ${name}, part of ${PACKS[pack].name}, ${paidLocked ? 'not owned' : 'owned'}`);
         }
         b.setAttribute('aria-pressed', String(effective(tab)[k] === val));
         b.addEventListener('click', () => {
@@ -3397,6 +3521,101 @@ function shop(){
   f.appendChild(el('p','cap','Looks only: nothing here changes speed, scoring or the chase. Restoring brings back purchases, not flakes, scores or earned looks.'));
   return f;
 }
+/* ---------- settings and accessibility ---------- */
+const TEXT_SIZES = [[0,'Automatic'],[1.35,'Large'],[1.7,'Larger'],[2,'Largest']];
+const SWITCHES = [
+  ['contrast','High contrast','Darker text and solid backgrounds.'],
+  ['motion','Reduce motion','Less camera movement, spinning and falling snow.'],
+  ['pad','On-screen buttons','Tap to steer, jump, tuck and do tricks. Trick spins in the air and uses a full Flow bar on the snow.'],
+  ['slow','Slower pace','More time to react.'+(NB ? ' These runs aren\'t sent to Game Center.' : '')],
+  ['sound','Sound',''],
+  ['music','Music',''],
+  ['haptics','Vibration','']
+];
+// The iPhone's text size, as a multiple of the standard 17 px. Browsers without the system font style report 1.
+function systemText(){
+  if(!window.getComputedStyle || !document.body) return 1;
+  const p = document.createElement('span'); p.style.cssText = 'position:absolute;visibility:hidden;font-size:17px;font:-apple-system-body';
+  document.body.appendChild(p); const px = parseFloat(window.getComputedStyle(p).fontSize); p.remove();
+  return px > 0 ? clamp(px/17,1,2.4) : 1;
+}
+function applyOpts(){
+  const root = document.documentElement, o = S.opts, scale = Math.max(o.text,systemText());
+  RM = systemRM || o.motion;
+  root.style.setProperty('--fs',String(scale));
+  for(const [name,on] of [['rm',RM],['hc',o.contrast],['big',scale >= 1.3],['padded',o.pad]]) root.classList.toggle(name,on);
+  $('pad').hidden = !(o.pad && G.state === 'run');
+  if(!snow) return;
+  updateSnowCount();
+  if(RM){ G.fov = V.W<V.H ? 72 : 60; clearSpray(); }
+  kick();
+  if(!rafOn) render();
+  return scale;
+}
+function refreshSettings(){
+  for(const [v] of TEXT_SIZES) $('text-'+v).setAttribute('aria-pressed', String(S.opts.text === v));
+  for(const [k] of SWITCHES){
+    const on = k === 'sound' ? !S.muted : k === 'music' ? S.music : k === 'motion' ? RM : S.opts[k];
+    $('sw-'+k)?.setAttribute('aria-checked', String(on));   // a browser has no vibration switch
+  }
+  // The iPhone's own Reduce Motion setting always wins, so the switch can only report it.
+  $('sw-motion').disabled = systemRM;
+}
+function flipOpt(k){
+  if(k === 'sound'){ S.muted = !S.muted; refreshMute(); }
+  else if(k === 'music'){ S.music = !S.music; refreshMute(); }
+  else S.opts[k] = !S.opts[k];
+  if(k === 'slow' && S.opts.slow && inPlay()) G.eased = true;   // a run that used the slower pace stays off the leaderboards
+  save(); applyOpts(); refreshSettings(); sfx.tick();
+  if(k === 'haptics') haptic('light');
+}
+let settingsFrom = null, readFrom = null;
+function openSettings(from){
+  settingsFrom = from; applyOpts(); refreshSettings();
+  $(G.state).hidden = true; $('settings').hidden = false;
+  $('setTitle').focus({preventScroll:true});
+}
+function closeSettings(){
+  $('settings').hidden = $('reader').hidden = true; $(G.state).hidden = false;
+  if(settingsFrom) $(settingsFrom).focus({preventScroll:true});
+}
+// The policy pages are bundled, so they open offline. The same files are hosted for the App Store links.
+function openPage(from,page,title){
+  readFrom = from; $('readTitle').textContent = title; $('readFrame').title = title;
+  $('readFrame').src = `legal/${page}.html?fs=${Math.max(S.opts.text,systemText())}&hc=${S.opts.contrast ? 1 : 0}`;
+  $('settings').hidden = true; $('reader').hidden = false;
+  $('readTitle').focus({preventScroll:true});
+}
+function closePage(){ $('reader').hidden = true; $('settings').hidden = false; $(readFrom).focus({preventScroll:true}); }
+function keyText(){
+  if(!KEYS) return;
+  $('menuHow').innerHTML = 'Arrow keys to steer, jump and tuck.<br>In the air off a ramp, press up to grab or Q and E to spin.';
+  $('pauseHow').textContent = 'Ride a marked snow ramp for more airtime. Press up in the air to grab, or Q and E for a 360, which carries you further. Press again to string tricks together. Close calls and tricks fill Flow. When it\'s full, press F to send it. P pauses.';
+  $('send').textContent = 'Press F to send it';
+}
+function wireSettings(){
+  keyText();
+  for(const [v,name] of TEXT_SIZES) $('textSizes').appendChild(button('text-'+v,'chipb',name,() => { S.opts.text = v; save(); applyOpts(); refreshSettings(); sfx.tick(); }));
+  for(const [k,name,about] of SWITCHES){
+    if(k === 'haptics' && !NB) continue;   // browsers have no vibration bridge
+    const b = button('sw-'+k,'switch','',() => flipOpt(k)); b.setAttribute('role','switch'); b.setAttribute('aria-label',name + (about ? '. '+about : ''));
+    b.appendChild(el('span','',name)); b.appendChild(el('i')); if(about) b.appendChild(el('small','',about));
+    $('switches').appendChild(b);
+  }
+  $('bSettings').addEventListener('click', () => openSettings('bSettings'));
+  $('bPauseSettings').addEventListener('click', () => openSettings('bPauseSettings'));
+  $('bSetDone').addEventListener('click', closeSettings);
+  $('bReadDone').addEventListener('click', closePage);
+  for(const [id,page,title] of [['bPrivacy','privacy','Privacy Policy'],['bTerms','terms','Terms of Use'],['bAccess','accessibility','Accessibility'],['bSupport','support','Support']])
+    $(id).addEventListener('click', () => openPage(id,page,title));
+  // Ride buttons act on touch. A click with no touch before it comes from Voice Control, Switch Control or a keyboard.
+  for(const [id,act] of [['padLeft',() => move(-1)],['padRight',() => move(1)],['padJump',jump],['padTuck',duck],['padTrick',() => { if(G.jy > 0) startTrick('spin',1); else sendIt(); }]]){
+    let touched = -1e9;
+    $(id).addEventListener('pointerdown', e => { touched = e.timeStamp; act(); });
+    $(id).addEventListener('click', e => { if(!(e.timeStamp-touched < 1500)) act(); touched = -1e9; });
+  }
+}
+
 function wire(){
   for(const k in DIFFS) $('rate-'+k).addEventListener('click', () => { S.diff = k; save(); refreshMenu(); sfx.tick(); });
   $('bPlay').addEventListener('click', dropIn);
@@ -3499,6 +3718,9 @@ function wire(){
   // debug keyboard (Simulator and hardware keyboards)
   window.addEventListener('keydown', e => {
     const k = e.key;
+    if(k === 'Escape' && !$('reader').hidden){ closePage(); return; }
+    if(!$('settings').hidden || !$('reader').hidden){ if(k === 'Escape') closeSettings(); return; }
+    if((k === ' ' || k === 'Enter') && e.target?.closest?.('#pad,.hud-btns')) return;   // the focused button handles it
     if(G.state === 'run'){
       if(k === 'ArrowLeft' || k === 'a' || k === 'A'){ if(!e.repeat) move(-1); e.preventDefault(); }
       else if(k === 'ArrowRight' || k === 'd' || k === 'D'){ if(!e.repeat) move(1); e.preventDefault(); }
@@ -3507,17 +3729,14 @@ function wire(){
       else if(k === 'q' || k === 'Q' || k === 'e' || k === 'E'){ if(!e.repeat) startTrick('spin',k.toLowerCase()==='q'?-1:1); e.preventDefault(); }
       else if(k === 'f' || k === 'F' || k === 'Enter'){ if(!e.repeat) sendIt(); e.preventDefault(); }
       else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
+    } else if(k === 'Enter' && !e.repeat && !e.target?.closest?.('button,input') && (G.state === 'menu' || G.state === 'over')){
+      $(G.state === 'over' ? 'bAgain' : $('menuOffer').hidden ? 'bPlay' : 'bLearn').click(); e.preventDefault();
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
   });
   // leaving the foreground pauses a run; coming back stays on the pause screen
-  document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else kick(); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else { applyOpts(); kick(); } });   // the iPhone's text size may have changed
   window.addEventListener('pagehide', pause);
-  motionPreference?.addEventListener('change', ({matches}) => {
-    RM=matches;
-    updateSnowCount();
-    if(RM){ G.fov=V.W<V.H ? 72 : 60; clearSpray(); }
-    kick();
-  });
+  motionPreference?.addEventListener('change', ({matches}) => { systemRM = matches; applyOpts(); refreshSettings(); });
   if(window.ResizeObserver){
     new ResizeObserver(resize).observe(stage);
     new ResizeObserver(entries=>{ V.panel=entries[0].borderBoxSize?.[0]?.blockSize || $('menuPanel').offsetHeight; }).observe($('menuPanel'));
@@ -3547,7 +3766,7 @@ function frame(ts){
   // Only active riding counts toward the targets.
   if(G.state === 'run' && !G.hold) recordFrame(raw); else FT.fresh = true;
   // Impacts hang for a few frames. Only the browser loop does this, so the simulation itself stays exact.
-  const slow = G.slowT > 0 ? .22 : 1;
+  const slow = (G.slowT > 0 ? .22 : 1)*(S.opts.slow && G.state === 'run' ? .75 : 1);
   G.slowT = Math.max(0,G.slowT-dt);
   step(dt*slow); render(); hear();
   if(G.state === 'run' || G.state === 'caught') updateHud();
@@ -3619,7 +3838,7 @@ window.FLY = {
 
 function start(){
   load();
-  refreshMenu(); refreshMute();
+  refreshMenu(); refreshMute(); wireSettings(); applyOpts(); refreshSettings();
   try{
     if(!window.THREE || !window.Alpine) throw new Error('Game scripts did not load');
     initGL();

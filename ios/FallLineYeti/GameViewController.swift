@@ -228,7 +228,8 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
         if url.isFileURL || url.scheme == "about" { return decisionHandler(.allow) }
-        UIApplication.shared.open(url)
+        // Links in the bundled policy pages: web pages open in Safari and the contact address opens Mail.
+        if url.scheme == "https" || url.scheme == "mailto" { UIApplication.shared.open(url) }
         decisionHandler(.cancel)
     }
 

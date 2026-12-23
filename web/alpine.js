@@ -10,6 +10,18 @@ window.Alpine = (() => {
     paint(canvas.getContext('2d'), w, h);
     return new THREE.CanvasTexture(canvas);
   }
+  // A soft white dot, fading along stops [[radius, alpha], ...]. Built from raw pixels because WebKit garbles the color of
+  // nearly transparent canvas pixels, which showed up on iPhone as colored speckles in the snow and mist.
+  function softDot(size, stops) {
+    const data=new Uint8Array(size*size*4).fill(255);
+    for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+      const d=Math.min(1,Math.hypot(x+.5-size/2,y+.5-size/2)/(size/2)), i=Math.max(1,stops.findIndex(q=>d<=q[0])), [a,b]=[stops[i-1],stops[i]];
+      data[(y*size+x)*4+3]=Math.round(255*(a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0])));
+    }
+    const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+    t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.needsUpdate=true;
+    return t;
+  }
 
   // Value noise shared by the sky and snow shaders. per wraps the lattice so scrolling patterns repeat cleanly.
   const NOISE = `
@@ -569,7 +581,7 @@ window.Alpine = (() => {
 
   function build(scene,world,span) {
     const {backdrop,u:air,village}=panorama(scene), snow=snowfield(world), bank=banks(world,span);
-    const soft=shadeMap(false);
+    const soft=softDot(128,[[0,1],[.45,.65],[1,0]]);
     const needles=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
     // Treetops sway. sway.y is the strength, so Reduce Motion can hold them still.
     const sway={value:new THREE.Vector2()};
@@ -704,5 +716,5 @@ window.Alpine = (() => {
     scroll(0); view(0,()=>({trees:1,mix:'summit'}));
     return {tree,pickTree,model,cliff,person,soft,scroll,view,tint,paint,sky,laugh,backdrop,fx,props:extra};
   }
-  return {build};
+  return {build,softDot};
 })();
