@@ -79,7 +79,7 @@ for(const reduced of [false,true]){
   game.thermal(2); assert.equal(snow.geometry.drawRange.count,reduced?0:80);
   game.setMotion(!reduced); assert.equal(snow.geometry.drawRange.count,reduced?80:0);
   game.setMotion(reduced); assert.equal(snow.geometry.drawRange.count,reduced?0:80);
-  game.thermal(0); assert.equal(snow.geometry.drawRange.count,reduced?0:240);
+  game.thermal(0); assert.equal(snow.geometry.drawRange.count,reduced?0:340);
   for(let i=0;i<350;i++){ G.mercy=2; tick(.03); }
   assert.ok(G.dist>150,'Scenery did not wrap');
   scene.traverse(o=>{

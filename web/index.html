@@ -588,7 +588,7 @@ function save(){ persist(); }
 /* ---------- sound ---------- */
 // web/audio.js synthesizes everything. Without it, or without Web Audio, these calls do nothing.
 const SND = window.FlyAudio || {play(){}, update(){}, wake(){}, sleep(){}, setMuted(){}, setMusic(){}};
-const sfx = Object.fromEntries(['jump','land','duck','flake','trick','spin','close','hit','smash','roar','growl','stomp','power','ready','send','warn','best','tick','bark']
+const sfx = Object.fromEntries(['jump','land','duck','flake','trick','spin','close','hit','smash','roar','growl','stomp','power','ready','send','warn','best','tick','bark','laugh']
   .map(k => [k, arg => { if(!S.muted) SND.play(k,arg); }]));
 
 
@@ -619,11 +619,24 @@ const stage = $('stage'), cv = $('game');
 const V = {W:300, H:500, pr:1, panel:0};
 let sun, hemi, fill, strip, bulbMat;
 const LANDMARKS = [], NUMS = [];
-let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, bannerMat, ringMat;
+let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, ringMat;
 const decor = [];
 const GEO = {}, MAT = {};
 const geo = (k,f) => GEO[k] || (GEO[k] = f());
-const mat = c => MAT[c] || (MAT[c] = new THREE.MeshLambertMaterial({color:c}));
+// The low sun edges characters and props with light, so they stand out from the snow behind them.
+const RIM = {color:{value:new THREE.Color('#ffdfbb')}, strength:{value:.5}};
+function rim(m){
+  m.onBeforeCompile = s => {
+    s.uniforms.uRim = RIM.color; s.uniforms.uRimK = RIM.strength;
+    s.vertexShader = 'varying float vRim;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec3 rimN = normalize(transformedNormal), rimV = normalize(-mvPosition.xyz);
+      vRim = pow(1.-clamp(dot(rimN,rimV),0.,1.),2.4)*smoothstep(-.35,.9,dot(rimN,vec3(.52,.78,-.34)));`);
+    s.fragmentShader = 'uniform vec3 uRim; uniform float uRimK; varying float vRim;\n'+s.fragmentShader.replace('#include <fog_fragment>',
+      'gl_FragColor.rgb += uRim*vRim*uRimK;\n#include <fog_fragment>');
+  };
+  return m;
+}
+const mat = c => MAT[c] || (MAT[c] = rim(new THREE.MeshLambertMaterial({color:c})));
 const glow = c => MAT['g'+c] || (MAT['g'+c] = new THREE.MeshBasicMaterial({color:c}));
 const sh = (h,k) => '#' + new THREE.Color(h).multiplyScalar(Math.min(1,k)).getHexString();
 const lt = (h,k) => '#' + new THREE.Color(h).lerp(new THREE.Color('#ffffff'),k).getHexString();
@@ -665,8 +678,8 @@ function furTex(){
   FURTEX.wrapS = FURTEX.wrapT = THREE.RepeatWrapping; FURTEX.repeat.set(3,2);
   return FURTEX;
 }
-const furMat = c => MAT['fur'+c] || (MAT['fur'+c] = new THREE.MeshLambertMaterial({color:c, map:furTex(), vertexColors:true}));
-const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = new THREE.MeshPhongMaterial({color:c, shininess:70, specular:0x9aa2b8}));
+const furMat = c => MAT['fur'+c] || (MAT['fur'+c] = rim(new THREE.MeshLambertMaterial({color:c, map:furTex(), vertexColors:true})));
+const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = rim(new THREE.MeshPhongMaterial({color:c, shininess:70, specular:0x9aa2b8})));
 // mirrored goggle lens: reflects the sunset sky (lens color at top, rose, then peach)
 const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = new THREE.MeshBasicMaterial({map: canvasTex(64,64,(x,w,h) => {
   const g = x.createLinearGradient(0,0,0,h);
@@ -736,32 +749,77 @@ function makePower(col){
 }
 const MAKE = {
   ramp:makeRamp,
-  tree(){ const g = mountain.tree(Math.floor(Math.random()*3)); blob(1.15,g); return g; },
-  rock(){ const g = new THREE.Group(), rg = geo('rock', () => new THREE.DodecahedronGeometry(.8,1));
-    const r = mk(rg,'#9c93b8',0,.38,0,g); r.scale.set(1,.7,.95); r.rotation.y = Math.random()*3;
-    mk(rg,SNOW,0,.72,0,g).scale.set(.75,.28,.72); blob(1,g); return g; },
-  log(){ const g = new THREE.Group();
-    mk(cyl(.32,.32,3,12),'#8a5a3c',0,.32,0,g).rotation.z = Math.PI/2;
-    mk(box(2.8,.12,.36),SNOW,0,.64,0,g);
-    for(const s of [-1,1]) mk(cyl(.26,.26,.02,12),'#e6c79a',s*1.51,.32,0,g).rotation.z = Math.PI/2;
-    blob(1.7,g,.5); return g; },
-  gate(){ const g = new THREE.Group();
-    for(const s of [-1,1]){ mk(cyl(.08,.08,2.2,8),'#edb65a',s*1.75,1.1,0,g); mk(sph(.14),'#e8562a',s*1.75,2.25,0,g); }
-    mk(box(3.5,.75,.08),bannerMat,0,1.8,0,g); return g; },
+  tree(e){ const g = mountain.tree(e.shape); blob(1.15,g); return g; },
+  rock(e){ const g = new THREE.Group(), n = e.look;
+    g.add(mountain.model('rock'+n,k => {
+      k.ball(0,.36,0,.86,.6,.78,'#8b82b0',{ws:9,hs:6,rough:.34,snow:.42,flat:true,seed:n*7+3});
+      k.ball(n === 1 ? -.55 : .52,.2,.3,.42,.36,.4,'#776e9e',{ws:7,hs:5,rough:.34,snow:.46,flat:true,seed:n*5+11});
+      return k.build(); }));
+    blob(1.1,g); return g; },
+  log(e){ const g = new THREE.Group(), w = 1.5*(e.widthScale || 1);
+    g.add(mountain.model('log'+r3(w),k => {
+      const n = Math.max(3,Math.round(w*2)), at = i => [-w+2*w*i/n,.33+(i%2 ? .02 : -.01),(i%2 ? .025 : -.02)];
+      for(let i=0;i<n;i++){
+        k.tube(at(i),at(i+1),.33,.33,i%2 ? '#7d4f35' : '#8c5b3c',{seg:11,cap:i === 0 || i === n-1 ? '#f0cf9f' : ''});
+        const [x,y,z] = at(i+.5); k.ball(x,y+.26,z,w/n*1.12,.15,.27,'#ffffff',{ws:9,hs:5,rough:.1,seed:i+2});
+      }
+      for(const s of [-1,1]){ k.tube([s*w-.01*s,.33,0],[s*(w+.012),.33,0],.2,.2,'#c98f5c',{seg:9,cap:'#dba873'}); k.tube([s*w*.55,.4,.1],[s*w*.68,.72,.42],.075,.05,'#7d4f35',{seg:6,cap:'#f0cf9f'}); }
+      return k.build(); }));
+    blob(w*1.13,g,.55); return g; },
+  // A snow-laden branch brought down across the line, wedged between a snapped trunk and a boulder: slide under it.
+  // Ski patrol has marked it with caution tape. The green hangs to 1.2 m, above a tucked rider.
+  gate(e){ const g = new THREE.Group(), w = 1.75*(e.widthScale || 1);
+    g.add(mountain.model('branch'+r3(w),k => {
+      const n = Math.max(9,Math.round(w*5.5)), at = t => [-w-.1+(2*w+.55)*t,1.86-.24*t+.09*Math.sin(t*6.5),.07*Math.sin(t*8)], bark = '#6d4532';
+      const thick = t => .17-.1*t;
+      for(let i=0;i<n;i++) k.tube(at(i/n),at((i+1)/n),thick(i/n),thick((i+1)/n),i%2 ? bark : '#7d5139',{seg:8,cap:i === n-1 ? '#f0cf9f' : ''});
+      // Sprays of needles fan out along it, darker underneath and dusted with snow on top.
+      for(let i=0;i<n*2;i++){
+        const t = (i+.6)/(n*2), [x,h,z] = at(t), s = i%2 ? 1 : -1, sweep = .16+.1*Math.sin(i*2.3), long = .5+.16*Math.sin(i*1.7);
+        const twig = [x+sweep,h-.02,z+s*long*.8]; k.tube([x,h,z],twig,.045,.02,bark,{seg:5});
+        for(let q=0;q<4;q++){
+          const f = .3+q*.24, a = [x+sweep*f,h-.01,z+s*long*.8*f], reach = .3-.03*q;
+          k.tube(a,[a[0]+reach*.8,Math.max(1.22,a[1]-.3-.06*(q%2)),a[2]+s*.12],.085,0,q%2 ? '#1f7552' : '#19634a',{seg:5});
+          k.tube(a,[a[0]+reach,a[1]+.16,a[2]+s*.2],.085,0,q%2 ? '#3f9f5a' : '#2f8a58',{seg:5,snow:.62});
+          k.tube(a,[a[0]-reach*.5,a[1]+.05,a[2]+s*.24],.075,0,'#2b8456',{seg:5,snow:.55});
+        }
+      }
+      for(let i=0;i<n;i++){ const [x,h,z] = at((i+.5)/n); k.ball(x,h+thick((i+.5)/n)*.8,z,w/n*1.3,.1+.03*(i%3),.17,'#ffffff',{ws:8,hs:5,rough:.18,seed:i+4}); }
+      // The snapped trunk it fell from, splintered at the top, with roots under the snow.
+      k.tube([-w-.12,0,.02],[-w-.02,1.15,0],.31,.24,bark,{seg:9}); k.tube([-w-.02,1.15,0],[-w,1.78,0],.24,.2,'#7d5139',{seg:9});
+      for(const [a,h] of [[.3,2.35],[1.7,2.12],[3,2.5],[4.6,2.2]]) k.tube([-w+Math.cos(a)*.1,1.6,Math.sin(a)*.1],[-w+Math.cos(a)*.15,h,Math.sin(a)*.15],.11,0,'#d9a06a',{seg:5});
+      // The boulder that caught the other end.
+      k.ball(w+.12,.62,0,.5,.92,.52,'#8b82b0',{ws:8,hs:6,rough:.24,snow:.34,flat:true,seed:21}); k.ball(w+.3,.2,.42,.42,.36,.36,'#776e9e',{ws:7,hs:5,rough:.3,snow:.46,flat:true,seed:8});
+      for(const s of [-1,1]) k.ball(s*(w+.05),0,.05,.72,.2,.6,'#ffffff',{ws:10,hs:5,rough:.15});
+      // Caution tape, sagging between a few ties.
+      const m = Math.round(w*9), tape = t => [-w+.1+(2*w-.2)*t,1.6-.2*t-.09*Math.sin(Math.PI*t*3)**2,.3+.03*Math.sin(t*20)];
+      for(let i=0;i<m;i++){ const a = tape(i/m), b = tape((i+1)/m); k.quad(a,b,[b[0]+.04,b[1]+.1,b[2]],[a[0]+.04,a[1]+.1,a[2]],i%2 ? '#2a2438' : '#ffdc3a'); }
+      k.quad(tape(.31),[tape(.31)[0]+.09,tape(.31)[1],.31],[tape(.31)[0]+.14,1.12,.36],[tape(.31)[0]+.06,1.12,.36],'#ffdc3a');
+      return k.build(); }));
+    for(const s of [-1,1]){ const m = blob(.65,g,.5); m.position.x = s*w; }
+    blob(w,g,.42); return g; },
   cat(){ const g = new THREE.Group();
-    for(const s of [-1,1]) mk(box(.6,.6,3.5),NAVY,s*1.2,.3,0,g);
-    mk(box(2.5,.9,3.1),'#e8562a',0,1,0,g);
-    mk(box(1.8,.85,1.5),'#c2461f',0,1.85,-.3,g);
-    mk(box(1.6,.5,.06),'#b7c4e6',0,1.9,.46,g);
-    mk(box(3.3,.55,.16),'#e9e4f0',0,.32,1.85,g);
-    for(const s of [-1,1]) mk(sph(.14),glow('#fff1cf'),s*.9,1.1,1.56,g);
-    mk(sph(.13),glow('#edb65a'),0,2.36,-.3,g);
+    g.add(mountain.model('cat',k => {
+      for(const s of [-1,1]){
+        k.box(.62,.5,3.3,s*1.2,.36,0,'#2b2f3f'); for(const z of [-1.65,1.65]) k.tube([s*.89,.36,z],[s*1.51,.36,z],.27,.27,'#2b2f3f',{seg:10,cap:'#3b4058'});
+        for(let i=0;i<9;i++) k.box(.66,.08,.12,s*1.2,.64,-1.55+i*.39,'#4a5070');
+        for(let i=0;i<4;i++) k.tube([s*1.5,.34,-1.2+i*.8],[s*1.54,.34,-1.2+i*.8],.19,.19,'#8d93b5',{seg:9,cap:'#c6cae0'});
+        k.box(.1,.16,2.9,s*1.27,1.18,0,'#ffffff');
+      }
+      k.box(2.5,.85,3,0,1.05,0,'#f0562a'); k.box(2.3,.22,1,0,1.52,1.02,'#ff7044'); k.box(1.86,.95,1.55,0,1.94,-.25,'#e04a20');
+      k.box(1.62,.6,.07,0,2.02,.55,'#1f3f6e'); k.box(.5,.55,.08,-.42,2.03,.56,'#7fc4f0',-.35); for(const s of [-1,1]) k.box(.07,.55,1.1,s*.95,2.02,-.25,'#2f568c');
+      k.box(2,.16,1.7,0,2.5,-.25,'#ffffff'); k.tube([.65,1.5,-1.1],[.65,2.5,-1.1],.08,.08,'#8d93b5',{seg:7});
+      k.box(3.4,.66,.14,0,.42,1.95,'#ffc62e'); for(let i=0;i<5;i++) k.box(.3,.66,.15,-1.3+i*.65,.42,1.955,'#2a2438',.5); for(const s of [-1,1]) k.box(.14,.14,.6,s*.8,.5,1.7,'#4a5070');
+      return k.build(); }));
+    for(const s of [-1,1]) mk(sph(.15),glow('#fff1cf'),s*.9,1.2,1.56,g);
+    mk(sph(.14),glow('#ffb02e'),0,2.66,-.25,g);
     blob(2,g,2.2); return g; },
   skier(e){ const g = new THREE.Group();
-    for(const s of [-1,1]){ mk(box(.1,.04,1.5),NAVY,s*.14,.03,0,g); mk(cyl(.07,.07,.55,8),'#3a4250',s*.12,.33,0,g); }
-    mk(sph(.25,12,10),e.hue,0,.85,0,g).scale.set(1,1.15,.8); mk(sph(.18,12,10),'#f2cfb3',0,1.28,0,g);
-    mk(geo('skhat', () => new THREE.SphereGeometry(.19,12,6,0,TAU,0,Math.PI*.5)),e.hue,0,1.31,0,g);
-    blob(.5,g); return g; },
+    const m = mountain.model('skier'+e.hue,k => {
+      mountain.person(k,0,.36,0,e.hue,'#2b2f3a',false);
+      for(const s of [-1,1]){ k.box(.1,.035,1.6,s*.09,.03,-.1,s>0 ? '#ffd21f' : '#ffd21f'); k.tube([s*.2,.56,.1],[s*.4,.5,.05],.05,.045,e.hue,{seg:5}); k.tube([s*.4,.62,-.02],[s*.46,.02,.42],.016,.012,'#2b2f3a',{seg:4}); }
+      return k.build(); });
+    m.scale.setScalar(1.2); g.add(m); blob(.5,g); return g; },
   flake(){
     const g = new THREE.Group();
     // A faceted violet crystal stays readable over pale snow.
@@ -783,8 +841,7 @@ const MAKE = {
   },
   // A canyon rock face, 2 m wide before widthScale stretches it to frame the chute.
   wall(){ const g = new THREE.Group();
-    mk(box(2,2.6,1.8),'#7189c4',0,1.3,0,g); mk(box(2.04,.9,1.6),'#9db4e2',0,.45,.12,g);
-    mk(box(2.02,.5,1.7),'#5f76b0',0,1.75,.05,g); mk(box(2.06,.3,1.84),SNOW,0,2.72,0,g);
+    MAT.cliff ||= mountain.props.material; mk(geo('cliffFace',() => mountain.cliff(907,2,2.5,1.8)),MAT.cliff,0,0,0,g);
     blob(1.2,g,.9); return g; },
   // An ice strip one lane wide, 1 m long before scale.z stretches it. It runs from its row toward the next rows.
   ice(){ const g = new THREE.Group();
@@ -1106,7 +1163,17 @@ function buildRider(r){
     });
     mk(visor,layer?lensMat(r.lens):'#131a2c',0,.013,0,head);
   }
-  root.userData={tilt,deck,deckGrip,upper,legs,arms,head};
+  // Crash leftovers, hidden until needed: loops of caution tape and pine twigs.
+  MAT.tape ||= new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(256,16,(x,w,h) => {
+    x.fillStyle='#ffd21f'; x.fillRect(0,0,w,h); x.fillStyle='#231f30';
+    for(let i=0;i<8;i++){ x.beginPath(); x.moveTo(i*32,h); x.lineTo(i*32+16,h); x.lineTo(i*32+26,0); x.lineTo(i*32+10,0); x.fill(); } })});
+  const tape=group(upper), twigs=group(head), big=jacked ? 1.18 : 1;
+  for(const [y,rad,rx,rz] of [[.1,.25,.2,.16],[.21,.28,-.22,-.2],[.32,.31,.14,.24],[.4,.3,-.1,-.3]]){
+    const m=mk(geo('tapeLoop',()=>new THREE.CylinderGeometry(1,1,.07,26,1,true)),MAT.tape,0,y,0,tape); m.scale.set(rad*big,1,rad*.8*big); m.rotation.set(rx,0,rz);
+  }
+  for(let i=0;i<7;i++){ const a=i*.9, m=mk(cone(.035,.2,5),i%2 ? '#2f9a5c' : '#1f7a4c',Math.sin(a)*.12,.12+(i%3)*.03,Math.cos(a)*.1,twigs); m.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9); }
+  tape.visible=twigs.visible=false;
+  root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs};
   pose(root.userData,.2,0);
   return root;
 }
@@ -1444,9 +1511,24 @@ function applyLooks(){
 }
 
 /* ---------- scene ---------- */
-const PN = 160, P = {v:new Float32Array(PN*3), life:new Float32Array(PN), i:0};
+const PN = 480, P = {v:new Float32Array(PN*3), life:new Float32Array(PN), full:new Float32Array(PN), kind:new Uint8Array(PN), i:0};
+// Points with their own size and opacity.
+function sized(m){
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'attribute float aSize; attribute float aAlpha; varying float vAlpha;\n'+s.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*aSize; vAlpha = aAlpha;');
+    s.fragmentShader = 'varying float vAlpha;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n  diffuseColor.a *= vAlpha;');
+  };
+  return m;
+}
+const MIST = 1, CHUNK = 0, NEEDLE = 2;
+// Snow in the air is mist (soft, slow, spreading) or chunks (small, bright, falling). Needles come off trees.
+function emit(kind,x,y,z,vx,vy,vz,life){
+  const i = P.i = (P.i+1)%PN, a = ptsAttr.array;
+  a[i*3] = x; a[i*3+1] = y; a[i*3+2] = z; P.v[i*3] = vx; P.v[i*3+1] = vy; P.v[i*3+2] = vz;
+  P.life[i] = P.full[i] = life; P.kind[i] = kind;
+}
 const TN = 40, TSTEP = .3, hist = []; let trailOff = 0, sprayBudget = 0;
-const SNN = 240;
+const SNN = 340;
 let thermal = 0;
 
 const LN = 54;
@@ -1476,7 +1558,7 @@ function clearSpray(){
   ptsAttr.needsUpdate=true;
 }
 function updateSnowCount(){
-  snow.geometry.setDrawRange(0,RM ? 0 : thermal >= 2 ? Math.floor(SNN/3) : SNN);
+  snow.geometry.setDrawRange(0,RM ? 0 : thermal >= 2 ? 80 : SNN);
 }
 
 function initGL(){
@@ -1494,12 +1576,9 @@ function initGL(){
   fill.position.set(-3,4,6); scene.add(fill);
   shadowMat = new THREE.MeshBasicMaterial({map:mountain.soft,color:0x645891,transparent:true,opacity:.39,depthWrite:false});
   ringMat = new THREE.MeshBasicMaterial({color:0xe8562a, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false});
-  bannerMat = new THREE.MeshLambertMaterial({map: canvasTex(256,64,(x,w,h) => {
-    x.fillStyle = '#e8562a'; x.fillRect(0,0,w,h); x.fillStyle = '#ffffff'; x.fillRect(0,0,w,5); x.fillRect(0,h-5,w,5);
-    x.font = '900 40px ui-rounded,"Arial Rounded MT Bold",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('DUCK!',w/2,h/2+2); })});
   // soft round dot for snowfall and spray
   dotTex = canvasTex(32,32,(x,w,h) => { const g = x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
-    g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.55,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.72)'); g.addColorStop(.7,'rgba(255,255,255,.2)'); g.addColorStop(1,'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0,0,w,h); });
 
   // Striped edge markers are fixed to the original trail limits.
@@ -1608,13 +1687,16 @@ function initGL(){
   for(let i=0;i<PN;i++) ptsAttr.array[i*3+1] = -50;
   pg.setAttribute('position',ptsAttr);
   pg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(PN*3),3));
-  pts = new THREE.Points(pg, new THREE.PointsMaterial({vertexColors:true, map:dotTex, size:.22, transparent:true, opacity:.84, depthWrite:false}));
+  for(const k of ['aSize','aAlpha']) pg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(PN),1));
+  pts = new THREE.Points(pg, sized(new THREE.PointsMaterial({vertexColors:true, map:dotTex, size:.24, transparent:true, opacity:.95, depthWrite:false})));
   pts.frustumCulled = false; world.add(pts);
   // snowfall
   const sg = new THREE.BufferGeometry(); snowAttr = new THREE.BufferAttribute(new Float32Array(SNN*3),3);
   for(let i=0;i<SNN;i++){ snowAttr.array[i*3] = rnd(-16,16); snowAttr.array[i*3+1] = rnd(0,11); snowAttr.array[i*3+2] = rnd(-34,8); }
   sg.setAttribute('position',snowAttr);
-  snow = new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.2, transparent:true, opacity:.9, depthWrite:false}));
+  sg.setAttribute('aSize',new THREE.Float32BufferAttribute(Array.from({length:SNN},() => .45+Math.random()**2*1.25),1));
+  sg.setAttribute('aAlpha',new THREE.Float32BufferAttribute(Array.from({length:SNN},() => rnd(.45,1)),1));
+  snow = new THREE.Points(sg, sized(new THREE.PointsMaterial({color:0xffffff, map:dotTex, size:.2, transparent:true, opacity:.9, depthWrite:false})));
   snow.frustumCulled = false; world.add(snow);
   updateSnowCount();
 
@@ -1686,7 +1768,7 @@ const LESSON_ITEMS = [
 const LESSON_STEPS = [
   {at:0,   until:84,  cue:'Slide to follow the flakes.'},
   {at:92,  until:146, cue:'Flick up to jump.', miss:'Flick up just before the log to hop over it.'},
-  {at:172, until:226, cue:'Flick down to tuck.', miss:'Flick down as you reach the gate to tuck under the banner.'},
+  {at:172, until:226, cue:'Flick down to slide under the branch.', miss:'Flick down just before the fallen tree to slide under it.'},
   {at:252, until:330, cue:'Flick up in the air to grab.', trick:'grab', miss:'After takeoff, lift your thumb and flick up again. Hold on until you land.'},
   {at:372, until:450, cue:'Double tap or flick sideways in the air to spin.', trick:'spin', miss:'In the air, double tap or flick quickly left or right. The spin needs a moment to finish before you land.'}
 ];
@@ -1698,12 +1780,19 @@ const latMaxOf = v => 6 + v*.16;
 const POOL = {};
 function addEnt(kind,x,z,extra){
   const e = Object.assign({kind,x,z}, extra);
-  e.pk = kind === 'skier' ? 'skier'+e.hue : kind;
+  const wide = r3(e.widthScale || 1);
+  if(kind === 'tree') e.shape = mountain.pickTree(sceneryAt(G.dist-z).mix,Math.random());
+  if(kind === 'rock') e.look = Math.floor(Math.random()*3);
+  e.pk = kind === 'skier' ? 'skier'+e.hue : kind === 'tree' ? 'tree'+e.shape : kind === 'rock' ? 'rock'+e.look : kind === 'log' || kind === 'gate' ? kind+wide : kind;
   const free = POOL[e.pk];
   e.m = (free && free.pop()) || MAKE[kind](e);
   e.m.visible = true; e.m.position.set(x,0,z);
-  if(kind === 'tree') e.m.scale.y = e.tall ? 1.38 : 1;
-  if(kind === 'gate' || kind === 'log' || kind === 'wall') e.m.scale.x = e.widthScale || 1;
+  if(kind === 'tree'){
+    // Every tree differs in height, girth, lean and turn. The hit area is the same for all of them.
+    const t = e.m.children[0], w = rnd(.86,1.1);
+    e.lean = rnd(-.08,.08); t.scale.set(w,rnd(.86,1.1)*(e.tall ? 1.22 : 1),w); t.rotation.set(0,rnd(-.6,.6),e.lean);
+  }
+  if(kind === 'wall') e.m.scale.x = wide;
   if(kind === 'ice') e.m.scale.z = e.len;
   if(!e.m.parent) world.add(e.m);
   G.ents.push(e); return e;
@@ -1721,29 +1810,37 @@ function clearEnts(){ for(const e of G.ents) if(!e.gone) release(e); G.ents = []
 const SECTION_LEN = 500, NIGHT_INDEX = 5, BLEND = 50;
 // Palettes: fog, backdrop tint (sky) and scene background (bg), lights, a multiplier for the unlit snow
 // and pines, and 0..1 weights for the night lamps (glow), northern lights and the avalanche powder cloud.
+// shade tints snow in shadow; top to haze color the sky and peaks (see paint() in alpine.js).
 const PALETTES = {
-  summit:   {fog:0xe7dced, near:32, far:132, sky:0xffffff, bg:0x6868b9, sun:0xffdfbb, sunI:.78, hemi:0xfff5f0, hemiG:0xafa7d9, hemiI:.86, fill:.32, ground:0xffffff, pines:0xffffff, glow:0, aurora:0, powder:0},
-  forest:   {fog:0xc3d8d3, near:30, far:128, sky:0xc5d7d3, bg:0x5d7a8a, sun:0xdce9da, sunI:.74, hemi:0xf2f8f0, hemiG:0x9fb3b0, hemiI:.86, fill:.3,  ground:0xf3f8f5, pines:0xe0ebe4, glow:0, aurora:0, powder:0},
-  canyon:   {fog:0xcbd9ef, near:32, far:132, sky:0xbccfee, bg:0x5a6fae, sun:0xe4ecff, sunI:.72, hemi:0xeef4ff, hemiG:0x9cb0dc, hemiI:.9,  fill:.36, ground:0xeef4ff, pines:0xd6e0f4, glow:0, aurora:0, powder:0},
-  resort:   {fog:0xf1e3dc, near:34, far:136, sky:0xfff0e4, bg:0x7a6fb9, sun:0xffe6c4, sunI:.84, hemi:0xfff6ee, hemiG:0xb7a9d4, hemiI:.88, fill:.32, ground:0xffffff, pines:0xffffff, glow:0, aurora:0, powder:0},
-  avalanche:{fog:0xdfe0e8, near:30, far:122, sky:0xdadbe6, bg:0x7f84a6, sun:0xeceef6, sunI:.62, hemi:0xf3f4fa, hemiG:0xa9abc8, hemiI:.92, fill:.36, ground:0xf3f4f8, pines:0xdde0ea, glow:0, aurora:0, powder:1},
-  night:    {fog:0x232a52, near:28, far:124, sky:0x3d4580, bg:0x161a3a, sun:0xa8b8f0, sunI:.42, hemi:0x8c99dc, hemiG:0x2c2e58, hemiI:.95, fill:.28, ground:0x9aa5da, pines:0x5d6a9c, glow:1, aurora:1, powder:0}
+  summit:   {fog:0xf0d5e2, near:36, far:136, sky:0xffffff, bg:0x5a5fc8, sun:0xffd9ae, sunI:.86, hemi:0xfff3ee, hemiG:0xa9a4e2, hemiI:.84, fill:.34, ground:0xffffff, pines:0xffffff, shade:0xa7b1f0, glow:0, aurora:0, powder:0,
+    top:0x5560cc, mid:0xd294dc, low:0xffcf9e, sunC:0xffdfa6, rockA:0x66599c, rockB:0xb486ae, snowA:0xb9b2ea, snowB:0xfff0e2, hill:0x5d5794, stars:0, clouds:.5, rays:.8},
+  forest:   {fog:0xcdeae4, near:32, far:128, sky:0xffffff, bg:0x2b86a8, sun:0xfff0c8, sunI:.84, hemi:0xf3fff6, hemiG:0x8fc0b8, hemiI:.86, fill:.3,  ground:0xf6fffb, pines:0xf4fff2, shade:0x9fcfdc, glow:0, aurora:0, powder:0,
+    top:0x1f86b8, mid:0x74cfcf, low:0xffe7a6, sunC:0xffdf8e, rockA:0x3f6f86, rockB:0x7fa9a4, snowA:0xa6d6e2, snowB:0xfffbe8, hill:0x2c6a5e, stars:0, clouds:.45, rays:.75},
+  canyon:   {fog:0xc9e8fb, near:36, far:136, sky:0xffffff, bg:0x1a62d0, sun:0xffffff, sunI:.86, hemi:0xf0f8ff, hemiG:0x86b2ec, hemiI:.9,  fill:.36, ground:0xf6fbff, pines:0xe6f4ff, shade:0x93c0f8, glow:0, aurora:0, powder:0,
+    top:0x145ad0, mid:0x4fb4f6, low:0xd9f5ff, sunC:0xfff9e0, rockA:0x3a5fae, rockB:0x6f96d6, snowA:0x9ccaf8, snowB:0xffffff, hill:0x4a78bf, stars:0, clouds:.75, rays:.45},
+  resort:   {fog:0xffc8b4, near:36, far:138, sky:0xffffff, bg:0x5b3fb0, sun:0xffb878, sunI:.92, hemi:0xffeee4, hemiG:0xb08fd8, hemiI:.84, fill:.34, ground:0xfff3ee, pines:0xffeee4, shade:0xb39af0, glow:.55, aurora:0, powder:0,
+    top:0x4b3cae, mid:0xf2689c, low:0xffb65c, sunC:0xffc070, rockA:0x5a3f86, rockB:0xc26a92, snowA:0xc79be2, snowB:0xffe0c0, hill:0x573f86, stars:.12, clouds:.62, rays:1},
+  avalanche:{fog:0xc6cbdf, near:26, far:116, sky:0xffffff, bg:0x3f4870, sun:0xdfe6ff, sunI:.62, hemi:0xeaf0ff, hemiG:0x8f97c2, hemiI:.94, fill:.36, ground:0xe9edf9, pines:0xcdd6ea, shade:0x97a4d4, glow:.35, aurora:0, powder:1,
+    top:0x3a4470, mid:0x7683b0, low:0xd6d3e6, sunC:0xe6e6ff, rockA:0x3d4672, rockB:0x6f7aa6, snowA:0x9dabd4, snowB:0xf2f4ff, hill:0x4c5682, stars:0, clouds:1, rays:.3},
+  night:    {fog:0x26306a, near:28, far:124, sky:0x3d4580, bg:0x0c1138, sun:0xa8c0ff, sunI:.5, hemi:0x8fa2ee, hemiG:0x2c2e68, hemiI:.95, fill:.3, ground:0x93a6ea, pines:0x6f86c0, shade:0x7f8fe0, glow:1, aurora:1, powder:0,
+    top:0x070b2e, mid:0x182a74, low:0x4a55b4, sunC:0xb9ccff, rockA:0x141c4c, rockB:0x2a3a80, snowA:0x4256a8, snowB:0xa9bcff, hill:0x131b48, stars:1, clouds:.18, rays:.22}
 };
-const PAL_KEYS = Object.keys(PALETTES.summit), PAL_COLORS = ['fog','sky','bg','sun','hemi','hemiG','ground','pines'];
+const PAL_KEYS = Object.keys(PALETTES.summit), PAL_COLORS = ['fog','sky','bg','sun','hemi','hemiG','ground','pines','shade','top','mid','low','sunC','rockA','rockB','snowA','snowB','hill'];
 for(const k in PALETTES) for(const c of PAL_COLORS) PALETTES[k][c] = new THREE.Color(PALETTES[k][c]);
+const LIGHT = new THREE.Color('#ffffff');
 const VIEW = {...PALETTES.summit};   // the blended palette, rewritten in place every frame
 for(const c of PAL_COLORS) VIEW[c] = VIEW[c].clone();
 // layout picks the row templates; scenery sets tree scale and which props stand beside the trail.
 const SECTIONS = [
-  {name:'Alpine Summit',  layout:'summit',    pal:'summit',    scenery:{trees:1}},
-  {name:'Pine Forest',    layout:'forest',    pal:'forest',    scenery:{trees:1.38}},
-  {name:'Frozen Canyon',  layout:'canyon',    pal:'canyon',    scenery:{trees:.6, walls:true}},
-  {name:'Ski Resort',     layout:'resort',    pal:'resort',    scenery:{trees:.85, resort:true}},
-  {name:'Avalanche Zone', layout:'avalanche', pal:'avalanche', scenery:{trees:.9}}
+  {name:'Alpine Summit',  layout:'summit',    pal:'summit',    scenery:{trees:1, mix:'summit', lift:true, guns:true}},
+  {name:'Pine Forest',    layout:'forest',    pal:'forest',    scenery:{trees:1.3, mix:'forest'}},
+  {name:'Frozen Canyon',  layout:'canyon',    pal:'canyon',    scenery:{trees:.72, mix:'canyon', walls:true}},
+  {name:'Ski Resort',     layout:'resort',    pal:'resort',    scenery:{trees:.85, mix:'resort', resort:true, lift:true, guns:true}},
+  {name:'Avalanche Zone', layout:'avalanche', pal:'avalanche', scenery:{trees:.95, mix:'avalanche'}}
 ];
 // From 2,500 m, familiar layouts alternate under the night palette.
 const NIGHT_LAYOUTS = ['forest','canyon','resort'];
-const NIGHT = Object.fromEntries(NIGHT_LAYOUTS.map(l => [l, {...SECTIONS.find(s => s.layout === l), name:'Night Mountain', pal:'night'}]));
+const NIGHT = Object.fromEntries(NIGHT_LAYOUTS.map(l => [l, {...SECTIONS.find(s => s.layout === l), name:'Night Mountain', pal:'night', scenery:{...SECTIONS.find(s => s.layout === l).scenery, mix:'night'}}]));
 const secIndex = distance => Math.max(0, Math.floor(distance/SECTION_LEN));
 // Night layouts come from the run seed and never repeat back to back. The first night section is forest.
 function nightLayout(i){
@@ -1782,8 +1879,9 @@ function updateMountainView(distance){
   sun.color.copy(P.sun); sun.intensity = P.sunI;
   hemi.color.copy(P.hemi); hemi.groundColor.copy(P.hemiG); hemi.intensity = P.hemiI;
   fill.intensity = P.fill;
-  // A gust tints the distant ridge toward the powder cloud.
-  mountain.backdrop.material.color.copy(P.sky).lerp(WHITE,gust*.35);
+  mountain.paint(P,scene.fog.color,gust,thermal >= 2);   // a gust fades the distant ridge into the powder cloud
+  RIM.color.value.copy(P.sunC); RIM.strength.value = .5-.12*P.stars;
+  pts.material.color.copy(P.ground).lerp(P.snowB,.35).lerp(LIGHT,.5*P.stars);   // moonlit powder is brighter than the snow under it
   mountain.tint(P.ground,P.pines);
   if(MAT.rampSnow) MAT.rampSnow.color.copy(P.ground);
   trail.material.color.copy(P.ground);
@@ -1796,7 +1894,6 @@ function updateMountainView(distance){
     L.visible = true; L.position.z = distance-boundary;
   }
 }
-const WHITE = new THREE.Color(0xffffff);
 
 // Rows keep their safe line on a lane and move it at most as far as the rider can cover before the row arrives.
 // Section templates replace rows rather than adding them: forest clearings and fallen logs, canyon chutes and
@@ -1863,7 +1960,7 @@ function spawnRow(z, gapPrev){
     row.template = 'chute';
     if(F.row >= F.widths.length) G.feature = null;
   } else if(F && F.type === 'crossing'){
-    // A crossing: a banner over the line on one row, then one skier on the next, never both on one row.
+    // A crossing: a fallen tree over the line on one row, then one skier on the next, never both on one row.
     if(F.step++ === 0){ gateRow = true; row.template = 'crossing gate'; }
     else { skierRow = true; row.template = 'crossing skier'; G.feature = null; }
   }
@@ -1929,15 +2026,19 @@ function spawnRow(z, gapPrev){
 function puff(x,y,z,n,sp){
   if(RM) n = Math.min(n,3);
   if(thermal >= 2) n = Math.ceil(n/2);
-  const a = ptsAttr.array;
   for(let k=0;k<n;k++){
-    const i = P.i = (P.i+1)%PN;
-    a[i*3] = x+rnd(-.25,.25); a[i*3+1] = y+rnd(0,.3); a[i*3+2] = z+rnd(-.2,.2);
-    P.v[i*3] = rnd(-sp,sp); P.v[i*3+1] = rnd(1,sp); P.v[i*3+2] = rnd(-1,2); P.life[i] = rnd(.3,.6);
+    const mist = k%5 < 2;
+    emit(mist ? MIST : CHUNK,x+rnd(-.3,.3),y+rnd(0,.3),z+rnd(-.25,.25),rnd(-sp,sp)*(mist ? .6 : 1),rnd(1,sp)*(mist ? .55 : 1),rnd(-1.4,2),mist ? rnd(.45,.85) : rnd(.35,.75));
   }
 }
+// Snow and needles shaken out of a tree.
+function shedTree(e){
+  if(RM) return;
+  const n = thermal >= 2 ? 16 : 38;
+  for(let k=0;k<n;k++) emit(k%4 === 3 ? NEEDLE : k%4 ? MIST : CHUNK,e.x+rnd(-.9,.9),rnd(1.2,3),e.z+rnd(-.2,.9),rnd(-1.6,1.6),rnd(-1,1.4),rnd(0,2.4),rnd(.6,1.2));
+}
 function hit(kind,e){
-  if(G.boost > 0){ if(e){ kill(e); puff(e.x,.7,0,18,4.5); G.shake = Math.max(G.shake,.3); G.stats.smash++; G.bonus += SEND.smash; callout(`Smash! +${SEND.smash}`); sfx.smash(); haptic('medium'); } return; }
+  if(G.boost > 0){ if(e){ kill(e); puff(e.x,.7,0,34,5); if(e.kind === 'tree') shedTree(e); G.shake = Math.max(G.shake,.3); G.stats.smash++; G.bonus += SEND.smash; callout(`Smash! +${SEND.smash}`); sfx.smash(); haptic('medium'); } return; }
   if(G.mercy > 0) return;
   if(G.practice && e && e.step != null) lessonMiss(e.step);
   G.trick = null; G.queued = null; G.tricks = []; G.push = 0;
@@ -1953,7 +2054,14 @@ function hit(kind,e){
   if(!G.practice) G.gap -= kind === 'hard' ? d.hard : kind === 'ball' ? d.soft*.75 : kind === 'swipe' ? d.soft*.5 : d.soft;
   G.speed *= kind === 'hard' ? .45 : .7; G.vx *= .3;
   G.stumbleT = .6; G.mercy = .85; G.shake = kind === 'hard' ? 1 : .6; G.flash = .5;
-  puff(G.x,.5,0,14,4); sfx.hit(); haptic(kind === 'hard' ? 'heavy' : 'medium');
+  puff(G.x,.5,0,30,4.4);
+  // What the crash looks like: stuck in the tree, wrapped in caution tape, or face down in the snow.
+  const what = e ? e.kind : kind;
+  G.crash = what === 'tree' ? 'tree' : what === 'gate' ? 'tape' : 'face'; G.crashInto = e || null; G.crashBy = what;
+  if(what === 'tree'){ e.wob = 1; G.twigT = 2.4; shedTree(e); }
+  if(what === 'gate'){ e.wob = .6; G.tapeT = 2.4; }
+  if(!G.practice && mountain.laugh()) sfx.laugh();
+  sfx.hit(); haptic(kind === 'hard' ? 'heavy' : 'medium');
   // Damage before an impact cancels the yeti's pending move.
   clearAttack();
   if(G.gap <= .001) caught();
@@ -2290,7 +2398,7 @@ function stepRun(dt){
       G.jy = 0; G.vy = 0; G.landT = .28;
       G.rampHeight = support;
       landed = true;
-      puff(G.x,support+.1,0,Math.round(15*impact),2.7*impact); sfx.land(); haptic('light');
+      puff(G.x,support+.1,0,Math.round(34*impact),3.1*impact); sfx.land(); haptic('light');
       if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; }
     }
   } else if(launchHeight>0){
@@ -2302,7 +2410,7 @@ function stepRun(dt){
   } else {
     G.rampHeight = support;
   }
-  G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt);
+  G.duckT = Math.max(0,G.duckT-dt); G.stumbleT = Math.max(0,G.stumbleT-dt); G.tapeT = Math.max(0,G.tapeT-dt); G.twigT = Math.max(0,G.twigT-dt); G.landT = Math.max(0,G.landT-dt); G.mercy = Math.max(0,G.mercy-dt);
   if(G.boost > 0){
     G.boost = Math.max(0,G.boost-dt);
     // A moment of grace as speed runs out, so the obstacle right behind a smashed one is never a cheap hit.
@@ -2362,12 +2470,12 @@ function stepRun(dt){
   // edge spray, heavier the harder the carve (halved at a serious thermal state)
   if(!RM && G.jy <= 0 && G.rampHeight === 0){
     const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06 + (G.boost > 0 ? .9 : 0));
-    sprayBudget += dt*(14+amt*95)*(thermal >= 2 ? .5 : 1);
+    sprayBudget += dt*(40+amt*330)*(thermal >= 2 ? .4 : 1);
     while(sprayBudget>=1){
       sprayBudget--;
-      const sd = G.vx === 0 ? (Math.random() < .5 ? -1 : 1) : -Math.sign(G.vx), a = ptsAttr.array, i = P.i = (P.i+1)%PN;
-      a[i*3] = G.x + sd*.2; a[i*3+1] = .08; a[i*3+2] = rnd(-.5,.6);
-      P.v[i*3] = sd*rnd(1,2+amt*5); P.v[i*3+1] = rnd(.8,1.5+amt*3); P.v[i*3+2] = rnd(0,2); P.life[i] = rnd(.3,.55);
+      // A wall of powder peels off the outside edge; a fine cloud hangs behind the tail.
+      const sd = G.vx === 0 ? (Math.random() < .5 ? -1 : 1) : -Math.sign(G.vx), mist = Math.random() < .5, tail = rnd(-.45,.7), k = mist ? .7 : 1;
+      emit(mist ? MIST : CHUNK,G.x+sd*rnd(.1,.3),.07,tail,sd*rnd(.6,1.4+amt*4.6)*k,rnd(.8,1.5+amt*4.2)*k,rnd(-.6,2.2),mist ? rnd(.4,.65+amt*.3) : rnd(.3,.62));
     }
   }
   if(G.dist >= G.mile){
@@ -2531,6 +2639,11 @@ function step(dt){
   for(const o of decor){ o.position.z += d; if(o.position.z > 12) o.position.z -= SPAN; }
   for(const e of G.ents){
     e.m.position.set(e.x,0,e.z);
+    if(e.wob > 0){   // a struck tree or branch shudders
+      e.wob = Math.max(0,e.wob-dt);
+      const shake = RM ? 0 : Math.sin(e.wob*34)*.13*e.wob;
+      if(e.kind === 'tree') e.m.children[0].rotation.z = e.lean+shake; else e.m.children[0].rotation.x = shake*1.6;
+    }
     const sp = e.m.userData.spin;
     if(sp){ sp.rotation.y += dt*3; if(!RM) sp.position.y = e.m.userData.base + Math.sin(G.time*4 + e.z*.4)*.13; }   // pickups bob gently
   }
@@ -2542,16 +2655,23 @@ function step(dt){
     G.gust = G.gustT = srnd(1.2,2); G.nextGust = G.time + G.gust + srnd(3,6);
   }
   // particles
-  const a = ptsAttr.array, tint=pts.geometry.attributes.color;
+  const a = ptsAttr.array, {color:tint, aSize:sizes, aAlpha:alphas} = pts.geometry.attributes;
   for(let i=0;i<PN;i++){
     if(P.life[i] <= 0) continue;
-    P.life[i] -= dt; P.v[i*3+1] -= 9*dt;
-    const f = Math.min(1,P.life[i]*4);
-    tint.setXYZ(i,.78+.22*f,.81+.19*f,.98+.02*f);
-    a[i*3] += P.v[i*3]*dt; a[i*3+1] += P.v[i*3+1]*dt; a[i*3+2] += (P.v[i*3+2] + G.speed*.5)*dt;
+    const kind = P.kind[i], mist = kind === MIST;
+    P.life[i] -= dt; P.v[i*3+1] -= (mist ? 3.2 : 9)*dt;
+    if(mist){ const drag = Math.max(0,1-dt*2.4); P.v[i*3] *= drag; P.v[i*3+2] *= drag; }
+    const f = Math.max(0,P.life[i]/P.full[i]);
+    if(kind === NEEDLE) tint.setXYZ(i,.16,.45,.3);
+    // Lit from the front and shaded in the middle, so powder shows up against snow.
+    else { const k = (i*13)%7/7; if(mist) tint.setXYZ(i,.68+.32*k,.75+.25*k,1); else tint.setXYZ(i,.7+.3*k,.77+.23*k,1); }
+    sizes.array[i] = mist ? 1.9+3.6*(1-f) : kind === NEEDLE ? .9 : .55+1.05*((i*7)%5)/5;
+    // Mist thins out near the snow so the ground never cuts a hard edge through it.
+    alphas.array[i] = mist ? .68*Math.min(1,f*1.7)*clamp(.25+a[i*3+1]/(.09*sizes.array[i]),0,1) : Math.min(1,f*3);
+    a[i*3] += P.v[i*3]*dt; a[i*3+1] += P.v[i*3+1]*dt; a[i*3+2] += (P.v[i*3+2] + G.speed*(mist ? .2 : .26))*dt;
     if(P.life[i] <= 0 || a[i*3+1] < 0){ P.life[i] = 0; a[i*3+1] = -50; }
   }
-  ptsAttr.needsUpdate = tint.needsUpdate = true;
+  ptsAttr.needsUpdate = tint.needsUpdate = sizes.needsUpdate = alphas.needsUpdate = true;
   const sa = snowAttr.array, snowCount = snow.geometry.drawRange.count;
   for(let i=0;i<snowCount;i++){
     sa[i*3+2] += (st === 'menu' ? .5 : G.speed*.45+3)*dt; sa[i*3+1] -= 1.6*dt;
@@ -2608,6 +2728,9 @@ function render(){
   const st = G.state, u = rider.userData, beast = yeti.userData, portrait = V.W < V.H;
   u.tilt.position.y=0;
   const chase = st === 'run' || st === 'caught' || st === 'pause';
+  const lost = st === 'caught' || (st === 'over' && G.result && !G.result.ended);
+  u.tape.visible = lost ? G.crash === 'tape' : chase && G.tapeT > 0;
+  u.twigs.visible = lost ? G.crash === 'tree' : chase && G.twigT > 0;
   const scoredView = (chase && !G.practice) || st === 'over';
   updateMountainView(scoredView ? G.dist : 0);
   const markZ = G.dist-G.bestAt;
@@ -2678,7 +2801,13 @@ function render(){
       rider.rotation.x = a;
       rider.position.y += mid*(1-Math.cos(a)); rider.position.z -= mid*Math.sin(a);
     }
-    const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.3*(G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
+    if(st === 'caught' && G.crash){
+      const k = RM ? 1 : smooth(0,.28,G.caughtT);
+      if(G.crash === 'tree'){ rider.position.y = lerp(height,.5,k); rider.position.z = .12*k; rider.rotation.x = -.38*k; }
+      else if(G.crash === 'tape'){ rider.position.y = lerp(height,.2,k); rider.rotation.x = 1.3*k; }
+      else { rider.position.y = lerp(height,.24,k); rider.rotation.z = -1.62*k; rider.rotation.x = -.35*k; }
+    }
+    const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.2*(G.stumbleT/.6)-.62*Math.sin(Math.PI*G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
     const turn=clamp(G.yaw/.62,-1,1);
     const landing=RM || air ? 0 : Math.sin(G.landT/.28*Math.PI);
     const lift=air ? smooth(0,.82,G.jy) : 0;
@@ -2699,10 +2828,10 @@ function render(){
 
     const c = st === 'caught' ? 1 : 1-G.gap;
     const camZ = chaseCameraDepth(c), camY = 3.5+c*1.3;
-    const yz = st === 'caught' ? lerp(1.9,.9,Math.min(1,G.caughtT*1.5)) : chaserDepth();
+    const yz = st === 'caught' ? lerp(1.9,.9,G.crash ? smooth(.72,1.2,G.caughtT) : Math.min(1,G.caughtT*1.5)) : chaserDepth();
     const vis = smooth(1.2,3,camZ-yz);
     yeti.visible = c > 0 && vis > .01;
-    const catchUp = st === 'caught' ? smooth(0,.5,G.caughtT) : 0;
+    const catchUp = st !== 'caught' ? 0 : G.crash ? smooth(.72,1.2,G.caughtT) : smooth(0,.5,G.caughtT);   // let the crash show first
     yeti.position.set(lerp(chaserX(yz,camZ),G.yx,catchUp), -3.9*(1-vis), yz);
     yeti.rotation.set(0,Math.PI,0);
     if(yeti.visible) yetiPose(beast,st,G.time,G.stride,clamp((c-.45)/.5,0,1),G.attack && G.attack.kind === 'swipe' ? smooth(0,.25,G.attack.T-G.attack.t) : 0);
@@ -2766,7 +2895,7 @@ function setState(st){
 }
 function resetWorld(){
   clearEnts(); resetPet();
-  Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0,
+  Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0, crash:null, crashInto:null, crashBy:'', tapeT:0, twigT:0,
     flakes:0, trick:null, trickUsed:false, rampHeight:0, pathX:0, caughtT:0, yx:0, camX:0,
     chain:0, bonus:0, flow:0, push:0, sending:false, streak:0, streakT:0, stats:newStats(), tricks:[], queued:null, slowT:0, tailed:false, bestAt:0, goalMet:[],
     launch:null, launchStep:null, settled:false, result:null, practice:false, lesson:null, hold:null, mileNotice:'', trickNoticeUntil:0,
@@ -2851,9 +2980,31 @@ function caught(){
   if(G.state !== 'run' || G.practice) return;
   settleRun(false);
   Object.assign(G,{gap:0,state:'caught',caughtT:0,trick:null,jy:G.jy+G.rampHeight,rampHeight:0});
+  // A rider who hit a tree stays stuck in it.
+  const e = G.crash === 'tree' && G.crashInto;
+  if(e && !e.gone && Math.abs(e.z) < 2.5){ G.speed = 0; G.vx = 0; e.z = -.95; G.x = e.x+clamp(G.x-e.x,-.25,.25); }
   clearAttack(); sfx.roar(); haptic('heavy');
 }
 function gameOver(){ showResults(); }
+// A different line every time, usually about what went wrong.
+const QUOTES = {
+  tree:['The tree was there first.','{r} is a tree hugger now.','That pine did not move. It never does.','{r} has branched out.'],
+  gate:['{r} forgot to duck. The branch did not.','Gift wrapped for {y}. How thoughtful.','Caution tape: not a finish line.'],
+  rock:['{r} has hit rock bottom.','The rock is fine, thanks for asking.','That rock has been there 10,000 years.'],
+  log:['{r} slept like a log. On a log.','Jumping was an option.'],
+  skier:['{r} made a new friend, very quickly.','The skier would like a word.'],
+  cat:['The snowcat always wins.','{r} vs. nine tons of snowcat. Bold.'],
+  ball:['Snowball fight: {y} 1, {r} 0.','{y} has a pretty good arm.'],
+  swipe:['Personal space means nothing to {y}.'],
+  any:['{y} says: “Fresh powder, fresh rider.”','{y} only wanted a hug.','Tell the lodge {r} will be late.','{y} is putting this on the fridge.','{r} zigged. {y} also zigged.',
+    'Next time, try going faster.','{y} rates that run two paws out of five.','The people on the lift saw everything.','{r} would like to speak to the mountain.','Gravity: undefeated.','{y} has been doing cardio.']
+};
+let lastQuote = '';
+function lastWords(){
+  const own = QUOTES[G.crashBy] || [], list = (own.length && Math.random() < .6 ? own : QUOTES.any).filter(q => q !== lastQuote);
+  lastQuote = list.length ? pick(list) : QUOTES.any[0];
+  return lastQuote.replaceAll('{r}',S.rider.name).replaceAll('{y}',S.yeti.name);
+}
 function endRun(){
   if(G.state !== 'pause' || G.practice) return;
   settleRun(true);
@@ -2873,7 +3024,7 @@ function showResults(){
   $('oTitle').textContent = R.ended ? 'Run ended.' : 'Caught.';
   $('overStory').textContent = R.ended
     ? `${S.rider.name} pulled up ${R.dist.toLocaleString()} m down the fall line.`
-    : `${S.yeti.name} caught ${S.rider.name} ${R.dist.toLocaleString()} m down the fall line.`;
+    : lastWords();
   $('oDist').textContent = R.dist.toLocaleString()+' m';
   $('oFlakes').textContent = R.flakes.toLocaleString();
   $('oBonus').textContent = R.bonus.toLocaleString();

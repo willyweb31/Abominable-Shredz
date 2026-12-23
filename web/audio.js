@@ -93,6 +93,8 @@ window.FlyAudio = (() => {
     warn(t){ osc('square',660,t,.1,.06,{cut:2400}); osc('square',660,t+.15,.1,.06,{cut:2400}); },
     best(t){ [0,4,7,12,7,12,16].forEach((s,i) => osc('triangle',hz(67+s),t+i*.085,.36,.12)); },
     bark(t){ for(const d of [0,.15]){ osc('sawtooth',430,t+d,.1,.13,{to:210,cut:1500}); hiss(t+d,.07,.09,'bandpass',900,{q:2}); } },
+    // A few people up on the chairlift.
+    laugh(t){ for(const [f,d,v] of [[310,.25,.06],[430,.36,.05],[240,.45,.06]]) for(let i=0;i<5;i++) osc('sawtooth',f*(1.18-i*.05),t+d+i*.15,.11,v*(1-i*.13),{to:f*.82,cut:1500,attack:.02}); },
     tick(t){ osc('triangle',560,t,.06,.07,{to:700}); }
   };
   function play(name,arg){ if(!wake()) return; try{ fx[name](AC.currentTime,arg); }catch(e){} }
