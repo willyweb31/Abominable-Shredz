@@ -169,6 +169,17 @@ async function main(reduced){
     assert.ok(Math.max(...x)-Math.min(...x) < .22,`glide spread ${x}`);
     for(const rate of [10,14,20]) assert.ok(Math.abs(1-(1-game.ease(rate,1/120))**2-game.ease(rate,1/60)) < 1e-12);
   }
+  {
+    // Tinted and untinted instances must not share a material: once drawn in the wrong order, every later frame throws.
+    const {game} = fresh({reduced}), tinted = new Map();
+    game.scene.traverse(o => { if(!o.isMesh) return; const has = !!o.instanceColor, was = tinted.get(o.material); assert.ok(was === undefined || was === has,'A material mixes tinted and untinted instances'); tinted.set(o.material,has); });
+    assert.ok([...tinted.values()].includes(true),'The resort flags are tinted');
+    // A frame that throws still asks for the next one, so an error cannot freeze a run. The error is not hidden.
+    quietRun(game); const before = game.window.frames, render = game.camera.lookAt;
+    game.camera.lookAt = () => { throw new Error('draw failed'); };
+    assert.throws(() => game.frame(16),/draw failed/); assert.equal(game.window.frames,before+1);
+    game.camera.lookAt = render; game.frame(33); assert.equal(game.window.frames,before+2);
+  }
   console.log('Flow checks passed with Reduce Motion',reduced ? 'on' : 'off');
 }
 (async () => { for(const reduced of [false,true]) await main(reduced); })().catch(e => { console.error(e); process.exit(1); });

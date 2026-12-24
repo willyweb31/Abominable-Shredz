@@ -3811,11 +3811,15 @@ function frame(ts){
   // Impacts hang for a few frames. Only the browser loop does this, so the simulation itself stays exact.
   const slow = (G.slowT > 0 ? .22 : 1)*(S.opts.slow && G.state === 'run' ? .75 : 1);
   G.slowT = Math.max(0,G.slowT-dt);
-  step(dt*slow); render(); hear();
-  if(G.state === 'run' || G.state === 'caught') updateHud();
-  if(DEBUG) debugHud(ts);
-  if(G.state === 'pause' || document.hidden){ rafOn = false; SND.sleep(); return; }
-  requestAnimationFrame(frame);
+  // Always ask for the next frame, even if this one throws, so one error can't freeze a run. The error still gets reported.
+  try {
+    step(dt*slow); render(); hear();
+    if(G.state === 'run' || G.state === 'caught') updateHud();
+    if(DEBUG) debugHud(ts);
+  } finally {
+    if(G.state === 'pause' || document.hidden){ rafOn = false; SND.sleep(); }
+    else requestAnimationFrame(frame);
+  }
 }
 // What the soundtrack and the wind should follow this frame. Layers join with distance and speed.
 function hear(){

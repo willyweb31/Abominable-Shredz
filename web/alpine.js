@@ -491,7 +491,8 @@ window.Alpine = (() => {
     set('resort',wood,flat,homes); set('resort',glass,lamp,homes);
     const gate=kit(); gate.tube([0,0,0],[0,1.7,0],.035,.03,'#3a4250',{seg:6}); gate.quad([.02,1.15,0],[.02,1.15,.75],[.02,1.65,.75],[.02,1.65,0],'#ffffff');
     const flags=[]; for(let i=0;i<14;i++) flags.push({x:(i%2 ? -1 : 1)*6.7, y:.3, z:i*span/14, scale:1, turn:0});
-    const flag=set('resort',gate.build(),flat,flags); flags.forEach((_,i)=>flag.mesh.setColorAt(i,color(i%4<2 ? '#ff5a2a' : '#3d7bea')));
+    // Tinted per flag, so these need their own material: sharing one with untinted instances breaks drawing for good.
+    const flag=set('resort',gate.build(),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),flags); flags.forEach((_,i)=>flag.mesh.setColorAt(i,color(i%4<2 ? '#ff5a2a' : '#3d7bea')));
     const bulbs=kit(), wire=kit(); wire.tube([0,0,0],[0,3.3,0],.05,.04,'#5b4038',{seg:5});
     for(let i=0;i<12;i++) { const at=t=>[0,3.3-Math.sin(Math.PI*t)*.75,t*12.5], a=at(i/12), b=at((i+1)/12); wire.tube(a,b,.014,.014,'#2b2f3a',{seg:3}); if(i) bulbs.ball(0,a[1]-.09,a[2],.085,.1,.085,['#ffd86b','#ff7a5c','#7fe3ff','#ffd86b'][i%4],{ws:6,hs:4}); }
     const strings=[]; for(let i=0;i<24;i++) strings.push({x:(i%2 ? -1 : 1)*6.35, z:Math.floor(i/2)*12.5, scale:1, turn:0});

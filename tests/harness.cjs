@@ -59,12 +59,12 @@ function load({reduced = false, saved, storage, native} = {}) {
   let motionChanged;
   const matchMedia = () => ({matches:reduced, addEventListener(_, listener){ motionChanged = listener; }});
   const timers = [];
-  const window = {matchMedia, addEventListener:noop};
+  const window = {matchMedia, addEventListener:noop, frames:0};
   if(saved !== undefined) window.__FLY_SAVED = saved;
   if(native) window.webkit = {messageHandlers:{fly:native}};
   const env = vm.createContext({
     window, document, console, location:{search:''},
-    THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:noop,
+    THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:() => { window.frames++; },
     setTimeout:f => timers.push(f), clearTimeout:noop
   });
   if(storage) env.localStorage = storage;
