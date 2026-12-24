@@ -152,13 +152,15 @@ window.Sculpt = (() => {
   // Rest pose, in the upper body's own space: shoulders, elbows and wrists. Bones: 0 torso, 1-2 left arm, 3-4 right arm.
   const arm = (s,x,y) => { const a=[s*x,y,0], e=[a[0]+s*.157,y-.114,.044]; return {a,e,w:[e[0]+s*.159,e[1]+.014,e[2]+.069],up:s<0 ? 1 : 3,low:s<0 ? 2 : 4}; };
   const lerp3 = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+  // A riding jacket drops lower at the back than the front.
+  const hem = z => -.026+.2*clamp(z,-.13,.13);
   function jacket(hood=true) {
     const S=[ell([0,.325,-.004],[.186,.13,.118],.05),ell([0,.17,.002],[.146,.17,.112],.06),ell([0,.045,0],[.156,.08,.124],.05),
       cap([-.15,.378,-.012],[.15,.378,-.012],.062,.062,.05),ell([0,.448,-.02],[.105,.05,.095],.05)];
     const arms=[-1,1].map(s => arm(s,.188,.361));
     for(const q of arms) S.push(cap(q.a,q.e,.07,.057,.045,q.up),cap(q.e,q.w,.058,.046,.02,q.low),ell(lerp3(q.e,q.w,.92),[.04,.052,.052],.025,q.low));
     if(hood) S.push(ell([0,.418,-.105],[.142,.062,.075],.035,0,[.35,0,0]),cut(ell([0,.47,-.09],[.085,.05,.05]),.03));   // the hood, folded down
-    S.push(keep(above(.006),.018));
+    if(hood) S.push(ell([0,.0,-.024],[.163,.088,.124],.05),keep({bone:0,f:(x,y,z) => hem(z)-y},.018)); else S.push(keep(above(.006),.018));
     // Cloth gathers at the elbows and the waist, and nowhere else.
     const fold=(x,y,z) => {
       const waist=step(.02,.06,y)*step(.24,.12,y)*.0042*Math.sin(y*88+1.6*Math.sin(x*17)+(z>0 ? 0 : 1.4)), s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1];
@@ -185,5 +187,5 @@ window.Sculpt = (() => {
     S.push(cut(cap([0,.285,.17],[0,.375,.158],.009),.022),cut(cap([0,.1,-.142],[0,.4,-.158],.012),.03),cut(ell([0,.092,.13],[.007,.01,.02]),.01));
     return {S,fold:null};
   }
-  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,jacket,muscle};
+  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,muscle};
 })();

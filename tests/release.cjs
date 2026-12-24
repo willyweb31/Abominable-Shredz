@@ -135,6 +135,18 @@ async function suite(){
     assert.equal(f.slowPct, 1);
   }
 
+  /* ---------- picture quality follows the device ---------- */
+  {
+    const {game} = device();
+    for(let i=0;i<700;i++) game.keepPace(16.7);
+    for(let i=0;i<5;i++) game.keepPace(900);   // a stall, such as switching tabs, says nothing about the device
+    assert.equal(game.quality, 0, 'A smooth device keeps the full picture');
+    for(let i=0;i<70;i++) game.keepPace(30);
+    assert.equal(game.quality, 1); assert.equal(game.V.pr <= 1.6, true);
+    for(let i=0;i<700;i++) game.keepPace(40);
+    assert.equal(game.quality, 2, 'It stops at the last step');
+  }
+
   /* ---------- First Chair Pack ---------- */
   {
     // A saved pack choice is kept while ownership loads but never shows without verified ownership.

@@ -269,8 +269,8 @@ for(const reduced of [false,true]){
           tick(); checkChase();
           const {legs,upper}=actors.rider.userData;
           for(const {hip,ankle,knee} of legs){
-            assert.ok(Math.abs(hip.distanceTo(knee)-.225)<1e-6);
-            assert.ok(Math.abs(ankle.distanceTo(knee)-.225)<1e-6);
+            assert.ok(Math.abs(hip.distanceTo(knee)-.275)<1e-6);
+            assert.ok(Math.abs(ankle.distanceTo(knee)-.275)<1e-6);
             assert.equal(ankle.y,.205);
           }
           assert.ok(finite(upper.matrixWorld.elements));

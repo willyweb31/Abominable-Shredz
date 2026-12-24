@@ -32,23 +32,27 @@ function sections(reduced){
   S.muted = true;
   /* ---------- the section table ---------- */
   const names = [[0,'Alpine Summit'],[499.9,'Alpine Summit'],[500,'Pine Forest'],[999,'Pine Forest'],[1000,'Frozen Canyon'],
-    [1499,'Frozen Canyon'],[1500,'Ski Resort'],[2000,'Avalanche Zone'],[2499,'Avalanche Zone'],[2500,'Night Mountain'],[9000,'Night Mountain']];
+    [1499,'Frozen Canyon'],[1500,'Ski Resort'],[2000,'Avalanche Zone'],[2499,'Avalanche Zone'],[2500,'Night Mountain'],[2999,'Night Mountain']];
   quietRun(game, 7);
   for(const [d,name] of names) assert.equal(game.sectionAt(d),name,`section at ${d} m`);
-  // After the arch, night layouts start in the forest and never repeat back to back.
-  for(let seed=1; seed<60; seed++){
+  // The mountain never settles: every lap of 3,000 m visits all five daytime places and one night, and no layout follows itself.
+  for(let seed=1; seed<200; seed++){
     quietRun(game, seed);
-    let prev = null;
-    for(let i=5;i<40;i++){
-      const s = game.sectionOf(i*500+1);
-      if(i === 5) assert.equal(s.layout,'forest');
-      assert.ok(['forest','canyon','resort'].includes(s.layout));
-      assert.notEqual(s.layout,prev,`seed ${seed}: ${s.layout} twice at ${i*500} m`);
-      assert.equal(s.name,'Night Mountain');
-      prev = s.layout;
+    let prev = null; const orders = new Set();
+    for(let lap=0;lap<8;lap++){
+      const names = [];
+      for(let k=0;k<6;k++){
+        const i = lap*6+k, s = game.sectionOf(i*500+1);
+        assert.equal(s.name === 'Night Mountain',k === 5,`seed ${seed}: night ends each lap`);
+        if(i === 5) assert.equal(s.layout,'forest');
+        assert.notEqual(s.layout,prev,`seed ${seed}: ${s.layout} twice at ${i*500} m`);
+        names.push(s.name); prev = s.layout;
+      }
+      assert.equal(new Set(names).size,6); orders.add(names.join());
     }
+    assert.ok(orders.size >= 4,'Later laps come in different orders');
   }
-  // The same seed always gives the same night order.
+  // The same seed always gives the same order.
   quietRun(game, 99); const a = [8,9,10,11,12].map(i => game.sectionOf(i*500).layout);
   quietRun(game, 5); quietRun(game, 99);
   assert.deepEqual([8,9,10,11,12].map(i => game.sectionOf(i*500).layout),a);
@@ -59,19 +63,19 @@ function sections(reduced){
   tick(game);
   const summitFog = fogOf();
   const before = game.scene.children.length, worldCount = game.world.children.length, geoCount = game.geoCount();
-  const expect = {1000:'1,000 m · Frozen Canyon', 1500:'1,500 m · Ski Resort', 2000:'2,000 m · Avalanche Zone', 2500:'2,500 m · Night Mountain', 3000:'3,000 m'};
+  const expect = {1000:'1,000 m · Frozen Canyon', 1500:'1,500 m · Ski Resort', 2000:'2,000 m · Avalanche Zone', 2500:'2,500 m · Night Mountain', 3000:null};
   for(const [b, text] of Object.entries(expect).map(([b,t]) => [Number(b),t])){
     for(const mode of ['air','boost','pause','capture']){
       quietRun(game, 3);
       Object.assign(G,{dist:b-60, mile:b, chain:2, flakes:5, bonus:20, gap:.8});
       // 50 m before the boundary its landmark shows; the palette starts to blend.
       tick(game);
-      const mark = game.LANDMARKS[Math.min(5,b/500)];
+      const mark = game.LANDMARKS[{'Pine Forest':1,'Frozen Canyon':2,'Ski Resort':3,'Avalanche Zone':4,'Night Mountain':5,'Alpine Summit':6}[game.sectionAt(b)]];
       assert.equal(mark.visible,false);
       G.dist = b-49; tick(game);
       assert.ok(mark.visible,`landmark for ${b} m`);
       assert.equal(game.LANDMARKS.filter(m => m && m.visible).length,1);
-      if(b >= 2500) assert.equal(mark,game.LANDMARKS[5],'The night boundaries use the illuminated arch');
+      if(b === 2500) assert.equal(mark,game.LANDMARKS[5],'Night starts at the illuminated arch');
       G.dist = b-1;
       if(mode === 'air'){ game.jump(); game.step(1/120); assert.ok(G.jy>0 && G.dist < b); }
       if(mode === 'boost') G.boost = 2;
@@ -89,7 +93,7 @@ function sections(reduced){
         if(G.mile !== lastMile){ announced++; lastMile = G.mile; }
       }
       assert.equal(announced,1,`one announcement at ${b} m (${mode})`);
-      assert.equal(game.$('toast').textContent,text);
+      assert.equal(game.$('toast').textContent,text || '3,000 m · '+game.sectionAt(3000));
       assert.equal(G.flakes,flakes,'Crossing pays nothing');
       assert.equal(G.bonus,bonus);
       assert.equal(G.chain,chain,'Crossing keeps the combo');
@@ -169,7 +173,7 @@ function terrain(){
     game.startRun(seed); game.clearEnts();
     Object.assign(G,{nextThrow:Infinity, nextPower:Infinity});
     let lastIdx = -1, sinceBoundary = 0, course = 0;
-    while(course < 3600){
+    while(course < 6600){
       const gap = 26;
       G.dist = Math.max(0,course-135);
       const runway = game.spawnRow(G.dist-course, gap), row = G.rowLog.at(-1);

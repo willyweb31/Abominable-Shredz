@@ -4,7 +4,7 @@ const {load, memoryStorage} = require('./harness.cjs');
 const tick = (game, dt = 1/60) => { game.step(dt); game.render(); };
 const settle = () => new Promise(setImmediate);
 const fresh = (opts = {}) => { const storage = memoryStorage(); return {game:load({storage, saved:{tutorialSeen:true}, ...opts}), storage}; };
-const LINK = '?seed=42&rating=black&v=1&target=300';
+const LINK = '?seed=42&rating=black&v=2&target=300';
 
 // Rides the course's own second ramp on an otherwise empty slope, aiming at an offset from the print.
 function jumpAt(game, {off = 0, trick, drop, dt = 1/60, speed}){
@@ -50,8 +50,8 @@ async function main(reduced){
     // Links hold only bounded numbers and known ratings.
     const {game} = fresh({reduced});
     assert.deepEqual({...game.readDare(LINK)},{seed:42,target:300,rating:'black',stale:false});
-    for(const q of ['','?seed=42','?seed=42&rating=blue','?seed=x&rating=blue&v=1&target=5','?seed=42&rating=constructor&v=1&target=5','?seed=99999999999&rating=blue&v=1&target=5',
-      '?seed=4294967296&rating=blue&v=1&target=5','?seed=42&rating=blue&v=1&target=0','?seed=42&rating=blue&v=1&target=<b>','?seed=42&rating=blue&v=1&target=100000']) assert.equal(game.readDare(q),null,q);
+    for(const q of ['','?seed=42','?seed=42&rating=blue','?seed=x&rating=blue&v=2&target=5','?seed=42&rating=constructor&v=2&target=5','?seed=99999999999&rating=blue&v=2&target=5',
+      '?seed=4294967296&rating=blue&v=2&target=5','?seed=42&rating=blue&v=2&target=0','?seed=42&rating=blue&v=2&target=<b>','?seed=42&rating=blue&v=2&target=100000']) assert.equal(game.readDare(q),null,q);
     assert.equal(game.readDare('?seed=1&rating=blue&v=9&target=5').stale,true);
   }
   {
@@ -86,7 +86,7 @@ async function main(reduced){
     const copied = [], cancel = Object.assign(new Error('x'),{name:'AbortError'});
     for(const [navigator,check] of [[{share:async () => { throw cancel; }, clipboard:{writeText:async t => copied.push(t)}},g => { assert.equal(copied.length,0); assert.equal(g.$('oShare').textContent,''); }],
       [{clipboard:{writeText:async t => copied.push(t)}},g => { assert.equal(copied.length,1); assert.match(g.$('oShare').textContent,/copied/); }],
-      [undefined,g => { assert.equal(g.$('shareLink').hidden,false); assert.match(g.$('shareLink').value,/seed=\d+&rating=blue&v=1&target=90/); }]]){
+      [undefined,g => { assert.equal(g.$('shareLink').hidden,false); assert.match(g.$('shareLink').value,/seed=\d+&rating=blue&v=2&target=90/); }]]){
       const {game} = fresh({reduced,navigator}); game.startRun(); game.G.dist = 90.2; game.pause(); game.endRun(); await settle();
       assert.match(game.$('oMove').textContent,/marked ramp/);
       game.$('bShare').click(); await settle(); await settle(); check(game);

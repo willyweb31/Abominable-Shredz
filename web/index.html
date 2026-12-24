@@ -849,7 +849,7 @@ const ease = (rate,dt) => 1-(1-rate/60)**(dt*60);
 const COMBO_MAX = 3;
 const stage = $('stage'), cv = $('game');
 const V = {W:300, H:500, pr:1, panel:0};
-let sun, hemi, fill, strip, bulbMat;
+let sun, hemi, fill, strip, bulbMat, cast, castMat;
 const LANDMARKS = [], NUMS = [];
 let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, ringMat;
 const decor = [];
@@ -866,6 +866,64 @@ function rim(m){
     s.fragmentShader = 'uniform vec3 uRim; uniform float uRimK; varying float vRim;\n'+s.fragmentShader.replace('#include <fog_fragment>',
       'gl_FragColor.rgb += uRim*vRim*uRimK;\n#include <fog_fragment>');
   };
+  return m;
+}
+// Characters and gear use physically based materials. SURF gives each kind its roughness, soft folds (fold, foldAt),
+// fine grain (grain, grainAt) and how much sky it mirrors. Folds and grain are worked out in the shader from the resting
+// shape, so they need no textures and stay put while a joint bends. The sky they reflect is the section's own.
+const SKY = {top:{value:new THREE.Color()}, mid:{value:new THREE.Color()}, low:{value:new THREE.Color()}, snow:{value:new THREE.Color()}, sunC:{value:new THREE.Color()}, sun:{value:new THREE.Vector3(8,9,-6).normalize()}, dark:{value:0}};
+const SURF = {
+  shell:  {rough:.62, fold:.5,  foldAt:15, grain:.10, grainAt:210, sky:.5,  weave:1},
+  knit:   {rough:.95, fold:.22, foldAt:12, grain:.42, grainAt:120, sky:.12, weave:1},
+  leather:{rough:.46, fold:.3,  foldAt:24, grain:.22, grainAt:150, sky:.7,  weave:0},
+  skin:   {rough:.52, fold:.05, foldAt:20, grain:.12, grainAt:170, sky:.4,  weave:0},
+  hide:   {rough:.58, fold:.5,  foldAt:11, grain:.3,  grainAt:44,  sky:.6,  weave:0},
+  gloss:  {rough:.24, fold:0,   foldAt:1,  grain:.02, grainAt:240, sky:1,   weave:0},
+  mirror: {rough:.06, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0, metal:.85},
+  metal:  {rough:.28, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0, metal:.9},
+  bone:   {rough:.4,  fold:.12, foldAt:30, grain:.1,  grainAt:90,  sky:.6,  weave:0},
+  pelt:   {rough:.9,  fold:.1,  foldAt:18, grain:.35, grainAt:70,  sky:.12, weave:0, thru:1},
+  fur:    {rough:.82, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:.16, weave:0, thru:1}
+};
+function real(kind,opt){
+  const F = SURF[kind], m = new THREE.MeshStandardMaterial({roughness:F.rough, metalness:F.metal || 0, ...opt});
+  m.extensions = {derivatives:true};
+  m.onBeforeCompile = q => {
+    Object.assign(q.uniforms,{uRim:RIM.color, uRimK:RIM.strength, kTop:SKY.top, kMid:SKY.mid, kLow:SKY.low, kSnow:SKY.snow, kSunC:SKY.sunC, kSun:SKY.sun,
+      uFold:{value:new THREE.Vector4(F.fold,F.foldAt,F.grain,F.grainAt)}, uSky:{value:new THREE.Vector3(F.sky,F.weave,F.thru || 0)}});
+    q.vertexShader = 'varying vec3 vRest;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest = position;');
+    q.fragmentShader = `varying vec3 vRest; uniform vec3 uRim,kTop,kMid,kLow,kSnow,kSunC,kSun; uniform float uRimK; uniform vec4 uFold; uniform vec3 uSky; uniform mat3 normalMatrix;
+      float h31(vec3 p){ p = fract(p*.3183099+vec3(.1,.17,.13)); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      // Smooth noise and its slope: x is the height, yzw the direction it climbs.
+      vec4 bumps(vec3 x){ vec3 i = floor(x), w = fract(x), u = w*w*(3.-2.*w), d = 6.*w*(1.-w);
+        float a=h31(i),b=h31(i+vec3(1,0,0)),c=h31(i+vec3(0,1,0)),e=h31(i+vec3(1,1,0)),f=h31(i+vec3(0,0,1)),g=h31(i+vec3(1,0,1)),h=h31(i+vec3(0,1,1)),j=h31(i+vec3(1,1,1));
+        float k1=b-a,k2=c-a,k3=f-a,k4=a-b-c+e,k5=a-c-f+h,k6=a-b-f+g,k7=-a+b+c-e+f-g-h+j;
+        return vec4(a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z, d*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k5*u.z+k4*u.x+k7*u.z*u.x,k3+k6*u.x+k5*u.y+k7*u.x*u.y)); }
+      vec3 skyAt(vec3 d,float blur){ float t = d.y; vec3 c = mix(kLow,kMid,smoothstep(0.,.3+blur*.3,t)); c = mix(c,kTop,smoothstep(.2,.8,t)); return mix(kSnow,c,smoothstep(-.06-blur*.5,.04+blur*.5,t)); }
+      `+q.fragmentShader
+      .replace('#include <color_fragment>','#include <color_fragment>\n float open = 1.;\n #ifdef USE_COLOR\n open = clamp(max(vColor.r,max(vColor.g,vColor.b))*1.15,0.,1.);\n #endif\n diffuseColor.rgb *= diffuseColor.rgb*.55+.46;')
+      // Clear texels are stored as black, so divide them out or every strand gets a dark edge.
+      .replace('#include <map_fragment>','#ifdef USE_MAP\n vec4 tex = texture2D(map,vUv); diffuseColor *= vec4(tex.rgb/max(tex.a,.05),tex.a);\n #endif')
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        vec3 lean = vec3(0.); float px = length(fwidth(vRest));
+        if(uFold.x > 0.){ vec3 at = vRest*uFold.y; vec4 a = bumps(at*vec3(1.,1.7,1.)+7.); vec4 b = bumps(at*2.3+a.x*1.6); float ra = (.5-a.x)/sqrt((.5-a.x)*(.5-a.x)+.02), rb = (.5-b.x)/sqrt((.5-b.x)*(.5-b.x)+.03);
+          lean += uFold.x*(ra*a.yzw*vec3(1.,1.7,1.)*.55+rb*b.yzw*.32); open *= 1.-uFold.x*.22*smoothstep(.12,0.,abs(a.x-.5)); }
+        if(uFold.z > 0.){ float fade = uFold.z*(1.-smoothstep(.25,.9,px*uFold.w)); if(fade > .002){
+          if(uSky.y > .5){ vec3 g = vRest*uFold.w*3.14159; lean += fade*vec3(cos(g.x)*sin(g.y),sin(g.x)*cos(g.y),cos(g.z)*sin(g.y))*1.3; }
+          else lean += fade*bumps(vRest*uFold.w).yzw*1.6; } }
+        lean = normalMatrix*lean; normal = normalize(normal-(lean-dot(lean,normal)*normal));`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        { vec3 eye = normalize(vViewPosition), wn = inverseTransformDirection(normal,viewMatrix), wr = inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+          float ro = material.specularRoughness, fres = pow(1.-saturate(dot(normal,eye)),5.);
+          vec3 f = material.specularColor+(max(vec3(1.-ro),material.specularColor)-material.specularColor)*fres;
+          reflectedLight.indirectSpecular += skyAt(wr,ro)*f*uSky.x*open;
+          // Sunlit snow throws light back up under everything.
+          reflectedLight.indirectDiffuse += material.diffuseColor*kSnow*kLow*.3*saturate(.35-wn.y*.75);
+          reflectedLight.indirectDiffuse += material.diffuseColor*(kSnow*.13+uSky.z*(kLow*.3+kSnow*.17));   // light soaks through fur
+          float edge = pow(1.-saturate(dot(normal,eye)),3.)*smoothstep(-.25,.8,dot(wn,kSun)); reflectedLight.directDiffuse += (material.diffuseColor*.8+.05)*uRim*edge*uRimK*2.2; }`)
+      .replace('#include <fog_fragment>','gl_FragColor.rgb = gl_FragColor.rgb*(1.+gl_FragColor.rgb*.12)/(1.+gl_FragColor.rgb*.42); gl_FragColor.rgb = pow(gl_FragColor.rgb,vec3(.93));\n#include <fog_fragment>');
+  };
+  m.customProgramCacheKey = () => 'real';
   return m;
 }
 const mat = c => MAT[c] || (MAT[c] = rim(new THREE.MeshLambertMaterial({color:c})));
@@ -894,33 +952,31 @@ function canvasTex(w,h,draw){ const c = document.createElement('canvas'); c.widt
 const SNOW = '#f8f6fb', NAVY = '#2b2f3a', CLAW = '#e6dac4', MOUTH = '#2a1418';
 
 /* ---------- character materials ---------- */
+// One clump of long hair: dozens of strands that start together and end at their own lengths.
 let FURTEX = null;
 function furTex(){
   if(FURTEX) return FURTEX;
   const r = seeded(7);
-  FURTEX = canvasTex(128,128,(x,w,h) => {
-    x.fillStyle = '#ffffff'; x.fillRect(0,0,w,h);
-    for(let i=0;i<460;i++){
-      const px = r()*w, py = r()*h, len = 6 + r()*24, lav = r() < .55;
-      x.strokeStyle = lav ? `rgba(140,128,186,${.16 + r()*.3})` : `rgba(255,255,255,${.5 + r()*.5})`;
-      x.lineWidth = .6 + r()*1.4;
-      x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px + (r()-.5)*4, py + len*.5, px + (r()-.5)*6, py + len); x.stroke();
+  FURTEX = canvasTex(128,256,(x,w,h) => {
+    x.clearRect(0,0,w,h); x.lineCap = 'round';
+    for(let i=0;i<78;i++){
+      const at = r(), mid = 1-Math.abs(at-.5)*1.7, x0 = w*(.14+at*.72), len = h*(.42+.56*mid*(.55+.45*r())), x1 = w*.5+(x0-w*.5)*(.6+r()*.5)+(r()-.5)*16, v = Math.round(214+r()*41), y0 = h*.2*r(), bend = (r()-.5)*16;
+      const steps = 9; let px = x0, py = y0;
+      for(let k=1;k<=steps;k++){ const t = k/steps, nx = x0+(x1-x0)*t+Math.sin(t*3.1)*bend, ny = y0+(len-y0)*t; x.strokeStyle = `rgb(${v},${v},${Math.min(255,v+5)})`; x.lineWidth = 5.2*(1-t*.86); x.beginPath(); x.moveTo(px,py); x.lineTo(nx,ny); x.stroke(); px = nx; py = ny; }
     }
   });
-  FURTEX.wrapS = FURTEX.wrapT = THREE.RepeatWrapping; FURTEX.repeat.set(3,2);
+  FURTEX.anisotropy = 4;
   return FURTEX;
 }
-const furMat = c => MAT['fur'+c] || (MAT['fur'+c] = rim(new THREE.MeshLambertMaterial({color:c, map:furTex(), vertexColors:true, side:THREE.DoubleSide})));
-const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = rim(new THREE.MeshPhongMaterial({color:c, shininess:70, specular:0x9aa2b8})));
+// Strands are cut out of the clump, so the coat has a real hairy edge. The skin underneath is the same color, in shade.
+const furMat = c => MAT['fur'+c] ||= real('fur',{color:c, map:furTex(), vertexColors:true, side:THREE.DoubleSide, alphaTest:.42, alphaToCoverage:true});
+const peltMat = c => MAT['pelt'+c] ||= real('pelt',{color:sh(c,.94), vertexColors:true});
+const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = real('gloss',{color:c}));
 // mirrored goggle lens: reflects the sunset sky (lens color at top, rose, then peach)
-const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = new THREE.MeshBasicMaterial({map: canvasTex(64,64,(x,w,h) => {
+const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = real('mirror',{map: canvasTex(64,64,(x,w,h) => {
   const g = x.createLinearGradient(0,0,0,h);
-  g.addColorStop(0,c); g.addColorStop(.5,'#e58fb0'); g.addColorStop(1,'#f6b47a');
+  g.addColorStop(0,sh(c,.75)); g.addColorStop(.55,c); g.addColorStop(1,lt(c,.35));   // the sky and snow in it are real reflections
   x.fillStyle = g; x.fillRect(0,0,w,h);
-  x.fillStyle='rgba(55,46,106,.58)'; x.beginPath(); x.moveTo(0,h);
-  for(const [u,v] of [[0,.59],[.17,.78],[.31,.48],[.49,.72],[.68,.61],[.81,.79],[1,.52],[1,1]]) x.lineTo(u*w,v*h);
-  x.closePath(); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.moveTo(w*.18,0); x.lineTo(w*.32,0); x.lineTo(w*.2,h); x.lineTo(w*.06,h); x.fill();
 })}));
 
 /* ---------- models ---------- */
@@ -1205,7 +1261,7 @@ function deckStroke(key,path,half,sharp,shape){
     return g;
   });
 }
-const artMat=c=>MAT['art'+c] ||= new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
+const artMat=c=>MAT['art'+c] ||= real('gloss',{color:c,side:THREE.DoubleSide});
 function boardArt(deck,style,board){
   if(style==='switchback'){
     // A bold zigzag across the middle of the deck, dark on light boards and light on dark ones.
@@ -1269,7 +1325,7 @@ function oval(p,c,x,y,z,rx,ry,rz){
 
 // The ankle stays locked to the binding. Solve a two-link leg with a forward
 // knee pole so compression bends the knees rather than shrinking the pants.
-const boneDir=V3(), kneePole=V3();
+const boneDir=V3(), kneePole=V3(), LEG=.275;   // thigh and shin are the same length
 function fitBone(mesh,start,end){
   boneDir.subVectors(end,start);
   mesh.scale.y=boneDir.length();
@@ -1284,15 +1340,17 @@ function bendKnee(leg,waist){
   boneDir.normalize();
   kneePole.set(s*.21,0,1);
   kneePole.addScaledVector(boneDir,-kneePole.dot(boneDir)).normalize();
-  knee.lerpVectors(ankle,hip,.5).addScaledVector(kneePole,Math.sqrt(Math.max(0,.225**2-half**2)));
+  knee.lerpVectors(ankle,hip,.5).addScaledVector(kneePole,Math.sqrt(Math.max(0,LEG**2-half**2)));
   fitBone(shin,ankle,knee); fitBone(thigh,knee,hip);
 }
 
 // Sculpted cloth, skin and gear. Vertex colors carry the baked creases, so every outfit color shares one shape.
 const SC = window.Sculpt;
-function cloth(c,skinned,shine=9,spec=0x2a2733){
-  const k='cloth'+c+(skinned ? 's' : '')+shine;
-  return MAT[k] ||= rim(new THREE.MeshPhongMaterial({color:c,vertexColors:true,skinning:!!skinned,shininess:shine,specular:spec,side:THREE.FrontSide}));
+// The shine a caller asks for picks the surface.
+const kindOf = shine => shine >= 60 ? 'gloss' : shine >= 40 ? 'bone' : shine === 13 ? 'hide' : shine === 12 || shine === 24 ? 'skin' : shine >= 14 ? 'leather' : shine === 8 ? 'pelt' : shine <= 6 ? 'knit' : 'shell';
+function cloth(c,skinned,shine=9){
+  const kind=kindOf(shine), k='cloth'+c+(skinned ? 's' : '')+kind;
+  return MAT[k] ||= real(kind,{color:c,vertexColors:true,skinning:!!skinned});
 }
 const plastic = c => cloth(c,false,60,0x8088a0);
 // An outline on a curved face shield: x runs around the head, y up it, and out lifts it off the face.
@@ -1302,7 +1360,7 @@ function visorPoint(a,k,out,R=.158){
   return V3(Math.sin(t)*r,y+nose*k,Math.cos(t)*r*1.02-.004);
 }
 function goggles(head,lens,strap,bare){
-  mk(geo('goggleStrap'+(bare ? 'B' : ''),()=>{ const w=bare ? .147 : .171, g=new THREE.CylinderGeometry(w,w,.042,36,1,true,.75,TAU-1.5); g.scale(.985,1,1.02); return g; }),MAT['strap'+strap] ||= rim(new THREE.MeshLambertMaterial({color:strap,side:THREE.DoubleSide})),0,.016,-.006,head);
+  mk(geo('goggleStrap'+(bare ? 'B' : ''),()=>{ const w=bare ? .147 : .171, g=new THREE.CylinderGeometry(w,w,.042,36,1,true,.75,TAU-1.5); g.scale(.985,1,1.02); return g; }),MAT['strap'+strap] ||= real('knit',{color:strap,side:THREE.DoubleSide}),0,.016,-.006,head);
   mk(geo('goggleFrame',()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:40},(_,i)=>visorPoint(i*TAU/40,1,.012)),true),80,.0125,8,true)),helmMat('#1b2036'),0,.018,0,head);
   mk(geo('goggleLens',()=>{
     const pos=[],uv=[],idx=[],n=40,rings=7;
@@ -1511,7 +1569,7 @@ function buildHead(head,r){
 function buildRider(r){
   const root=new THREE.Group(), tilt=group(root), body=group(tilt);
   body.rotation.y=1.61;
-  const boardMat=MAT['deck'+r.board] ||= rim(new THREE.MeshPhongMaterial({color:r.board,vertexColors:true,shininess:60,specular:0x5a5450}));
+  const boardMat=MAT['deck'+r.board] ||= real('gloss',{color:r.board,vertexColors:true});
   const deck=mk(deckGeometry(['stripe','split','guitar','ship'].includes(r.boardStyle) ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
   boardArt(deck,r.boardStyle,r.board);
   const deckGrip=V3(-.152,.035,-.32), jacked=r.jacketStyle==='jacked', legs=[], arms=[];
@@ -1538,7 +1596,7 @@ function buildRider(r){
     wear('Waist',ring(.022,.17),.02,sh(r.pants,.62),{close:true,steps:50,lift:.005,thick:.005});
   } else if(coat) tails=coat(upper,arms,r,(key,...more)=>wear(r.jacketStyle+key,...more),ring);
   else {
-    wear('Hem',ring(.028,.19),.017,sh(r.jacket,.6),{close:true,steps:56,lift:.002,thick:.007});
+    wear('Hem',ring(0,.19).map(([x,,z])=>[x,SC.hem(z)+.021,z]),.017,sh(r.jacket,.6),{close:true,steps:56,lift:.002,thick:.007});
     wear('Zip',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.0062,sh(r.jacket,.34),{steps:30,lift:.003,across:2});
     for(const s of [-1,1]) wear('Pocket'+s,[[s*.058,.238,.13],[s*.08,.2,.12],[s*.094,.165,.11]],.0055,sh(r.jacket,.45),{steps:12,lift:.0025,across:2});
     if(r.jacketStyle==='racing'){
@@ -1556,7 +1614,7 @@ function buildRider(r){
     else for(const y of [.245,.33]) mk(geo('packLine'+y,()=>SC.band(shell,[[-.11,y,-.25],[0,y,-.3],[.11,y,-.25]],.0065,{steps:20})),cloth(r.board),0,0,0,upper);
     for(const s of [-1,1]) wear('Strap'+s,[[s*.105,.33,-.15],[s*.112,.44,-.06],[s*.115,.43,.04],[s*.112,.32,.14],[s*.12,.18,.14],[s*.165,.1,.06]],.018,sh(main,.8),{steps:36,lift:.006,thick:.006});
   }
-  const head=group(upper,0,.592,.034); head.scale.setScalar(.84); buildHead(head,r);
+  const head=group(upper,0,.578,.03); head.scale.setScalar(.75); buildHead(head,r);
   // Crash leftovers, hidden until needed: loops of caution tape and pine twigs.
   MAT.tape ||= new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(256,16,(x,w,h) => {
     x.fillStyle='#ffd21f'; x.fillRect(0,0,w,h); x.fillStyle='#231f30';
@@ -1572,11 +1630,13 @@ function buildRider(r){
   pose(root.userData,.3,0); root.updateMatrixWorld(true);
   const pants=()=>{
     const q=new THREE.Matrix4().copy(body.matrixWorld).invert().multiply(upper.matrixWorld), hipAt=(...p)=>V3(...p).applyMatrix4(q).toArray(), S=[];
-    S.push(SC.ell(hipAt(0,.005,0),[.14,.08,.106],.05,0,[.28,-.57,-.13]),SC.ell(hipAt(0,-.045,-.015),[.134,.078,.108],.05,0));
+    S.push(SC.ell(hipAt(0,.005,0),[.142,.075,.104],.05,0,[.28,-.57,-.13]),SC.ell(hipAt(0,-.045,-.004),[.126,.07,.088],.06,0));
     legs.forEach(({ankle,knee,hip,s},i)=>{ const a=ankle.toArray(), k=knee.toArray(), h=hip.toArray(), low=[a[0],a[1]+.02,a[2]-.008];
-      S.push(SC.cap(h,k,.092,.072,.04,1+i*2),SC.cap(k,low,.072,.068,.028,2+i*2),SC.ell([low[0],low[1]+.006,low[2]],[.085,.05,.088],.03,2+i*2)); });
+      S.push(SC.cap(h,k,.09,.075,.05,1+i*2),SC.cap(k,low,.074,.079,.04,2+i*2),SC.ell([k[0],k[1]+.004,k[2]+.012],[.072,.066,.066],.04,2+i*2),SC.ell([low[0],low[1]+.004,low[2]],[.083,.05,.09],.035,2+i*2)); });
     const fold=(x,y,z)=>{ const {knee,ankle}=legs[x<0 ? 0 : 1], d=Math.hypot(x-knee.x,y-knee.y,z-knee.z), e=y-ankle.y;
-      return .0058*Math.sin(y*96+x*22)*SC.step(.13,.04,d)+.0052*Math.sin(y*118+z*24)*SC.step(.13,.05,e); };
+      // Loose cloth: bunched behind the knee, stacked over the boot and dragged into long diagonal folds down the leg.
+      const drag=Math.sin(y*30+Math.atan2(x-knee.x,z-knee.z)*2+(x<0 ? 1.7 : 0));
+      return .0068*Math.sin(y*92+x*26+z*18)*SC.step(.14,.03,d)+.0062*Math.sin(y*104+z*30+x*12)*SC.step(.14,.05,e)-.0055*Math.max(0,drag)**3*SC.step(.04,.13,d); };
     return {S,fold};
   };
   const legBones=[upper,legs[0].thigh,legs[0].shin,legs[1].thigh,legs[1].shin], cut=pants();
@@ -1588,7 +1648,7 @@ function buildRider(r){
 function pose(u,cr,t,turn=0,air=0,grab=0){
   if(u.tails) u.tails.rotation.set(-.12-cr*.42+air*.5+(RM ? 0 : .05*Math.sin(t*9)),.36,turn*.12);
   const swing=RM?0:Math.sin(t*5)*.04;
-  u.upper.position.set(.023+turn*.025,.603-.168*cr-.06*grab,-.058-.084*cr+turn*.052);
+  u.upper.position.set(.023+turn*.025,.7-.2*cr-.125*grab,-.058-.084*cr+turn*.052);
   u.upper.rotation.set(.125+cr*.53-turn*.1+grab*.32,-.57+turn*.3,-.13-turn*.12);
   for(const leg of u.legs) bendKnee(leg,u.upper.position);
   u.head.rotation.set(-.11-cr*.37,.99-turn*.24,.11+turn*.1);
@@ -1612,13 +1672,14 @@ function locks(){
   return {
     add(p,dir,out,len,wide,lift,light){
       const side=V3().crossVectors(out,dir).normalize(), b=pos.length/3;
-      for(const [t,w,h] of [[0,.7,0],[.38,1,.75],[.74,.66,1]]) for(const q of [-1,1]){
+      const tint=.94+.06*Math.sin(p.x*37+p.y*29+p.z*31);
+      for(const [t,w,h] of [[0,1,0],[.4,1.05,.75],[.75,.95,1],[1,.8,.55]]) for(const q of [-1,1]){
         const v=p.clone().addScaledVector(dir,len*t).addScaledVector(out,lift*h).addScaledVector(side,wide*w*q);
         pos.push(v.x,v.y,v.z); const m=out.clone().addScaledVector(side,q*.35).addScaledVector(UP,.45).normalize(); nor.push(m.x,m.y,m.z);
-        const c=light*(.8+.2*t); col.push(c*(.93+.07*t),c*(.91+.09*t),c*(.99+.01*t)); uv.push(.5+q*.05,1-t);
+        // Roots sit in the shade of the coat; the tips catch the light and go a little warm.
+        const c=light*tint*(.8+.2*Math.min(1,t*1.4)); col.push(c*(.95+.05*t),c*(.95+.04*t),c*(1.03-.06*t)); uv.push(.5+q*.5,1-t);
       }
-      const e=p.clone().addScaledVector(dir,len).addScaledVector(out,lift*.55); pos.push(e.x,e.y,e.z); nor.push(out.x,out.y+.4,out.z); col.push(light,light,light); uv.push(.5,0);
-      for(const k of [0,2,1,1,2,3,2,4,3,3,4,5,4,6,5]) idx.push(b+k);
+      for(const k of [0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7]) idx.push(b+k);
     },
     build(){
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
@@ -1639,7 +1700,7 @@ function coat(parent,key,rows,material,count){
     g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     return g;
   });
-  mk(shape,material,0,0,0,parent);
+  mk(shape,peltMat('#'+material.color.getHexString()),0,0,0,parent);
   // Locks are scattered evenly over the whole surface and lie downhill over each other, so no rows show.
   const strands=geo(key+'Tufts',()=>{
     const r=seeded(88+count), L=locks(), reach=[0];
@@ -1651,12 +1712,36 @@ function coat(parent,key,rows,material,count){
       const a=i*2.39996+r()*.5, y=y0+(y1-y0)*f, rx=x0+(x1-x0)*f, rz=z0+(z1-z0)*f, sin=Math.sin(a), cos=Math.cos(a), slant=(x0+z0-x1-z1)/2/((y1-y0)||1);
       const size=clamp((rx+rz)*.62,.62,1), nor=V3(sin/(rx+.05),clamp((x0+z0-x1-z1)/((y1-y0)||1)*1.1,-1.4,2.5)/(rx+rz+.1),cos/(rz+.05)).normalize();
       const dir=V3(sin*clamp(slant,-.3,1.6),-1,cos*clamp(slant,-.3,1.6)).normalize(), side=V3().crossVectors(nor,dir).normalize(); dir.addScaledVector(side,(r()-.5)*.42).normalize();
-      L.add(V3(sin*rx*.97,y,cos*rz*.97+o0+(o1-o0)*f),dir,nor,(.36+r()*.34)*size,(.026+r()*.03)*size,(.045+r()*.07)*size,.9+r()*.1);
+      L.add(V3(sin*rx*.97,y,cos*rz*.97+o0+(o1-o0)*f),dir,nor,(.36+r()*.34)*size,(.075+r()*.045)*size,(.05+r()*.075)*size,.9+r()*.1);
     }
     return L.build();
   });
   mk(strands,material,0,0,0,parent);
 }
+// Grows short fur out of a sculpted coat. Each tuft copies the color and the bones of the skin it stands on.
+// flow(x,y,z) gives the way the hair lies, and long(x,y,z) its length (0 leaves bare skin).
+function pelt(skin,every,wide,flow,long,seed=5){
+  const P=skin.attributes.position, N=skin.attributes.normal, C=skin.attributes.color, I=skin.attributes.skinIndex, W=skin.attributes.skinWeight, r=seeded(seed);
+  const pos=[], nor=[], col=[], uv=[], idx=[], si=[], sw=[], n=V3(), d=V3(), q=V3();
+  for(let i=0;i<P.count;i++){
+   for(let twin=r()<every%1 ? Math.ceil(every) : Math.floor(every);twin>0;twin--){
+    const x=P.getX(i)+(r()-.5)*wide*2.2, y=P.getY(i)+(r()-.5)*wide*2.2, z=P.getZ(i)+(r()-.5)*wide*2.2, len=long(x,y,z)*(.75+r()*.5); if(len<=0) continue;
+    n.set(N.getX(i),N.getY(i),N.getZ(i)); d.set(...flow(x,y,z)); d.x+=(r()-.5)*.5; d.y+=(r()-.5)*.35; d.z+=(r()-.5)*.35;
+    d.addScaledVector(n,-n.dot(d)); if(d.lengthSq()<.02) d.set(.3,-1,0).addScaledVector(n,n.y); d.normalize().addScaledVector(n,.34).normalize(); q.crossVectors(n,d).normalize();
+    const b=pos.length/3, tone=.93+r()*.14;
+    for(const [t,lift] of [[0,-.1],[.55,.12],[1,.02]]) for(const e of [-1,1]){
+      pos.push(x+d.x*len*t+n.x*len*lift+q.x*wide*e,y+d.y*len*t+n.y*len*lift+q.y*wide*e,z+d.z*len*t+n.z*len*lift+q.z*wide*e);
+      nor.push(n.x+q.x*e*.25,n.y+q.y*e*.25,n.z+q.z*e*.25); const c=tone*(.9+.14*t); col.push(C.getX(i)*c,C.getY(i)*c,C.getZ(i)*c); uv.push(.5+e*.5,1-t);
+      if(I){ si.push(I.getX(i),I.getY(i),I.getZ(i),I.getW(i)); sw.push(W.getX(i),W.getY(i),W.getZ(i),W.getW(i)); }
+    }
+    idx.push(b,b+2,b+1,b+1,b+2,b+3,b+2,b+4,b+3,b+3,b+4,b+5);
+   }
+  }
+  const g=new THREE.BufferGeometry(), put=(k,a,m)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,m)); put('position',pos,3); put('normal',nor,3); put('color',col,3); put('uv',uv,2);
+  if(I){ g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4)); put('skinWeight',sw,4); }
+  g.setIndex(idx); return g;
+}
+const hairMat = () => MAT.hair ||= real('fur',{color:'#ffffff', map:furTex(), vertexColors:true, skinning:true, side:THREE.DoubleSide, alphaTest:.42, alphaToCoverage:true});
 const hideMat = c => cloth(lt(c,.1),false,13,0x2c3040);
 const clawMat = (c=CLAW) => cloth(c,false,46,0x6a6458);
 function buildYeti(y){
@@ -1692,7 +1777,7 @@ function buildYeti(y){
     for(let ring=0;ring<3;ring++) for(let i=0;i<70;i++){
       const a=(i+ring/3+r()*.6)*TAU/70, x=Math.sin(a), y=Math.cos(a), k=.335+ring*.035, len=.24+r()*.17, press=flat ? 1-.72*SC.step(.35,.75,y) : 1, dir=V3(x*.8,y*.62-.45,-.12-ring*.12+r()*.1).normalize();
       const out=V3(x*.5,y*.4,.9).normalize(); out.addScaledVector(dir,-out.dot(dir)).normalize();
-      L.add(V3(x*k,-.005+y*k*1.04,.43-ring*.05),dir,out,len*press,.026+r()*.016,.045+r()*.04,.92+r()*.08);
+      L.add(V3(x*k,-.005+y*k*1.04,.43-ring*.05),dir,out,len*press,.066+r()*.03,.045+r()*.04,.92+r()*.08);
     }
     return L.build();
   }),fm,0,0,0,head);
@@ -1715,7 +1800,7 @@ function buildYeti(y){
   fangs('yetiLowerTeeth',[[-.108,-.15,.36,.088,.024],[.108,-.15,.36,.088,.024],[-.05,-.15,.4,.04,.018],[.05,-.15,.4,.04,.018],[0,-.15,.408,.038,.018]],jaw);
   for(const s of [-1,1]){
     oval(head,'#191522',s*.142,.034,.523,.078,.056,.036);
-    oval(head,glow(y.eyes),s*.139,.032,.537,.049,.046,.038);
+    oval(head,MAT['eye'+y.eyes] ||= real('gloss',{color:y.eyes,emissive:new THREE.Color(y.eyes).multiplyScalar(.45)}),s*.139,.032,.537,.049,.046,.038);
     oval(head,'#120d1c',s*.135,.031,.566,.02,.026,.014);
     oval(head,glow('#fffbe3'),s*.135+.017,.049,.576,.01,.01,.006);
     const brow=group(head,s*.15,.128,.545); brows.push(brow);
@@ -1764,7 +1849,7 @@ function buildYeti(y){
     oval(gear,'#f8f6fb',0,.82,.02,.13,.12,.13);
   } else if(y.acc==='crown'){
     // Gold peaks around the crown of the head, with a snowflake crest on the front peak.
-    MAT.crown ||= new THREE.MeshPhongMaterial({color:'#e8b33f',shininess:80,specular:0xfff0c0,side:THREE.DoubleSide});
+    MAT.crown ||= real('metal',{color:'#e8b33f',side:THREE.DoubleSide});
     mk(geo('crownBand',()=>new THREE.CylinderGeometry(.31,.34,.15,24,1,true)),MAT.crown,0,.47,.02,gear).scale.z=.82;
     for(let i=0;i<7;i++){
       const a=i*TAU/7;
@@ -1873,13 +1958,15 @@ function buildHusky(scarf){
   const fur=(x,y,z)=>.0011*Math.sin(x*105+Math.sin(z*60)*1.5)*Math.sin(z*62+y*95)*SC.step(.08,.2,y)*(z>.33 && y>.55 ? .25 : 1);
   const bones=[body,head,tail,...legs.map(l=>l.leg)];
   SC.skin(geo('huskyCoat',()=>SC.mesh(parts(),{cell:.0104,fold:fur,paint:markings,bones:7,soft:.02,reach:.045})),cloth('#ffffff',true,8),body,bones);
+  SC.skin(geo('huskyFur',()=>pelt(GEO.huskyCoat,.95,.0112,(x,y,z)=>z>.24 && y>.54 ? [x*7,-.35+(y-.6)*2,-1] : z<-.24 && y>.46 ? [0,1,.35] : y<.3 ? [0,-1,-.15] : [x*1.5,-.45,-1],
+    (x,y,z)=>{ const face=SC.step(.34,.4,z)*SC.step(.53,.56,y), scarf=SC.step(.07,.12,z)*SC.step(.37,.42,y)*SC.step(.6,.56,y), ear=SC.step(.7,.74,y)*(z>.2); return y<.05 || face>.9 || scarf>.6 ? 0 : (.034+.028*(z<-.24 && y>.46)+.016*SC.step(.1,.2,z)*(y<.6))*(1-face*.86)*(ear>.3 ? 0 : 1)*(1-.5*SC.step(.3,.15,y)); })),hairMat(),body,bones);
   mk(geo('huskyScarf',()=>SC.mesh([SC.ell([0,.5,.19],[.14,.052,.128],.03,0,[.62,0,0]),SC.ell([0,.535,.215],[.118,.045,.108],.03,0,[.62,0,0]),SC.cap([0,.5,.292],[0,.385,.283],.07,.012,.04),SC.cut(SC.ell([0,.38,.215],[.12,.12,.066]),.012)],
     {cell:.0095,reach:.035,fold:(x,y,z)=>.0022*Math.sin(y*120+z*70+3*x)*SC.step(.44,.5,y)})),cloth(scarf),0,0,0,body);
   const nose=mk(geo('huskyNose',()=>SC.mesh([SC.ell([0,0,0],[.022,.016,.016],.01),SC.cap([0,0,.004],[0,-.012,.006],.009,.005,.01)],{cell:.005,ao:.3})),plastic('#191622'),0,-.014,.196,head);
   const tongue=oval(head,'#e0707c',0,-.083,.142,.017,.007,.03);
   for(const s of [-1,1]){
     oval(head,'#15121f',s*.046,.018,.0935,.0195,.0165,.012);
-    oval(head,glow('#8fd4f7'),s*.0465,.0185,.0985,.0135,.0135,.0095);
+    oval(head,MAT.dogEye ||= real('gloss',{color:'#7cc4ec',emissive:0x1f4a66}),s*.0465,.0185,.0985,.0135,.0135,.0095);
     oval(head,'#0f0c18',s*.0462,.0185,.1035,.0082,.0088,.0055);
     oval(head,glow('#ffffff'),s*.0465+.004,.0235,.1085,.0028,.0028,.002);
   }
@@ -1948,6 +2035,15 @@ function lookOf(who){
   for(const f in FIXED) Object.assign(look,FIXED[f][look[f]]);
   return look;
 }
+// Solid parts cast; fur cards only receive, since the body under them already casts the same shape.
+function shaded(who){ who.traverse(o => { if(!o.isMesh || !o.material.isMeshStandardMaterial) return; o.receiveShadow = true; o.castShadow = !o.material.alphaTest; }); }
+// The shadow map follows the action, in steps of one texel so edges do not crawl.
+const sunAt = V3();
+function aimSun(){
+  const chase = G.state === 'run' || G.state === 'pause' || G.state === 'caught';
+  sunAt.set(chase ? Math.round(G.x*40)/40 : 0,1.1,chase ? 1.4 : -.6); cast.position.x = sunAt.x; cast.position.z = sunAt.z+.6;
+  world.localToWorld(sunAt); sun.target.position.copy(sunAt); sun.position.set(sunAt.x+8,sunAt.y+9,sunAt.z-6);
+}
 function applyLooks(){
   // Shapes and materials are shared and kept; each outfit's skeletons are not, so release them.
   for(const old of [rider,yeti,pet]) if(old) old.traverse(o => { if(o.isSkinnedMesh) o.skeleton.dispose(); });
@@ -1958,6 +2054,7 @@ function applyLooks(){
   const look = lookOf('rider');
   pet = PETS[look.pet] ? PETS[look.pet](look) : null;
   if(pet) world.add(pet);
+  for(const who of [rider,yeti,pet]) if(who) shaded(who);
   trailFx = TRAILS[look.trail] || null;
 }
 
@@ -2033,7 +2130,7 @@ function makePrintMark(){
 }
 const TN = 40, TSTEP = .3, hist = []; let trailOff = 0, sprayBudget = 0;
 const SNN = 340;
-let thermal = 0;
+let thermal = 0, quality = 0;   // quality steps down (0, 1, 2) when a device cannot keep up
 
 const LN = 54;
 let lines, lineAttr, bestMark;
@@ -2076,6 +2173,12 @@ function initGL(){
   hemi = new THREE.HemisphereLight(0xfff5f0,0xafa7d9,.86); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xffdfbb,.78);
   sun.position.set(8,9,-6); scene.add(sun);
+  // Characters shade themselves and throw a real shadow down the slope. Nothing else is drawn into the shadow map.
+  Object.assign(renderer.shadowMap ||= {},{enabled:true, type:THREE.PCFSoftShadowMap});
+  sun.castShadow = true; sun.shadow.mapSize.set(1536,1536); sun.shadow.bias = -.0006; sun.shadow.normalBias = .018; sun.shadow.radius = 2.2;
+  Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:6.5,bottom:-6.5,near:1,far:26}); scene.add(sun.target);
+  castMat = new THREE.ShadowMaterial({color:0x3d3a86, opacity:.42, depthWrite:false});
+  cast = new THREE.Mesh(new THREE.PlaneGeometry(15,17),castMat); cast.rotation.x = -Math.PI/2; cast.position.y = .034; cast.receiveShadow = true; cast.renderOrder = 1; world.add(cast);
   fill = new THREE.DirectionalLight(0xd6deff,.32);
   fill.position.set(-3,4,6); scene.add(fill);
   shadowMat = new THREE.MeshBasicMaterial({map:mountain.soft,color:0x645891,transparent:true,opacity:.39,depthWrite:false});
@@ -2102,7 +2205,7 @@ function initGL(){
     decor.push(p);
   }
 
-  // Landmarks, one per boundary, built once and shown from 50 m before it (index = boundary / 500).
+  // Landmarks, one per kind of section, built once and shown from 50 m before it starts (LANDMARK_OF).
   const sign = (text,bg,ink,pole) => {
     const g = group(world,-5.8,0,0);
     mk(box(.18,2.8,.18),pole,0,1.4,0,g);
@@ -2119,6 +2222,7 @@ function initGL(){
   LANDMARKS[2] = sign('FROZEN CANYON','#2d4f7c','#eef6ff','#8ea6d8');
   LANDMARKS[3] = sign('SKI RESORT','#b8401c','#fff6dc','#edb65a');
   LANDMARKS[4] = sign('AVALANCHE ZONE','#edb65a','#2a2848','#3a4250');
+  LANDMARKS[6] = sign('ALPINE SUMMIT','#5a4fb0','#fff6dc','#70523c');
   // The illuminated arch spans the trail well above the highest jump.
   const arch = LANDMARKS[5] = group(world,0,0,0), lamp = glow('#ffd27a');
   for(const s of [-1,1]){
@@ -2209,7 +2313,9 @@ function resize(){
   const r = stage.getBoundingClientRect();
   V.W = Math.max(220,r.width); V.H = Math.max(260,r.height);
   // at a serious thermal state, render at a lower scale before the frame rate drops
-  V.pr = Math.min(window.devicePixelRatio || 1, thermal >= 2 ? 1.25 : 2);
+  const low = thermal >= 2 ? 2 : quality, map = [1536,1024,768][low];
+  V.pr = Math.min(window.devicePixelRatio || 1,[2,1.6,1.25][low]);
+  if(sun && sun.shadow.mapSize.x !== map){ sun.shadow.mapSize.set(map,map); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
   renderer.setPixelRatio(V.pr);
   renderer.setSize(V.W,V.H,false);
   if(!rafOn) render();
@@ -2243,7 +2349,7 @@ const G = {state:'menu', stride:0, time:0, dist:0, speed:12, x:0, tx:0, vx:0, ya
   // ({kind, t, T, xs, escape, cue}); balls are its snowball markers. reached is the furthest section index.
   // rowLog lists recent rows ({course, section, template, px, block}); feature is a multi-row template in progress.
   seed:0, attack:null, needOrdinary:false, swipeArmed:true, reached:0, rowLog:[], rowSec:-1, secRow:0, feature:null,
-  iceUntil:-1, iceLane:0, onIce:false, lastBlock:-1e9, gust:0, gustT:0, nextGust:0, nightLayouts:[]};
+  iceUntil:-1, iceLane:0, onIce:false, lastBlock:-1e9, gust:0, gustT:0, nextGust:0, laps:[]};
 let uiT = 0, overStarted = 0, hudC = {}, tab = 'rider', toastTimer = 0, swipe = null;
 // G.tx is where the rider is heading; the rider glides toward it. Thumb drag sets it directly,
 // arrow keys step it one lane. Rows keep their safe line on one of five lanes.
@@ -2335,11 +2441,13 @@ function beastModel(kind){
   const fur = (x,y,z) => .006*Math.sin(x*26+Math.sin(z*17)*1.5)*Math.sin(z*19+y*27)*(moose && z > .8 ? .2 : 1);
   const bones = [body,head,...legs.map(l => l.leg)];
   SC.skin(geo(kind+'Coat',() => SC.mesh(parts(),{cell:.034,fold:fur,paint,bones:6,soft:.07,reach:.13})),cloth('#ffffff',true,8),body,bones);
+  SC.skin(geo(kind+'Fur',() => pelt(GEO[kind+'Coat'],1.05,.041,(x,y,z) => z > .85 ? [x*2,-.5,-1] : y < hip*.8 ? [0,-1,-.1] : [x,-.7,-.9],
+    (x,y,z) => moose && z > .78 && (Math.abs(x) > .33 || y > 2) ? 0 : y < .16 ? 0 : z > hz+.3 ? .035 : (moose ? .11 : .15)*(.45+.55*SC.step(hip*.5,hip*1.3,y)))),hairMat(),body,bones);
   const eye = (x,y,z,r) => { for(const s of [-1,1]){ oval(head,'#15101a',s*x,y,z,r,r*1.1,r*.8); oval(head,glow('#ffffff'),s*x+r*.3,y+r*.4,z+r*.7,r*.28,r*.28,r*.2); } };
   if(moose){ eye(.142,.03,.13,.034); for(const s of [-1,1]) oval(head,'#1d1216',s*.055,-.2,.625,.024,.03,.018); }
   else { eye(.098,.075,.235,.032); oval(head,'#1a1218',0,-.055,.485,.062,.045,.035); }
   blob(moose ? .75 : .8,turn,1.15);
-  g.userData = {turn,body,head,legs,moose}; g.scale.setScalar(moose ? 1.02 : 1.08);
+  shaded(g); g.userData = {turn,body,head,legs,moose}; g.scale.setScalar(moose ? 1.02 : 1.08);
   return g;
 }
 // Ambles in, stops to look up the hill at the rider, and gallops off if startled.
@@ -2383,7 +2491,7 @@ function clearEnts(){ for(const e of G.ents) if(!e.gone) release(e); G.ents = []
 // One continuous descent, a section per 500 m of course. A generated row takes its section from its own
 // course position (G.dist - z); the HUD, lighting and landmarks follow the rider. Crossing a boundary
 // never changes a row that already exists.
-const SECTION_LEN = 500, NIGHT_INDEX = 5, BLEND = 50;
+const SECTION_LEN = 500, BLEND = 50;
 // Palettes: fog, backdrop tint (sky) and scene background (bg), lights, a multiplier for the unlit snow
 // and pines, and 0..1 weights for the night lamps (glow), northern lights and the avalanche powder cloud.
 // shade tints snow in shadow; top to haze color the sky and peaks (see paint() in alpine.js).
@@ -2407,6 +2515,7 @@ const LIGHT = new THREE.Color('#ffffff');
 const VIEW = {...PALETTES.summit};   // the blended palette, rewritten in place every frame
 for(const c of PAL_COLORS) VIEW[c] = VIEW[c].clone();
 // layout picks the row templates; scenery sets tree scale and which props stand beside the trail.
+const LANDMARK_OF = {'Pine Forest':1, 'Frozen Canyon':2, 'Ski Resort':3, 'Avalanche Zone':4, 'Night Mountain':5, 'Alpine Summit':6};
 const SECTIONS = [
   {name:'Alpine Summit',  layout:'summit',    pal:'summit',    scenery:{trees:1, mix:'summit', lift:true, guns:true}},
   {name:'Pine Forest',    layout:'forest',    pal:'forest',    scenery:{trees:1.3, mix:'forest'}},
@@ -2414,22 +2523,26 @@ const SECTIONS = [
   {name:'Ski Resort',     layout:'resort',    pal:'resort',    scenery:{trees:.85, mix:'resort', resort:true, lift:true, guns:true}},
   {name:'Avalanche Zone', layout:'avalanche', pal:'avalanche', scenery:{trees:.95, mix:'avalanche'}}
 ];
-// From 2,500 m, familiar layouts alternate under the night palette.
+// The mountain goes round in laps of six: five daytime sections, then one night. The first lap runs in the order above and
+// later laps shuffle the days, so a long run never settles into one place. Night borrows a familiar layout.
 const NIGHT_LAYOUTS = ['forest','canyon','resort'];
 const NIGHT = Object.fromEntries(NIGHT_LAYOUTS.map(l => [l, {...SECTIONS.find(s => s.layout === l), name:'Night Mountain', pal:'night', scenery:{...SECTIONS.find(s => s.layout === l).scenery, mix:'night'}}]));
 const secIndex = distance => Math.max(0, Math.floor(distance/SECTION_LEN));
-// Night layouts come from the run seed and never repeat back to back. The first night section is forest.
-function nightLayout(i){
-  const L = G.nightLayouts;
-  while(L.length <= i-NIGHT_INDEX){
-    const k = L.length, prev = L[k-1];
-    if(!k){ L.push('forest'); continue; }
-    const options = NIGHT_LAYOUTS.filter(l => l !== prev);
-    L.push(options[hash01(G.seed, k) < .5 ? 0 : 1]);
+// Both the day order and the night's layout come from the run seed, and no layout ever follows itself.
+function lapAt(n){
+  const L = G.laps;
+  while(L.length <= n){
+    const k = L.length, days = SECTIONS.slice(), prev = k ? L[k-1][5] : null;
+    if(k){
+      for(let i=4;i>0;i--){ const j = Math.floor(hash01(G.seed ^ 0x3b1d,k*8+i)*(i+1)); [days[i],days[j]] = [days[j],days[i]]; }
+      if(days[0].layout === prev.layout) [days[0],days[2]] = [days[2],days[0]];
+    }
+    const options = NIGHT_LAYOUTS.filter(l => l !== days[4].layout);
+    L.push([...days, NIGHT[k ? options[Math.floor(hash01(G.seed,k)*options.length)] : 'forest']]);
   }
-  return L[i-NIGHT_INDEX];
+  return L[n];
 }
-const sectionOf = distance => { const i = secIndex(distance); return i < NIGHT_INDEX ? SECTIONS[i] : NIGHT[nightLayout(i)]; };
+const sectionOf = distance => { const i = secIndex(distance); return lapAt(Math.floor(i/6))[i%6]; };
 const sectionAt = distance => sectionOf(distance).name;
 const sceneryAt = distance => sectionOf(distance).scenery;
 
@@ -2456,6 +2569,8 @@ function updateMountainView(distance){
   hemi.color.copy(P.hemi); hemi.groundColor.copy(P.hemiG); hemi.intensity = P.hemiI;
   fill.intensity = P.fill;
   mountain.paint(P,scene.fog.color,gust,thermal >= 2);   // a gust fades the distant ridge into the powder cloud
+  SKY.top.value.copy(P.top); SKY.mid.value.copy(P.mid); SKY.low.value.copy(P.low); SKY.snow.value.copy(P.ground).lerp(P.shade,.3); castMat.color.copy(P.shade).multiplyScalar(.5).lerp(P.top,.4); castMat.opacity = .5-.14*P.stars;
+  aimSun();
   RIM.color.value.copy(P.sunC); RIM.strength.value = .5-.12*P.stars;
   pts.material.color.copy(P.ground).lerp(P.snowB,.35).lerp(LIGHT,.5*P.stars);   // moonlit powder is brighter than the snow under it
   mountain.tint(P.ground,P.pines);
@@ -2466,7 +2581,7 @@ function updateMountainView(distance){
   mountain.view(distance,sceneryAt,uiT,RM);
   for(let n=1;n<LANDMARKS.length;n++) LANDMARKS[n].visible = false;
   if(boundary && distance >= boundary-BLEND && distance <= boundary+12){
-    const L = LANDMARKS[Math.min(NIGHT_INDEX, boundary/SECTION_LEN)];
+    const L = LANDMARKS[LANDMARK_OF[sectionOf(boundary).name]];
     L.visible = true; L.position.z = distance-boundary;
   }
 }
@@ -3579,7 +3694,7 @@ function resetWorld(){
 function seedRun(seed){
   G.seed = seed >>> 0;
   RNG.course = stream(G.seed); RNG.attack = stream(G.seed ^ 0x51ed27); RNG.scenery = stream(G.seed ^ 0x2c9e3d);
-  G.nightLayouts = [];
+  G.laps = [];
 }
 function startRun(seed,friendly){
   dismissPreview();
@@ -3606,7 +3721,7 @@ const scoreOf = (dist,flakes,bonus) => Math.floor(dist) + 10*flakes + bonus;
 /* ---------- challenge a friend ---------- */
 // A link carries four plain numbers and words: course seed, trail rating, course version and distance. No name, no save data.
 // Raise COURSE_V whenever the course generator changes, so an old link says so instead of building a different mountain.
-const SITE = 'https://willyweb31.github.io/Abominable-Shredz/', COURSE_V = 1;
+const SITE = 'https://willyweb31.github.io/Abominable-Shredz/', COURSE_V = 2;
 function readDare(query){
   const get = k => (new RegExp('[?&]'+k+'=([a-z0-9]{1,10})(?=&|$)').exec(query) || [])[1];
   const seed = Number(get('seed')), target = Number(get('target')), rating = get('rating');
@@ -4385,11 +4500,27 @@ function frameStats(){
   return {frames:FT.n, fps:FT.sum ? 1000*FT.n/FT.sum : 0, p95:k ? recent[Math.min(k-1, Math.floor(k*.95))] : 0,
     slowPct:FT.n ? 100*FT.slow/FT.n : 0, worst:FT.worst};
 }
+// Browsers do not report heat or speed, so watch the frames: a second and a half averaging under 45 a second drops the
+// resolution and shadow detail one step. It never steps back up mid-visit, so the picture does not flicker between two looks.
+const pace = {n:0, ms:0};
+function keepPace(ms){
+  if(quality > 1 || ms > 250) return;
+  pace.ms += ms;
+  if(++pace.n < 70) return;
+  if(pace.ms/pace.n > 22){ quality++; resize(); }
+  pace.n = pace.ms = 0;
+}
+// Moose and bears are built, and their materials prepared, while the menu is up, so meeting one never costs a frame.
+function warm(){
+  if(G.state !== 'menu') return;
+  for(const k of ['moose','bear']) if(!POOL[k]){ const m = MAKE[k]({kind:k}); m.visible = false; world.add(m); POOL[k] = [m]; }
+  if(renderer.compile) renderer.compile(scene,camera);
+}
 function kick(){ if(rafOn || !renderer) return; rafOn = true; last = performance.now(); FT.fresh = true; requestAnimationFrame(frame); }
 function frame(ts){
   const raw = Math.max(0, ts-last), dt = Math.min(.034, raw/1000); last = ts;
   // Only active riding counts toward the targets.
-  if(G.state === 'run' && !G.hold) recordFrame(raw); else FT.fresh = true;
+  if(G.state === 'run' && !G.hold){ if(!FT.fresh) keepPace(raw); recordFrame(raw); } else FT.fresh = true;
   // Impacts hang for a few frames. Only the browser loop does this, so the simulation itself stays exact.
   const slow = (G.slowT > 0 ? .22 : 1)*(S.opts.slow && G.state === 'run' ? .75 : 1);
   G.slowT = Math.max(0,G.slowT-dt);
@@ -4478,6 +4609,7 @@ function start(){
   }
   wire(); resize(); setState('menu');
   native({type:'ready'});
+  setTimeout(warm,700);
 }
 const hot = window.claude && window.claude.hot;
 if(hot && hot.snapshot) hot.snapshot(() => ({}));
