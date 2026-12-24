@@ -1174,7 +1174,7 @@ function boot(p,s,r){
   strap('bootToe',[[-.085,.085,.09],[-.055,.145,.1],[0,.165,.105],[.055,.145,.1],[.085,.085,.09]],.015,plastic(lt(r.board,.12)));
 }
 function mitten(p,s,trim){
-  const g=group(p,s*.063,0,0);
+  const g=group(p,s*.058,0,0); g.scale.setScalar(.88);
   mk(geo('mitten'+s,()=>SC.mesh([SC.ell([0,0,0],[.056,.05,.042],.03),SC.cap([s*.012,-.004,.004],[s*.05,-.014,.024],.047,.036,.03),SC.cap([-s*.022,.026,.034],[s*.03,.044,.058],.021,.017,.018),SC.cap([-s*.066,0,0],[-s*.035,0,0],.05,.044,.025)],
     {cell:.009,reach:.03})),cloth('#2f3447',false,16,0x3a3f55),0,0,0,g);
   mk(geo('mittCuff'+s,()=>SC.mesh([SC.cap([-s*.078,0,0],[-s*.05,0,0],.057,.054)],{cell:.012,ao:.3})),cloth(trim),0,0,0,g);
@@ -1186,6 +1186,9 @@ function buildHead(head,r){
     SC.ell([-.124,-.026,-.008],[.016,.036,.026],.012),SC.ell([.124,-.026,-.008],[.016,.036,.026],.012),SC.cap([0,-.09,-.02],[0,-.19,-.03],.07,.07,.04),
     SC.cut(SC.cap([-.026,-.082,.124],[.026,-.082,.124],.004),.012)],{cell:.0095,reach:.035,ao:.9,
     paint:(x,y,z)=>{ const cheek=Math.exp(-(((Math.abs(x)-.066)/.03)**2+((y+.05)/.026)**2))*(z>0), mouth=Math.exp(-((x/.034)**4+((y+.083)/.0065)**2))*(z>.08); return [1-mouth*.45,1-cheek*.09-mouth*.62,1-cheek*.1-mouth*.6]; }})),cloth(r.skin,false,12,0x3a2a24),0,0,0,head);
+  // Riders pull the gaiter up under the goggles.
+  mk(geo('faceMask',()=>SC.mesh([SC.ell([0,-.03,-.004],[.13,.13,.134],.04),SC.ell([0,-.078,.04],[.09,.07,.084],.05),SC.cap([0,-.03,.128],[0,-.052,.15],.016,.02,.045),SC.cap([0,-.1,.0],[0,-.21,-.03],.088,.1,.05),
+    SC.keep({bone:0,f:(x,y,z)=>y+.012+.03*SC.step(.05,-.1,z)},.012)],{cell:.0085,reach:.04,fold:(x,y,z)=>.0032*Math.sin(y*95+z*26+1.5*Math.sin(x*16))*SC.step(-.045,-.09,y)})),cloth(r.gaiter,false,6),0,0,0,head);
   if(r.headgear==='hood'){
     mk(geo('hoodUp',()=>SC.mesh([SC.ell([0,.022,-.03],[.178,.192,.176],.04),SC.ell([0,.1,-.12],[.1,.1,.08],.08),SC.cap([-.1,-.13,-.03],[.1,-.13,-.03],.075,.075,.06),SC.cut(SC.ell([0,-.035,.15],[.137,.132,.17]),.035)],
       {cell:.012,fold:(x,y,z)=>.003*Math.sin(y*60+z*40)*SC.step(0,-.1,z)})),cloth(r.jacket),0,0,0,head);
@@ -1229,7 +1232,7 @@ function buildRider(r){
   boardArt(deck,r.boardStyle,r.board);
   const deckGrip=V3(-.152,.035,-.32), jacked=r.jacketStyle==='jacked', legs=[], arms=[];
   for(const s of [-1,1]){
-    const b=group(body,s*.235,0,0); b.rotation.y=s*.16; boot(b,s,r);
+    const b=group(body,s*.235,0,0); b.rotation.y=s*.16; b.scale.set(.9,.94,.9); b.position.y=.003; boot(b,s,r);
     legs.push({s,ankle:V3(s*.235,.205,-.026),hip:V3(),knee:V3(),shin:group(body),thigh:group(body)});
   }
   const upper=group(body);
@@ -1250,7 +1253,7 @@ function buildRider(r){
   } else {
     wear('Hem',ring(.028,.19),.017,sh(r.jacket,.6),{close:true,steps:56,lift:.002,thick:.007});
     wear('Zip',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.0062,sh(r.jacket,.34),{steps:30,lift:.003,across:2});
-    for(const s of [-1,1]) wear('Pocket'+s,[[s*.07,.15,.14],[s*.095,.105,.14],[s*.112,.075,.13]],.0055,sh(r.jacket,.45),{steps:12,lift:.0025,across:2});
+    for(const s of [-1,1]) wear('Pocket'+s,[[s*.058,.238,.13],[s*.08,.2,.12],[s*.094,.165,.11]],.0055,sh(r.jacket,.45),{steps:12,lift:.0025,across:2});
     if(r.jacketStyle==='racing'){
       const stripe=new THREE.Color(r.jacket).getHSL({}).l>.62 ? '#2a2848' : '#f8f6fb';
       for(const s of [-1,1]) wear('Racing'+s,[[s*.058,.045,.15],[s*.062,.2,.14],[s*.066,.36,.12],[s*.075,.43,.05]],.0135,stripe,{steps:30}),wear('RacingBack'+s,[[s*.058,.045,-.15],[s*.062,.2,-.14],[s*.066,.33,-.13]],.0135,stripe,{steps:24});
@@ -1266,7 +1269,7 @@ function buildRider(r){
     else for(const y of [.245,.33]) mk(geo('packLine'+y,()=>SC.band(shell,[[-.11,y,-.25],[0,y,-.3],[.11,y,-.25]],.0065,{steps:20})),cloth(r.board),0,0,0,upper);
     for(const s of [-1,1]) wear('Strap'+s,[[s*.105,.33,-.15],[s*.112,.44,-.06],[s*.115,.43,.04],[s*.112,.32,.14],[s*.12,.18,.14],[s*.165,.1,.06]],.018,sh(main,.8),{steps:36,lift:.006,thick:.006});
   }
-  const head=group(upper,0,.605,.037); buildHead(head,r);
+  const head=group(upper,0,.592,.034); head.scale.setScalar(.84); buildHead(head,r);
   // Crash leftovers, hidden until needed: loops of caution tape and pine twigs.
   MAT.tape ||= new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(256,16,(x,w,h) => {
     x.fillStyle='#ffd21f'; x.fillRect(0,0,w,h); x.fillStyle='#231f30';
@@ -1282,9 +1285,9 @@ function buildRider(r){
   pose(root.userData,.3,0); root.updateMatrixWorld(true);
   const pants=()=>{
     const q=new THREE.Matrix4().copy(body.matrixWorld).invert().multiply(upper.matrixWorld), hipAt=(...p)=>V3(...p).applyMatrix4(q).toArray(), S=[];
-    S.push(SC.ell(hipAt(0,.005,0),[.152,.08,.114],.05,0,[.28,-.57,-.13]),SC.ell(hipAt(0,-.045,-.015),[.15,.085,.122],.06,0));
+    S.push(SC.ell(hipAt(0,.005,0),[.14,.08,.106],.05,0,[.28,-.57,-.13]),SC.ell(hipAt(0,-.045,-.015),[.134,.078,.108],.05,0));
     legs.forEach(({ankle,knee,hip,s},i)=>{ const a=ankle.toArray(), k=knee.toArray(), h=hip.toArray(), low=[a[0],a[1]+.02,a[2]-.008];
-      S.push(SC.cap(h,k,.106,.09,.045,1+i*2),SC.cap(k,low,.09,.084,.03,2+i*2),SC.ell([low[0],low[1]+.004,low[2]],[.098,.05,.1],.035,2+i*2)); });
+      S.push(SC.cap(h,k,.092,.072,.04,1+i*2),SC.cap(k,low,.072,.068,.028,2+i*2),SC.ell([low[0],low[1]+.006,low[2]],[.085,.05,.088],.03,2+i*2)); });
     const fold=(x,y,z)=>{ const {knee,ankle}=legs[x<0 ? 0 : 1], d=Math.hypot(x-knee.x,y-knee.y,z-knee.z), e=y-ankle.y;
       return .0058*Math.sin(y*96+x*22)*SC.step(.13,.04,d)+.0052*Math.sin(y*118+z*24)*SC.step(.13,.05,e); };
     return {S,fold};
