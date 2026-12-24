@@ -15,7 +15,7 @@ const ids = [...new Set([...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^;
 need(ids.length === 1 && !ids[0].startsWith('com.example'), `Set your own bundle ID in Xcode (now ${ids.join(', ')})`);
 need(!/DEVELOPMENT_TEAM = "";/.test(project), 'Choose your team under Signing & Capabilities in Xcode');
 const products = [...read('ios/FallLineYeti/FirstChair.storekit').matchAll(/"productID"\s*:\s*"([^"]+)"/g)].map(m => m[1]);
-const wanted = ['firstchair','husky','jacked'].map(k => `${ids[0]}.${k}.v1`);
+const wanted = ['firstchair','husky','jacked','outlaw','rockstar','captain'].map(k => `${ids[0]}.${k}.v1`);
 need(products.sort().join() === wanted.sort().join(), 'Make the product IDs in FirstChair.storekit start with your bundle ID');
 // The privacy answers say nothing is collected. Hold the shipped files to that.
 const swift = fs.readdirSync(path.join(root,'ios/FallLineYeti/Platform')).map(f => 'ios/FallLineYeti/Platform/'+f).concat('ios/FallLineYeti/GameViewController.swift');

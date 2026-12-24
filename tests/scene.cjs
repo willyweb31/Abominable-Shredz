@@ -230,6 +230,18 @@ for(const reduced of [false,true]){
   assert.equal(game.startTrick('spin'),false,'A hit cancels tricks for the rest of the jump');
   land(); assert.equal(G.flakes,0);
 
+  // Every bundle stays in frame on the menu, in Customize and when caught, and mixes with the other pieces.
+  game.toMenu();
+  game.window.FLY.store({available:true, status:'idle', message:null, active:null, products:Object.fromEntries(['outlaw','rockstar','captain'].map(k => [k,{owned:true}]))});
+  for(const look of [['outlaw','cowboy','saloon','weeds'],['rockstar','rocker','guitar','fire'],['pirate','tricorn','ship','sea'],['pirate','helmet','guitar','weeds'],['plain','tricorn','solid','fire'],['outlaw','rocker','ship','sea']]){
+    const actors=game.looks({jacketStyle:look[0],headgear:look[1],boardStyle:look[2],trail:look[3],extra:look[1]==='helmet' ? 'pack' : 'none'},{});
+    for(const [W,H] of [[375,667],[430,932]]){ Object.assign(V,{W,H}); game.custom('rider'); tick(); checkFraming(actors.rider); game.toMenu(); tick(); checkFraming(actors.rider); }
+    game.startRun(); Object.assign(G,{gap:1,nextThrow:Infinity,mercy:1e9});
+    for(let i=0;i<150;i++){ if(i===70) game.jump(); tick(); assert.ok(finite(actors.rider.userData.upper.matrixWorld.elements)); }
+    G.mercy=0; game.caught(); for(let i=0;i<90 && G.state==='caught';i++) tick(); assert.equal(G.state,'over'); tick(); checkFraming(actors.rider);
+  }
+  game.looks({jacketStyle:'plain',headgear:'helmet',boardStyle:'solid',trail:'none',extra:'none'},{});
+
   // A changed outfit must rebuild the articulated groups and keep every joint connected.
   // The Jacked Pack is checked as a set, with the husky along. Deliver it from the menu: mid-run, new looks would wait.
   game.toMenu();

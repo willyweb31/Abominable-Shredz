@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://willyweb31.github.io/Abominable-Shredz/docs/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
-<meta property="og:image:alt" content="A furry white yeti chasing a snowboarder and a husky down a snowy mountain at sunset">
+<meta property="og:image:alt" content="A giant yeti with glowing eyes looms over a snowboarder riding down a mountain under the northern lights">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -292,6 +292,80 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .big .toast{font-size:38px!important;white-space:normal;width:max-content;max-width:92%}
 .big .send{font-size:30px}.big .call{font-size:28px}.big .cue{font-size:25px;top:calc(var(--st) + 150px)}
 .big #pad button{font-size:21px}
+/* ---------- frosted look: icy logo, snow-capped main buttons, glass panels ---------- */
+:root{--glass:linear-gradient(180deg,rgba(255,255,255,.95),rgba(232,235,250,.93));--edge:inset 0 0 0 1.5px rgba(255,255,255,.95);--cool:0 6px 18px rgba(52,48,110,.2)}
+#menu h1{font-size:0;line-height:0;filter:none;-webkit-text-stroke:0;letter-spacing:0}
+.logo{display:block;margin:0 auto;height:auto;width:min(80vw,39vh,520px);overflow:visible;filter:drop-shadow(0 5px 6px rgba(34,30,80,.3))}
+#menu .eyebrow{margin-top:6px}
+.btn{position:relative;background:linear-gradient(180deg,#e9592a,#cf4418 52%,#bb3a10);box-shadow:inset 0 0 0 2px rgba(255,190,130,.55),inset 0 10px 14px -8px rgba(255,226,180,.65),0 5px 0 #8f2c0a,0 9px 16px rgba(120,40,20,.25)}
+.btn:active{box-shadow:inset 0 0 0 2px rgba(255,190,130,.55),0 1px 0 #8f2c0a}
+.btn.small{box-shadow:inset 0 0 0 1.5px rgba(255,190,130,.55),0 4px 0 #8f2c0a}
+.btn.ghost,#menu .btn.ghost{background:linear-gradient(180deg,#fff,#e9ebf8);box-shadow:var(--edge),0 0 0 1px rgba(70,64,130,.16),0 3px 0 #c3c6e2,0 6px 12px rgba(52,48,110,.13)}
+.btn.ghost:active{box-shadow:var(--edge),0 0 0 1px rgba(70,64,130,.2),0 1px 0 #c3c6e2}
+.btn svg{width:1.1em;height:1.1em;vertical-align:-.16em;margin-right:.4em;flex:none}
+.btn.ghost svg{color:#5a5688}
+.btn.snowy{text-shadow:0 2px 0 rgba(110,30,5,.45)}
+/* Snow resting on the corners, with icicles. */
+.btn.snowy::before,.btn.snowy::after{content:'';position:absolute;top:-7px;width:92px;height:27px;pointer-events:none;background:linear-gradient(180deg,#fff 30%,#cfe6fa)}
+.btn.snowy::before{left:-4px;clip-path:path('M3 25Q-1 12 6 7 14 0 28 3 42 -1 56 4 74 4 92 9 80 10 73 10 70 12 67 10 60 10 56 11 53 17 50 11 42 11 37 12 34 21 30 12 22 12 17 13 14 18 11 16 8 26 3 25Z')}
+.btn.snowy::after{right:-4px;clip-path:path('M89 21Q93 11 86 6 76 0 62 4 46 0 34 5 18 5 0 9 12 10 20 10 24 14 27 10 36 10 41 11 45 19 49 11 58 11 64 12 68 26 72 13 78 13 82 14 85 23 89 21Z')}
+.icon,.hud-row>div:first-child,.gap,.cue{background:var(--glass);box-shadow:var(--edge),0 0 0 1px rgba(70,64,130,.12),0 4px 12px rgba(52,48,110,.16)}
+.cue.hold{box-shadow:0 0 0 3px var(--violet),var(--cool)}
+.gap-fill{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 60%)}
+.card.boxed,#custom,#over{background:var(--glass)}
+.card.boxed{box-shadow:var(--edge),var(--cool)}
+#custom,#over{background:linear-gradient(180deg,#fff,#eef0fb);border-top:0;box-shadow:inset 0 2px 0 #fff,0 -8px 24px rgba(52,48,110,.22)}
+#menuPanel{background:linear-gradient(180deg,#fff,#e6eafa);box-shadow:inset 0 2px 0 #fff,0 -8px 24px rgba(52,48,110,.22)}
+.lab svg{height:.95em;width:auto;margin-right:.5em;vertical-align:-.08em;color:#3e3a5c}
+#menu .rate{background:linear-gradient(180deg,#fff,#eceef9);border:0;box-shadow:var(--edge),0 0 0 1px rgba(70,64,130,.14),0 3px 0 #c9cce6}
+#menu .rate[aria-pressed="true"],.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,#35325c,#1c1a36)}
+#menu .rate[aria-pressed="true"]{border:2.5px solid transparent;background:linear-gradient(180deg,#35325c,#191731) padding-box,linear-gradient(100deg,#8a6cff,#d97be8 45%,#ffc75a) border-box;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 3px 14px rgba(138,96,240,.55)}
+.rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}.rate[aria-pressed="true"] svg [fill="#3d74c9"]{fill:#6fa8ff}
+.chipb{background:linear-gradient(180deg,#fff,#eef0fa)}
+.chipb[aria-pressed="true"]{border-color:#8a6cff}
+.tabs{background:#fff}
+#menu .best{justify-self:stretch;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(70,64,130,.12);color:var(--ink);font-size:.9rem}
+.goals li{position:relative;background:linear-gradient(180deg,#fff,#f0f1fb);box-shadow:inset 0 0 0 1px rgba(70,64,130,.13);row-gap:4px}
+.goals li::after{content:'';grid-column:1/-1;height:6px;background:linear-gradient(90deg,#5b4ae0,#c667e6) 0 0/var(--p,0%) 100% no-repeat,#cfd0e4;
+  -webkit-mask:linear-gradient(90deg,#000 calc(100% - 3px),transparent 0) 0 0/calc((100% + 3px)/6) 100%;mask:linear-gradient(90deg,#000 calc(100% - 3px),transparent 0) 0 0/calc((100% + 3px)/6) 100%}
+.goals li.done{background:linear-gradient(180deg,#e2f7f1,#cdeee6)}
+.goals li.done::after{background:linear-gradient(90deg,#1f8f86,#3fc6b0)}
+.stats3>div{padding:7px 8px;border-radius:12px;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(70,64,130,.12)}
+.stats3.four dt{letter-spacing:.02em}
+#over .actions{padding-top:18px;background:linear-gradient(rgba(243,244,252,0),#f3f4fc 11px)}
+@media (max-height:730px){.goals li::after{height:4px}.goals li{row-gap:2px}.btn.snowy::before,.btn.snowy::after{top:-5px}}
+/* Computers, tablets and sideways phones: one wide floating panel, which leaves more of the mountain in view. */
+@media (min-width:760px){
+  html:not(.big) #menuPanel{background:none;box-shadow:none;border-radius:0;max-height:72%;padding:10px calc(22px + var(--sr)) calc(20px + var(--sb)) calc(22px + var(--sl));scrollbar-width:none}
+  html:not(.big) #menuPanel .card{width:min(100%,1060px);padding:18px 22px;border-radius:26px;background:var(--glass);box-shadow:var(--edge),0 10px 30px rgba(40,36,90,.28)}
+  html:not(.big) #menuMain:not([hidden]){grid-template-columns:1.25fr 1fr;column-gap:26px;align-items:center}
+  html:not(.big) #menuMain .field{grid-column:1}
+  html:not(.big) #menuMain .actions{grid-column:2;grid-row:1/span 2;grid-template-columns:1fr 1fr;gap:14px;padding-left:26px;box-shadow:inset 1px 0 0 rgba(70,64,130,.18);align-self:stretch;align-content:center}
+  html:not(.big) #menuMain #bPlay{grid-column:1/-1;grid-row:auto;font-size:1.7rem;padding:18px}
+  html:not(.big) #menuMain .actions .btn.small{padding:12px 8px}
+  html:not(.big) #menuMain .best{grid-column:1;justify-content:flex-start}
+  html:not(.big) #menuMain .how,html:not(.big) #menuMain .goals{grid-column:1/-1}
+  html:not(.big) #menuMain .goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  html:not(.big) #menuMain .goals li{padding:9px 12px;align-content:space-between}
+  html:not(.big) #menu .hint{min-height:0}
+  html:not(.big) #menuDare,html:not(.big) #menuOffer{width:min(100%,560px)!important}
+  html:not(.big) #bSettings{position:absolute;top:calc(14px + var(--st));right:0}
+  html:not(.big) #custom,html:not(.big) #over{left:50%;right:auto;width:min(94%,620px);transform:translateX(-50%)}
+}
+@media (min-width:760px) and (max-height:520px){
+  .logo{width:min(40vw,62vh)}html:not(.big) #menuPanel .card{padding:9px 16px;gap:6px}html:not(.big) #menuMain #bPlay{padding:9px;font-size:1.25rem}html:not(.big) #menuMain .actions{gap:9px}
+  html:not(.big) #menuMain .actions .btn.small{padding:7px 6px}html:not(.big) #menu .rate{min-height:44px}html:not(.big) #menuPanel{padding-bottom:calc(8px + var(--sb))}html:not(.big) #menuMain .goals,html:not(.big) #menu .hint{display:none}
+}
+/* High contrast keeps plain solid surfaces. */
+.hc{--glass:#fff}
+.hc .btn{background:var(--cta);text-shadow:none}.hc .btn.ghost,.hc #menu .btn.ghost{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc .btn.snowy::before,.hc .btn.snowy::after{display:none}
+.hc #menuPanel,.hc #custom,.hc #over{background:#fff}
+.hc #menu .rate,.hc .chipb{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc #menu .rate[aria-pressed="true"],.hc .chipb[aria-pressed="true"],.hc .tabs button[aria-selected="true"]{background:#000;color:#fff;border-color:#000}
+.hc .goals li::after{background:linear-gradient(90deg,#3b2a94,#3b2a94) 0 0/var(--p,0%) 100% no-repeat,#8d8ba0}
+@media (prefers-contrast:more){:root{--glass:#fff}.btn{background:var(--cta);text-shadow:none}.btn.ghost,#menu .btn.ghost{background:#fff;box-shadow:inset 0 0 0 2px #000}.btn.snowy::before,.btn.snowy::after{display:none}
+  #menuPanel,#custom,#over{background:#fff}#menu .rate,.chipb{background:#fff;box-shadow:inset 0 0 0 2px #000}#menu .rate[aria-pressed="true"],.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]{background:#000;color:#fff}}
 @media (prefers-reduced-motion:reduce){.toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}.rate,.btn,.sw{transition:none}h1 span,.gap.danger{animation:none}}
 </style>
 </head>
@@ -305,7 +379,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <div class="dist"><span id="hDist">0</span><small>M</small></div>
         <div id="hSection" class="lab">Alpine Summit</div>
         <div class="sub">
-          <span class="flk"><svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#6e5bc9" stroke-width="2.4" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14"/></g></svg><span id="hFlakes">0</span></span>
+          <span class="flk"><svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#6e5bc9" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 1.800v16.400M2.900 5.900l14.200 8.200M17.100 5.900 2.900 14.100M7.900 3 10 5l2.100-2M7.900 17 10 15l2.100 2M2.900 8.700l2.800-.8-.7-2.800M15 14.900l-.7-2.800 2.800-.8M17.100 8.700l-2.800-.8.700-2.800M5 14.900l.7-2.800-2.800-.8"/></g></svg><span id="hFlakes">0</span></span>
           <span class="chip combo" id="hCombo" hidden></span>
           <span class="chip prac" id="hPractice" hidden>Practice</span>
           <span class="chip" id="hShield" hidden>Shield</span>
@@ -352,15 +426,23 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 
   <section class="screen" id="menu" aria-label="Main menu">
     <header>
-      <h1>Abominable <span>Shredz</span></h1>
+      <h1 aria-label="Abominable Shredz"><svg class="logo" viewBox="-28 -4 687 214" aria-hidden="true"><defs>
+        <linearGradient id="lgA" x1="0" y1="16" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd76a"/><stop offset=".45" stop-color="#ff9a2e"/><stop offset="1" stop-color="#e2470f"/></linearGradient>
+        <linearGradient id="lgB" x1="0" y1="-10" x2="0" y2="74" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset=".4" stop-color="#bfe9fb"/><stop offset="1" stop-color="#4da9dc"/></linearGradient>
+        <linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d3e9fb"/></linearGradient>
+        <path id="lpA" d="M0 90 19 26H31L50 90M10 69H40M100 57H75M100 57Q115 57 115 41.5 115 26 100 26H75V90H101Q119 90 119 73.5 119 57 100 57M161 26H173Q190 26 190 43V73Q190 90 173 90H161Q144 90 144 73V43Q144 26 161 26ZM215 90V26L244 64 273 26V90M298 26V90M323 90V26L367 90V26M392 90 411 26H423L442 90M402 69H432M492 57H467M492 57Q507 57 507 41.5 507 26 492 26H467V90H493Q511 90 511 73.5 511 57 492 57M536 26V90H570M631 26H595V90H631M595 58H625"/><path id="lpB" d="M41 8Q36 0 25 0H16Q0 0 0 15.5 0 31 16 31H26Q42 32 42 48 42 64 26 64H17Q5 64 0 55M67 0V64M111 0V64M67 32H111M136 64V0H162Q179 0 179 18 179 36 162 36H136M161 36 181 64M242 0H206V64H242M206 32H236M267 0H287Q312 0 312 32 312 64 287 64H267ZM337 0H379L337 64H379"/></defs>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(14 2) skewX(-7)"><use href="#lpA" y="7" stroke="#1d2546" stroke-width="35"/><use href="#lpA" y="5" stroke="#8f2c0a" stroke-width="21"/><use href="#lpA" stroke="url(#lgA)" stroke-width="20"/><use href="#lpA" y="-3.5" stroke="#fff3c4" stroke-opacity=".55" stroke-width="4"/><path d="M7.5 20.5Q8.5 10 25 8.5Q41.5 10.5 42.5 20.5Q36.7 23.5 30.8 20Q25 24.5 19.2 20Q13.3 24.5 7.5 20.5ZM65.5 20.5Q66.5 10 90 8.7Q113.5 10.5 114.5 20.5Q108.4 23.5 102.2 20Q96.1 23.5 90 20Q83.9 24.5 77.8 20Q71.6 29.5 65.5 20.5ZM146.5 20.5Q147.5 10 167 7.4Q186.5 10.5 187.5 20.5Q182.4 23.5 177.2 20Q172.1 26.5 167 20Q161.9 29.5 156.8 20Q151.6 29.5 146.5 20.5ZM205.5 20.5Q206.5 10 217.5 7.4Q228.5 10.5 229.5 20.5Q223.5 23.5 217.5 20Q211.5 29.5 205.5 20.5ZM258.5 20.5Q259.5 10 270.5 8.6Q281.5 10.5 282.5 20.5Q276.5 23.5 270.5 20Q264.5 29.5 258.5 20.5ZM288.5 20.5Q289.5 10 298 7.4Q306.5 10.5 307.5 20.5Q302.8 26.5 298 20Q293.2 26.5 288.5 20.5ZM313.5 20.5Q314.5 10 325 8.4Q335.5 10.5 336.5 20.5Q330.8 29.5 325 20Q319.2 23.5 313.5 20.5ZM357.5 20.5Q358.5 10 367 7.3Q375.5 10.5 376.5 20.5Q371.8 29.5 367 20Q362.2 24.5 357.5 20.5ZM399.5 20.5Q400.5 10 417 8Q433.5 10.5 434.5 20.5Q428.7 26.5 422.8 20Q417 26.5 411.2 20Q405.3 24.5 399.5 20.5ZM457.5 20.5Q458.5 10 482 8.4Q505.5 10.5 506.5 20.5Q500.4 29.5 494.2 20Q488.1 23.5 482 20Q475.9 29.5 469.8 20Q463.6 29.5 457.5 20.5ZM526.5 20.5Q527.5 10 536 7.3Q544.5 10.5 545.5 20.5Q540.8 26.5 536 20Q531.2 24.5 526.5 20.5ZM585.5 20.5Q586.5 10 613 8.2Q639.5 10.5 640.5 20.5Q635 29.5 629.5 20Q624 24.5 618.5 20Q613 24.5 607.5 20Q602 26.5 596.5 20Q591 26.5 585.5 20.5Z" fill="url(#lgS)"/></g>
+          <g transform="translate(123.26 122) scale(1.12 1) skewX(-7)"><use href="#lpB" y="7" stroke="#1d2546" stroke-width="35"/><use href="#lpB" y="5" stroke="#1f5f96" stroke-width="21"/><use href="#lpB" stroke="url(#lgB)" stroke-width="20"/><use href="#lpB" y="-3.5" stroke="#ffffff" stroke-opacity=".75" stroke-width="4"/><path d="M2.5 -5.5Q3.5 -16 20.5 -17.6Q37.5 -15.5 38.5 -5.5Q32.5 -2.5 26.5 -6Q20.5 -2.5 14.5 -6Q8.5 -2.5 2.5 -5.5ZM57.5 -5.5Q58.5 -16 67 -17.9Q75.5 -15.5 76.5 -5.5Q71.8 3.5 67 -6Q62.2 -1.5 57.5 -5.5ZM101.5 -5.5Q102.5 -16 111 -18.4Q119.5 -15.5 120.5 -5.5Q115.8 0.5 111 -6Q106.2 0.5 101.5 -5.5ZM126.5 -5.5Q127.5 -16 151 -17.1Q174.5 -15.5 175.5 -5.5Q169.4 0.5 163.2 -6Q157.1 -1.5 151 -6Q144.9 3.5 138.8 -6Q132.6 0.5 126.5 -5.5ZM196.5 -5.5Q197.5 -16 224 -17.7Q250.5 -15.5 251.5 -5.5Q246 3.5 240.5 -6Q235 0.5 229.5 -6Q224 3.5 218.5 -6Q213 -2.5 207.5 -6Q202 -2.5 196.5 -5.5ZM257.5 -5.5Q258.5 -16 279 -18.4Q299.5 -15.5 300.5 -5.5Q295.1 3.5 289.8 -6Q284.4 0.5 279 -6Q273.6 -2.5 268.2 -6Q262.9 3.5 257.5 -5.5ZM327.5 -5.5Q328.5 -16 358 -18.9Q387.5 -15.5 388.5 -5.5Q383.4 3.5 378.3 -6Q373.2 -1.5 368.2 -6Q363.1 -2.5 358 -6Q352.9 -2.5 347.8 -6Q342.8 3.5 337.7 -6Q332.6 -2.5 327.5 -5.5Z" fill="url(#lgS)"/></g>
+        </g></svg></h1>
       <p class="eyebrow">One mountain. One yeti. No brakes.</p>
     </header>
     <button class="icon" id="bSettings" type="button" aria-label="Settings">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 14h14" stroke="#2a2848" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="6" r="2.6" fill="#fff" stroke="#2a2848" stroke-width="2"/><circle cx="13" cy="14" r="2.6" fill="#fff" stroke="#2a2848" stroke-width="2"/></svg>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="#2a2848"><circle cx="10" cy="10" r="4.6" stroke-width="3.6"/><path d="M10 1.400v3M10 15.600v3M1.400 10h3M15.600 10h3M3.900 3.900l2.100 2.100M14 14l2.100 2.100M16.100 3.900 14 6M6 14l-2.100 2.100" stroke-width="3.200"/></g></svg>
     </button>
     <div id="menuPanel"><div class="card" id="menuMain">
       <div class="field">
-        <div class="lab" id="rateLab">Trail rating</div>
+        <div class="lab" id="rateLab"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M0 16 9.500 1l4 6.300L16.500 3 26 16z" fill="currentColor"/><path d="m9.500 1 3 4.800-1.700 1.500-1.400-1.500-2 1.700-.9-1.700z" fill="#fff"/></svg>Trail rating</div>
         <div class="rates" role="group" aria-labelledby="rateLab">
           <button class="rate" id="rate-blue" type="button" data-d="blue" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" fill="#3d74c9"/></svg><span>Blue</span></button>
           <button class="rate" id="rate-black" type="button" data-d="black" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 19 10 10 19 1 10z" fill="#2a2848"/></svg><span>Black</span></button>
@@ -369,9 +451,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <p class="hint" id="rateHint"></p>
       </div>
       <div class="actions">
-        <button class="btn" id="bPlay" type="button">Drop in</button>
-        <button class="btn ghost small" id="bCustom" type="button" aria-label="Customize rider and yeti">Customize</button>
-        <button class="btn ghost small" id="bPractice" type="button">Practice</button>
+        <button class="btn snowy" id="bPlay" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.6v12.8a1.2 1.2 0 0 0 1.8 1l10.4-6.4a1.2 1.2 0 0 0 0-2L6.800 2.600A1.200 1.200 0 0 0 5 3.600z" fill="currentColor"/></svg>Drop in</button>
+        <button class="btn ghost small" id="bCustom" type="button" aria-label="Customize rider and yeti"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 2.500 2.800 4.600 1.200 11l2.700.9.600-2V17.500h4.900V6zM13 2.500l4.200 2.100L18.800 11l-2.700.9-.600-2V17.500h-4.900V6zM7.800 2.200h4.400L10 4.900z" fill="currentColor"/></svg>Customize</button>
+        <button class="btn ghost small" id="bPractice" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="11" r="7"/><circle cx="9" cy="11" r="3"/><path d="m9 11 8-8M14.500 2.500V5.500h3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>Practice</button>
         <button class="btn ghost small" id="bBoards" type="button" hidden>Leaderboards</button>
       </div>
       <p class="best meta"><span id="menuBest"></span><span class="purse" id="menuWallet"></span></p>
@@ -384,7 +466,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <p class="how" id="dareText"></p>
       <p class="how" id="dareHow" hidden>Slide to steer. Flick up to jump or down to tuck.</p>
       <div class="actions offer">
-        <button class="btn" id="bDare" type="button">Take it on</button>
+        <button class="btn snowy" id="bDare" type="button">Take it on</button>
         <button class="btn ghost small" id="bNoDare" type="button">Normal run</button>
       </div>
     </div>
@@ -393,7 +475,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <h2>Learn the slope first?</h2>
       <p class="how">A short practice run covers steering, jumps, tucks, grabs and spins. Flakes from practice stay in practice.</p>
       <div class="actions offer">
-        <button class="btn" id="bLearn" type="button">Learn to ride</button>
+        <button class="btn snowy" id="bLearn" type="button">Learn to ride</button>
         <button class="btn ghost small" id="bSkipRun" type="button">Skip to run</button>
       </div>
     </div></div>
@@ -430,7 +512,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <p class="how" id="pauseHow">Ride a marked snow ramp for more airtime. Flick up to grab. Double tap or flick sideways for a 360, which carries you further. Flick again to string tricks together. Close calls and tricks fill Flow. When it's full, tap to send it.</p>
       <ul class="goals" id="pauseGoals" aria-label="Goals"></ul>
       <div class="actions">
-        <button class="btn" id="bResume" type="button">Keep riding</button>
+        <button class="btn snowy" id="bResume" type="button">Keep riding</button>
         <div class="row">
           <button class="btn ghost small" id="bMusic" type="button" aria-pressed="true">Music on</button>
           <button class="btn ghost small" id="bQuit" type="button">End run</button>
@@ -459,7 +541,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <p class="how" id="oSave" role="status"></p>
       <button class="btn small" id="bRetrySave" type="button" hidden>Retry save</button>
       <div class="actions">
-        <button class="btn" id="bAgain" type="button">Run it back</button>
+        <button class="btn snowy" id="bAgain" type="button">Run it back</button>
         <button class="btn ghost small" id="bShare" type="button">Challenge a friend</button>
         <p class="how" id="oShare" role="status"></p>
         <input id="shareLink" type="text" readonly aria-label="Challenge link" hidden>
@@ -559,22 +641,23 @@ const HIDE   = [['#5a6378','Slate'],['#3e4458','Night'],['#6b5a4e','Bark'],['#7d
 const EYES   = [['#e0a030','Amber'],['#c2483a','Ember'],['#5fb0c9','Ice'],['#8fbf5a','Moss'],['#2a1418','Black']];
 
 const DEF = {
-  rider: {name:'Will', jacket:'#e8562a', pants:'#2a8c93', jacketStyle:'plain', headgear:'helmet', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', skin:'#e8b48c', board:'#edb65a', boardStyle:'solid', extra:'none', pet:'none'},
+  rider: {name:'Will', jacket:'#e8562a', pants:'#2a8c93', jacketStyle:'plain', headgear:'helmet', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', skin:'#e8b48c', board:'#edb65a', boardStyle:'solid', trail:'none', extra:'none', pet:'none'},
   yeti:  {name:'Mogul', fur:'#f7f3ee', hide:'#5a6378', eyes:'#e0a030', acc:'none'}
 };
 const SCHEMA = {
   rider: [
     ['name','text','Name'],
     ['jacket','color','Jacket',JACKET],
-    ['jacketStyle','chip','Jacket style',[['plain','Plain'],['racing','Racing stripes','racingJacket'],['jacked','Shirtless & jacked','jackedBuild']]],
+    ['jacketStyle','chip','Jacket style',[['plain','Plain'],['racing','Racing stripes','racingJacket'],['jacked','Shirtless & jacked','jackedBuild'],['outlaw','Fringe jacket & jeans','outlawJacket'],['rockstar','Leopard coat & leathers','rockstarCoat'],['pirate','Captain\'s long coat','pirateCoat']]],
     ['pants','color','Pants',PANTS],
-    ['headgear','chip','Headgear',[['helmet','Helmet'],['beanie','Beanie'],['hood','Hood'],['summit','Summit beanie','summitBeanie'],['sweatband','Sweatband & spikes','spikyBand']]],
+    ['headgear','chip','Headgear',[['helmet','Helmet'],['beanie','Beanie'],['hood','Hood'],['summit','Summit beanie','summitBeanie'],['sweatband','Sweatband & spikes','spikyBand'],['cowboy','Cowboy hat','cowboyHat'],['rocker','Messy hair & shades','rockerHair'],['tricorn','Pirate hat & eyepatch','pirateHat']]],
     ['helmet','color','Helmet or hat',HELMET],
     ['lens','color','Goggle lens',LENS],
     ['gaiter','color','Gaiter',GAITER],
     ['skin','color','Skin tone',SKIN],
     ['board','color','Board',BOARD],
-    ['boardStyle','chip','Board graphic',[['solid','Solid'],['stripe','Stripes'],['split','Split'],['switchback','Switchback','switchback'],['aurora','Aurora','aurora'],['sunrise','Sunrise','sunriseBoard'],['barbell','Barbell','barbellBoard']]],
+    ['boardStyle','chip','Board graphic',[['solid','Solid'],['stripe','Stripes'],['split','Split'],['switchback','Switchback','switchback'],['aurora','Aurora','aurora'],['sunrise','Sunrise','sunriseBoard'],['barbell','Barbell','barbellBoard'],['saloon','Western wood','outlawBoard'],['guitar','Electric guitar','guitarBoard'],['ship','Ship plank','plankBoard']]],
+    ['trail','chip','Trail',[['none','Snow'],['weeds','Dust & tumbleweeds','tumbleTrail'],['fire','Fire','fireTrail'],['sea','Ocean mist','mistTrail']]],
     ['extra','chip','Extra',[['none','None'],['pack','Backpack'],['patrol','Patrol pack','patrolPack']]],
     ['pet','chip','Pet',[['none','No pet'],['husky','Husky','huskyPet']]]
   ],
@@ -600,8 +683,21 @@ const PACKS = {
   husky:      {name:'Husky', items:['huskyPet'], pet:true,
     about:'A husky that runs beside you, jumps when you jump and celebrates your tricks. Its scarf matches your jacket.'},
   firstchair: {name:'First Chair Pack', items:['sunriseBoard','racingJacket','pomHat'],
-    about:'A sunrise board graphic and racing stripes for your rider, and a pom hat for your yeti.'}
+    about:'A sunrise board graphic and racing stripes for your rider, and a pom hat for your yeti.'},
+  outlaw:     {name:'The Outlaw', items:['outlawJacket','cowboyHat','outlawBoard','tumbleTrail'],
+    about:'Wanted on every mountain. A cowboy hat, bandana, fringe jacket and jeans, a western wood board, and tumbleweeds rolling out behind you.'},
+  rockstar:   {name:'Rockstar', items:['rockstarCoat','rockerHair','guitarBoard','fireTrail'],
+    about:'A leopard coat, leather pants, messy hair and tinted shades, riding an electric guitar with fire off the back.'},
+  captain:    {name:'Captain Shred', items:['pirateCoat','pirateHat','plankBoard','mistTrail'],
+    about:'A pirate hat, eyepatch, beard and long coat, on a plank from the old ship with ocean mist in its wake.'}
 };
+// Some pieces only make sense in their own colors, so they set them. The player's own choices are kept for later.
+const FIXED = {
+  jacketStyle:{outlaw:{jacket:'#b0713d',pants:'#41639a',gaiter:'#c8362b'}, rockstar:{jacket:'#d8a04e',pants:'#1d1b26',gaiter:'#1d1b26'}, pirate:{jacket:'#8f2136',pants:'#2c2b3d',gaiter:'#f5efe4'}},
+  headgear:{cowboy:{helmet:'#7d4b2a'}, rocker:{helmet:'#4b2b1d'}, tricorn:{helmet:'#23212f'}},
+  boardStyle:{saloon:{board:'#a4683a'}, guitar:{board:'#cf2430'}, ship:{board:'#94785c'}}
+};
+const fixedBy = (look,k) => Object.keys(FIXED).find(f => FIXED[f][look[f]]?.[k]);
 const packOf = id => Object.keys(PACKS).find(k => PACKS[k].items.includes(id));
 const isPack = id => !!packOf(id);
 const PACK = [];
@@ -612,7 +708,7 @@ for(const who of ['rider','yeti']) for(const [k,,label,opts] of SCHEMA[who]) for
 ITEMS.sort((a,b) => a.price-b.price);
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id,i]));
 const plural = (n,word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
-const FLAKE_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#6e5bc9" stroke-width="2.4" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14"/></g></svg>';
+const FLAKE_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#6e5bc9" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 1.800v16.400M2.900 5.900l14.200 8.200M17.100 5.900 2.900 14.100M7.900 3 10 5l2.100-2M7.900 17 10 15l2.100 2M2.900 8.700l2.800-.8-.7-2.800M15 14.900l-.7-2.800 2.800-.8M17.100 8.700l-2.800-.8.700-2.800M5 14.900l.7-2.800-2.800-.8"/></g></svg>';
 const DIFFS = {
   blue:   {label:'Blue Square',   v0:20, vMax:34, ramp:0.008, soft:.26, hard:.48, rec:.06,  rowT0:1.25, rowT1:.8,  thr:[11,16], startGap:.82,
            hint:'Open slope and a patient yeti. Good for learning to carve.'},
@@ -1049,7 +1145,17 @@ function profile(key,rows,n=18){
 }
 
 // The deck: a true rounded nose and tail, a slight sidecut, kicked tips, a beveled edge and a dark base.
-function deckTop(z){
+// Two boards have their own outline, as [distance along, half width]. Only the look changes: nothing in play reads it.
+const OUTLINE = {
+  guitar:[[-.8,0],[-.785,.075],[-.73,.112],[-.655,.098],[-.61,.07],[-.2,.074],[-.135,.088],[-.1,.17],[-.05,.203],[.03,.196],[.13,.163],[.22,.158],[.34,.196],[.47,.232],[.6,.236],[.7,.2],[.765,.12],[.8,0]],
+  ship:[[-.8,0],[-.792,.09],[-.75,.105],[-.735,.16],[-.4,.166],[-.38,.158],[-.33,.167],[.2,.163],[.23,.17],[.55,.165],[.57,.156],[.62,.167],[.78,.165],[.8,0]]
+};
+function deckTop(z,shape){
+  const line=OUTLINE[shape];
+  if(line){
+    const i=clamp(line.findIndex(q=>q[0]>=z),1,line.length-1), [a,u]=line[i-1], [b,v]=line[i], kick=Math.max(0,(Math.min(.8,Math.abs(z))-.55)/.25);
+    return {y:.055+(shape==='ship' ? .07 : .095)*kick*kick, w:lerp(u,v,clamp((z-a)/(b-a),0,1))};
+  }
   const a=Math.min(.8,Math.abs(z)), kick=Math.max(0,(a-.55)/.25), tip=Math.max(0,(a-.6)/.2);
   return {y:.055+.107*kick*kick, w:(.147+.029*(a/.8)**2)*Math.pow(Math.max(0,1-tip**2.4),.5)};
 }
@@ -1058,7 +1164,7 @@ function deckGeometry(style){
   return geo('deck-'+style,()=>{
     const pos=[], colors=[], idx=[], n=72;
     for(let i=0;i<=n;i++){
-      const u=i/n*2-1, z=.8*Math.sin(u*Math.PI/2)*.55+.8*u*.45, {y,w}=deckTop(z);
+      const u=i/n*2-1, z=.8*Math.sin(u*Math.PI/2)*.55+.8*u*.45, {y,w}=deckTop(z,style);
       const mark=(style==='split' && z>0) || (style==='stripe' && ((z*30+24+2)%12+12)%12<4), t=mark ? .58 : 1, bevel=Math.min(w,.007);
       for(const [x,h,v] of [[-w,-.04,.3],[-w,-.034,.34],[-w,-.016,.4],[-w,-.013,.78*t],[-w,-.005,.86*t],[-w+bevel,0,1.06*t],[w-bevel,0,1.06*t],[w,-.005,.86*t],[w,-.013,.78*t],[w,-.016,.4],[w,-.034,.34],[w,-.04,.3],[-w,-.04,.3]]){
         pos.push(x,y+h,z); colors.push(v,v,v);
@@ -1074,10 +1180,10 @@ function deckGeometry(style){
 }
 // A painted stroke lying on the deck. Sharp strokes give every segment its own quad (a zigzag);
 // smooth ones share vertices so a curve reads as one ribbon. Points are [x,z] along the deck.
-function deckStroke(key,path,half,sharp){
+function deckStroke(key,path,half,sharp,shape){
   return geo(key,()=>{
-    const pos=[], idx=[];
-    const put=(x,z)=>{ const {y,w}=deckTop(z); pos.push(clamp(x,-w+.012,w-.012),y+.004,z); };
+    const pos=[], idx=[], lift=+(/@(\d)/.exec(key)?.[1] || 0)*.0022;   // stacked art on a shaped board: @1 lies over @0
+    const put=(x,z)=>{ const {y,w}=deckTop(z,shape), e=Math.max(0,w-.012); pos.push(clamp(x,-e,e),y+.004+(shape ? lift : 0),z); };
     if(sharp){
       for(let i=1;i<path.length;i++){
         const [x0,z0]=path[i-1], [x1,z1]=path[i], len=Math.hypot(x1-x0,z1-z0);
@@ -1119,6 +1225,29 @@ function boardArt(deck,style,board){
     mk(deckStroke('bbBar',[[0,-.56],[0,.56]],.013,false),artMat('#d9dde8'),0,0,0,deck);
     for(const s of [-1,1]) for(const [z,x,c] of [[.33,.115,'#2a2848'],[.385,.115,'#c8322b'],[.435,.085,'#2a2848'],[.475,.055,'#d9dde8']])
       mk(deckStroke('bb'+s*z,[[-x,s*z],[x,s*z]],.02,false),artMat(c),0,0,0,deck);
+  } else if(style==='saloon'){
+    // The Outlaw: stained boards, a rope edge and a sheriff's star on each end.
+    const put=(k,path,half,c,sharp)=>mk(deckStroke('sal'+k,path,half,sharp),artMat(c),0,0,0,deck), run=(f,from=-.77,to=.77)=>Array.from({length:45},(_,i)=>{ const z=from+(to-from)*i/44; return [f(z),z]; });
+    for(const [i,x] of [-.105,-.062,-.02,.03,.068,.11].entries()) put('g'+i,run(z=>x+.009*Math.sin(z*(6+i)+i*2),-.7+.05*(i%3),.72-.06*(i%2)),i%2 ? .0035 : .006,i%2 ? '#6b3d1f' : '#7d4a27');
+    for(const q of [-1,1]) put('r'+q,run(z=>q*(deckTop(z).w-.024)),.0075,'#ecd3a0');
+    for(const z0 of [-.52,.52]) put('s'+z0,Array.from({length:11},(_,i)=>{ const a=i*TAU/10+Math.PI, d=i%2 ? .042 : .1; return [Math.sin(a)*d,z0+Math.cos(a)*d]; }),.011,'#ffcf4a',true);
+  } else if(style==='guitar'){
+    const put=(k,path,half,c)=>mk(deckStroke('gtr'+k,path,half,false,'guitar'),artMat(c),0,0,0,deck), bar=(z,x)=>[[-x,z],[x,z]];
+    put('@0neck',[[0,-.63],[0,-.06]],.064,'#e0ad6c'); put('@0head',[[0,-.77],[0,-.645]],.1,'#1d1b26');
+    put('@0guard',[[.075,-.04],[.09,.1],[.1,.24],[.12,.36]],.055,'#f8f4ea');
+    for(let i=0;i<9;i++) put('@1fret'+i,bar(-.6+i*.062,.06),.0032,'#8d7f78');
+    for(const i of [2,4,6]) put('@1dot'+i,bar(-.57+i*.062,.009),.009,'#fbf7ee');
+    for(const z of [.05,.2]){ put('@2pick'+z,bar(z,.07),.026,'#1d1b26'); put('@3pole'+z,bar(z,.052),.005,'#d9dde8'); }
+    put('@2bridge',bar(.4,.075),.022,'#d9dde8');
+    for(let i=0;i<6;i++){ const x=(i-2.5)*.0165; put('@4str'+i,[[x*1.15,.4],[x,-.1],[x*.9,-.68]],.0026,'#f6f3fb'); }
+    for(const q of [-1,1]) for(let i=0;i<3;i++) put('@1peg'+q+i,[[q*.06,-.68-i*.034],[q*.088,-.68-i*.034]],.008,'#d9dde8');
+    for(const [x,z] of [[.14,.5],[.165,.58],[.13,.62]]) put('@1knob'+z,[[x-.014,z],[x+.014,z]],.014,'#ffcf4a');
+  } else if(style==='ship'){
+    const put=(k,path,half,c)=>mk(deckStroke('shp'+k,path,half,false,'ship'),artMat(c),0,0,0,deck), run=(f,a,b)=>Array.from({length:30},(_,i)=>{ const z=a+(b-a)*i/29; return [f(z),z]; });
+    for(const x of [-.052,.056]) put('@0gap'+x,run(z=>x+.003*Math.sin(z*30),-.74,.79),.0055,'#3d2f25');
+    for(const [i,[x,a,b]] of [[-.1,-.6,-.1],[-.115,.1,.62],[.005,-.7,-.3],[-.01,.05,.5],[.1,-.45,.2],[.115,.3,.74]].entries()) put('@0grain'+i,run(z=>x+.008*Math.sin(z*11+i),a,b),.0035,i%2 ? '#6e5642' : '#b89b7c');
+    for(const z of [-.64,-.02,.64]) for(const x of [-.105,0,.108]) put('@1nail'+x+z,[[x-.008,z],[x+.008,z]],.008,'#2b2a33');
+    for(const z of [-.47,.47]) for(const d of [-.022,0,.022]) put('@1rope'+(z+d),[[-.17,z+d],[.17,z+d]],.0085,d ? '#d8bd8a' : '#c2a26d');
   } else if(style==='sunrise'){
     // First Chair Pack: a low sun with three warm bands across the nose half of the deck.
     for(const [c,z] of [['#f6c64f',-.06],['#f08a4b',-.16],['#d94a7a',-.26]]){
@@ -1184,7 +1313,7 @@ function goggles(head,lens,strap,bare){
 }
 function boot(p,s,r){
   mk(geo('bootShell',()=>SC.mesh([SC.box([0,.098,.012],[.072,.03,.142],.028,.03),SC.ell([0,.118,.082],[.071,.05,.085],.04),SC.cap([0,.13,-.045],[0,.25,-.04],.077,.066,.045),SC.ell([0,.15,.02],[.066,.05,.09],.05),SC.keep(SC.below(.25),.02)],
-    {cell:.0105,fold:(x,y,z)=>.0032*Math.sin(y*120)*SC.step(.16,.19,y)*SC.step(.255,.235,y)*SC.step(-.05,.02,z)})),cloth(NAVY,false,26,0x4a5068),0,0,0,p);
+    {cell:.0105,fold:(x,y,z)=>.0032*Math.sin(y*120)*SC.step(.16,.19,y)*SC.step(.255,.235,y)*SC.step(-.05,.02,z)})),cloth(BOOTS[r.jacketStyle] || NAVY,false,26,0x4a5068),0,0,0,p);
   mk(geo('bootSole',()=>SC.mesh([SC.box([0,.073,.01],[.08,.018,.158],.017),SC.cap([-.022,.09,-.128],[-.026,.225,-.146],.03,.022,.03),SC.cap([.022,.09,-.128],[.026,.225,-.146],.03,.022,.03),SC.cut(SC.cap([0,.05,-.045],[0,.3,-.062],.083,.088),.012)],{cell:.0095,ao:.6})),plastic('#151a2c'),0,0,0,p);
   const shell=[SC.box([0,.098,.012],[.072,.03,.142],.028,.03),SC.ell([0,.118,.082],[.071,.05,.085],.04),SC.cap([0,.13,-.045],[0,.25,-.04],.077,.066,.045),SC.ell([0,.15,.02],[.066,.05,.09],.05)];
   const strap=(key,pts,half,c)=>mk(geo(key,()=>SC.band(shell,pts,half,{lift:.005,thick:.008,steps:22})),c,0,0,0,p);
@@ -1198,6 +1327,140 @@ function mitten(p,s,trim){
   mk(geo('mittCuff'+s,()=>SC.mesh([SC.cap([-s*.078,0,0],[-s*.05,0,0],.057,.054)],{cell:.012,ao:.3})),cloth(trim),0,0,0,g);
   return g;
 }
+/* ---------- bundle outfits ---------- */
+// A thin sheet with two sides, from at(u,v) with u and v in 0..1. paint(u,v) gives [r,g,b].
+function sheet(at,nu,nv,paint,thick=.012){
+  const pos=[], nor=[], col=[], idx=[], e=.004;
+  for(const side of [1,-1]){
+    const base=pos.length/3;
+    for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){
+      const u=i/nu, v=j/nv, p=at(u,v), a=at(Math.min(1,u+e),v), b=at(Math.max(0,u-e),v), c=at(u,Math.min(1,v+e)), d=at(u,Math.max(0,v-e));
+      const n=V3(a[0]-b[0],a[1]-b[1],a[2]-b[2]).cross(V3(c[0]-d[0],c[1]-d[1],c[2]-d[2])).normalize().multiplyScalar(-side), k=paint(u,v), dim=side>0 ? 1 : .55;
+      pos.push(p[0]+n.x*thick/2,p[1]+n.y*thick/2,p[2]+n.z*thick/2); nor.push(n.x,n.y,n.z); col.push(k[0]*dim,k[1]*dim,k[2]*dim);
+      if(i && j){ const q=base+j*(nu+1)+i, w=nu+1; side>0 ? idx.push(q-w-1,q-1,q,q-w-1,q,q-w) : idx.push(q-w-1,q,q-1,q-w-1,q-w,q); }
+    }
+  }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); return g;
+}
+// A row of leather strands hanging from the given points.
+function strands(roots,long,half){
+  const pos=[], nor=[], col=[], idx=[];
+  roots.forEach(([x,y,z],i)=>{
+    const l=long*(.8+.35*hash01(i,7)), sway=(hash01(i,3)-.5)*.02, t=.72+.4*hash01(i,5), out=V3(x,0,z).normalize(), side=V3(out.z,0,-out.x), b=pos.length/3;
+    for(const [q,k] of [[-1,0],[1,0],[-.55,1],[.55,1]]){ pos.push(x+side.x*half*q+out.x*(.004+.012*k)+sway*k,y-l*k,z+side.z*half*q+out.z*(.004+.012*k)); nor.push(out.x,.25,out.z); const c=t*(1-.12*k); col.push(c,c,c); }
+    idx.push(b,b+2,b+1,b+1,b+2,b+3, b,b+1,b+2,b+1,b+3,b+2);
+  });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); return g;
+}
+const rgb = c => new THREE.Color(c).toArray();
+// Leopard rosettes: broken dark rings with a warm middle, one to a cell of a loose grid.
+const leopard = (() => { const tan=rgb('#e0aa58'), pale=rgb('#f3d59a'), ring=rgb('#2a1712'), mid=rgb('#ad6a2c'), G0=.052;
+  return (x,y,z) => {
+    const cx=Math.floor(x/G0), cy=Math.floor(y/G0), cz=Math.floor(z/G0); let d=1, id=0;
+    for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) for(let k=-1;k<2;k++){
+      const h=(cx+i)*73+(cy+j)*179+(cz+k)*283, q=Math.hypot(x-(cx+i+.2+.6*hash01(h,1))*G0,y-(cy+j+.2+.6*hash01(h,2))*G0,z-(cz+k+.2+.6*hash01(h,3))*G0);
+      if(q<d){ d=q; id=h; } }
+    const size=.017+.006*hash01(id,4);
+    return d<size*.42 ? mid : d<size ? ring : tan.map((v,i)=>v+(pale[i]-v)*(.5+.5*Math.sin(y*22+x*9))*.5);
+  };
+})();
+// Coat tails hang from the waist, open at the front. The group swings with speed and air.
+function coatTails(upper,key,{len,flare,color,paint,trim}){
+  const g=group(upper,0,.045,0), base=paint ? null : rgb(color), edge=trim && rgb(trim);
+  const at=(u,v)=>{ const a=.95+u*(TAU-1.9), w=1+.5*v, fold=.011*v*Math.sin(a*9); return [Math.sin(a)*(.166+.03*Math.sqrt(v)+flare*v*w+fold),-len*v,Math.cos(a)*(.14+.04*Math.sqrt(v)+flare*v*w+fold)]; };
+  mk(geo('tails'+key,()=>sheet(at,paint ? 96 : 72,paint ? 22 : 12,(u,v)=>{ if(edge && (v>.93 || u<.02 || u>.98)) return edge; if(paint) return paint(...at(u,v)); const k=.86+.2*Math.sin((.95+u*(TAU-1.9))*9); return base.map(c=>c*k); })),cloth('#ffffff',false,paint ? 5 : 9),0,0,0,g);
+  return g;
+}
+const COATS = {
+  outlaw(upper,arms,r,wear,ring){
+    const dark=sh(r.jacket,.62), c=cloth(sh(r.jacket,.9),false,6);
+    wear('Yoke',Array.from({length:19},(_,i)=>{ const a=i*TAU/19; return [Math.sin(a)*.2,.3-.03*Math.cos(a*2),Math.cos(a)*.14]; }),.011,dark,{steps:76,lift:.003,close:true});
+    wear('Zip',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.007,dark,{steps:30,lift:.003,across:2});
+    wear('Belt',ring(.03,.19),.019,'#4a2a18',{close:true,steps:56,lift:.004,thick:.007});
+    const roots=[]; for(let i=0;i<64;i++){ const a=i*TAU/64, x=Math.sin(a), z=Math.cos(a); if(Math.abs(x)<.86) roots.push([x*.184,.292-.03*Math.cos(a*2),z*(.124+.012*(z<0))]); }
+    mk(geo('fringeYoke',()=>strands(roots,.115,.0062)),c,0,0,0,upper);
+    arms.forEach(({a,elbow,s})=>{
+      mk(geo('fringeUp'+s,()=>strands(Array.from({length:13},(_,i)=>[s*(.012+i*.012),-.05-.0087*i,-.012+.0034*i]),.085,.0058)),c,0,0,0,a);
+      mk(geo('fringeLow'+s,()=>strands(Array.from({length:11},(_,i)=>[s*(.004+i*.0125),-.044+.001*i,-.008+.0054*i]),.075,.0058)),c,0,0,0,elbow);
+    });
+    const buckle=group(upper,0,.03,.15); oval(buckle,helmMat('#ffcf4a'),0,0,0,.036,.027,.012); oval(buckle,helmMat('#d9902a'),0,0,.009,.022,.015,.006);
+  },
+  rockstar(upper,arms,r,wear,ring){
+    wear('Open',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.42,.11]],.034,'#17151f',{steps:30,lift:.003,across:4});
+    mk(geo('furCollar',()=>SC.mesh([SC.cap([-.09,.44,-.07],[.09,.44,-.07],.06,.06,.05),SC.cap([-.12,.44,-.03],[-.085,.35,.12],.052,.038,.05),SC.cap([.12,.44,-.03],[.085,.35,.12],.052,.038,.05)],
+      {cell:.012,fold:(x,y,z)=>.007*Math.sin(x*95+z*40)*Math.sin(y*90+z*70)})),cloth('#2b1a18',false,4),0,0,0,upper);
+    arms.forEach(({elbow,s})=>mk(geo('furCuff'+s,()=>SC.mesh([SC.cap([s*.128,.011,.056],[s*.15,.013,.066],.066,.064)],{cell:.012,ao:.4,fold:(x,y,z)=>.006*Math.sin(x*120+z*50)*Math.sin(y*110)})),cloth('#2b1a18',false,4),0,0,0,elbow));
+    return coatTails(upper,'Leopard',{len:.2,flare:.05,paint:leopard});
+  },
+  pirate(upper,arms,r,wear,ring){
+    const gold='#f2bd45';
+    wear('Vest',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.42,.11]],.026,'#2c2b3d',{steps:30,lift:.003,across:4});
+    for(const s of [-1,1]) wear('Trim'+s,[[s*.036,.03,.16],[s*.036,.14,.15],[s*.036,.26,.15],[s*.04,.36,.14],[s*.05,.42,.1]],.0065,gold,{steps:30,lift:.004,across:2});
+    wear('Sash',ring(.035,.19),.024,'#23212f',{close:true,steps:56,lift:.004,thick:.008});
+    arms.forEach(({a,elbow,s})=>{
+      mk(geo('epaulette'+s,()=>SC.mesh([SC.ell([s*.015,.052,0],[.075,.022,.062],.02)],{cell:.0105,ao:.4})),plastic(gold),0,0,0,a);
+      mk(geo('epFringe'+s,()=>strands(Array.from({length:16},(_,i)=>{ const q=i/15*Math.PI-.1; return [s*(.015+Math.sin(q)*.075),.05,Math.cos(q)*.062]; }),.045,.006)),plastic(gold),0,0,0,a);
+      mk(geo('bigCuff'+s,()=>SC.mesh([SC.cap([s*.095,.009,.042],[s*.142,.013,.062],.063,.07)],{cell:.0105,ao:.3})),cloth(sh(r.jacket,.78)),0,0,0,elbow);
+      oval(elbow,helmMat(gold),s*.115,.07,.06,.012,.012,.012);
+    });
+    const buckle=group(upper,0,.035,.152); oval(buckle,helmMat(gold),0,0,0,.032,.028,.01); oval(buckle,helmMat('#23212f'),0,0,.007,.018,.015,.006);
+    return coatTails(upper,'Captain',{len:.33,flare:.075,color:r.jacket,trim:gold});
+  }
+};
+const BOOTS = {outlaw:'#6d4023', rockstar:'#1b1922', pirate:'#33211c'};
+// Hats for the bundles. Returning true means the face is done too, so no goggles.
+const HATS = {
+  cowboy(head,r){
+    const crown=[SC.ell([0,.15,-.014],[.128,.125,.146],.03),SC.cut(SC.cap([0,.292,-.12],[0,.292,.1],.034,.034),.04),SC.cut(SC.ell([-.115,.265,.06],[.04,.04,.09]),.04),SC.cut(SC.ell([.115,.265,.06],[.04,.04,.09]),.04),SC.keep(SC.above(.07),.015)];
+    const rise=(x,z)=>.084+1.75*x*x-.55*Math.max(0,z)**2-.25*Math.max(0,-z)**2;
+    const brim={k:.03,bone:0,lo:[-.27,.03,-.31],hi:[.27,.23,.31],f:(x,y,z)=>.62*Math.max((Math.hypot(x/.25,(z+.01)/.285)-1)*.24,Math.abs(y-rise(x,z))-.0165)};
+    mk(geo('cowboyHat',()=>SC.mesh([...crown,brim],{cell:.0098,reach:.05,ao:.85})),cloth(r.helmet,false,8),0,0,0,head);
+    mk(geo('cowboyBand',()=>SC.band(crown,Array.from({length:14},(_,i)=>[Math.sin(i*TAU/14)*.14,.128,Math.cos(i*TAU/14)*.155-.014]),.014,{close:true,steps:60,lift:.003,thick:.006})),cloth('#2f1b12',false,14),0,0,0,head);
+    for(let i=0;i<6;i++){ const a=i*TAU/6+.5; oval(head,helmMat('#ffcf4a'),Math.sin(a)*.137,.128,Math.cos(a)*.154-.014,.011,.011,.011); }
+    mk(geo('hatHair',()=>SC.mesh([SC.ell([0,.0,-.022],[.137,.13,.138],.03),...Array.from({length:7},(_,i)=>{ const a=Math.PI+(i-3)*.42; return SC.cap([Math.sin(a)*.12,-.04,Math.cos(a)*.12-.02],[Math.sin(a)*.128,-.125-.02*(i%2),Math.cos(a)*.128-.025],.03,.008,.02); }),SC.cut(SC.box([0,-.05,.115],[.2,.2,.1],.02),.02)],
+      {cell:.0098,paint:(x,y,z)=>.8+.3*Math.sin(Math.atan2(x,z)*26)})),cloth('#5b3520',false,20),0,0,0,head);
+    // The bandana's knot, tied behind.
+    oval(head,r.gaiter,0,-.095,-.155,.026,.021,.02); limb(V3(0,-.1,-.155),V3(-.045,-.18,-.18),.014,.024,sh(r.gaiter,.9),head); limb(V3(0,-.1,-.155),V3(.04,-.19,-.175),.014,.022,sh(r.gaiter,.8),head);
+  },
+  rocker(head,r){
+    mk(geo('rockerHair',()=>{
+      const S=[SC.ell([0,.058,-.02],[.148,.142,.148],.03),SC.cut(SC.box([0,-.055,.14],[.2,.115,.085],.03),.025)];
+      for(let i=0;i<19;i++){ const a=.9+i/18*(TAU-1.8), q=hash01(i,11), x=Math.sin(a), z=Math.cos(a), out=.142+.034*(i%2), low=-.19-.12*hash01(i,12), bend=.05*(q-.5);
+        S.push(SC.cap([x*.1,.12,z*.1-.02],[x*out,.0,z*out-.02],.03,.034,.012),SC.cap([x*out,.0,z*out-.02],[Math.sin(a+bend)*(out+.012),-.12,Math.cos(a+bend)*(out+.012)-.025],.034,.027,.008),SC.cap([Math.sin(a+bend)*(out+.012),-.12,Math.cos(a+bend)*(out+.012)-.025],[Math.sin(a-bend*3)*(out+.035*q),low,Math.cos(a-bend*3)*(out+.02)-.035],.027,.005,.008)); }
+      for(let i=0;i<15;i++){ const a=i*2.4, d=.025+.09*hash01(i,13), t=a+.9; S.push(SC.cap([Math.sin(a)*d,.165-.35*d,Math.cos(a)*d-.02],[Math.sin(t)*(d+.075),.2-.45*d+.03*hash01(i,14),Math.cos(t)*(d+.075)-.02],.03,.006,.012)); }
+      return SC.mesh(S,{cell:.0095,reach:.04,paint:(x,y,z)=>.72+.42*(.5+.5*Math.sin(Math.atan2(x,z)*21+y*14))});
+    }),cloth(r.helmet,false,26,0x5a3a28),0,0,0,head);
+    const frame='#ffcf4a';
+    for(const s of [-1,1]){
+      oval(head,helmMat(frame),s*.056,.012,.117,.05,.041,.014); oval(head,helmMat(r.lens),s*.056,.012,.123,.044,.035,.014); oval(head,glow('#ffffff'),s*.056-.014,.027,.1345,.009,.005,.003);
+      limb(V3(s*.1,.022,.105),V3(s*.137,.02,-.01),.005,.005,frame,head);
+    }
+    limb(V3(-.014,.018,.129),V3(.014,.018,.129),.005,.005,frame,head);
+    return true;
+  },
+  tricorn(head,r){
+    // Three upturned sides: one across the back, two meeting in a point at the front.
+    const sides=[0,1,2].map(i=>{ const a=Math.PI+i*TAU/3, nx=Math.sin(a), nz=Math.cos(a);
+      const edge=(x,y,z)=>{ const v=Math.abs(x*nz-(z+.01)*nx); return Math.abs(x*nx+(z+.01)*nz-.132-.4*(y-.09))<.03 && y>.188-.9*v*v+.35*Math.max(0,v-.12)-.024; };
+      return {edge,k:.028,bone:0,lo:[-.28,.05,-.28],hi:[.28,.25,.28],f:(x,y,z)=>{ const o=x*nx+(z+.01)*nz-.132-.4*(y-.09), v=Math.abs(x*nz-(z+.01)*nx), top=.188-.9*v*v+.35*Math.max(0,v-.12);
+        return .8*Math.max(Math.abs(o)-.0165,v-.232-.2*(y-.09),y-top,.078-y); }}; });
+    const crown=[SC.ell([0,.115,-.012],[.137,.115,.142],.03),SC.keep(SC.above(.072),.012)];
+    const hat=rgb(r.helmet), gold=rgb('#f2bd45');
+    mk(geo('tricorn',()=>SC.mesh([...crown,...sides],{cell:.0098,reach:.045,paint:(x,y,z)=>{ return sides.some(q=>q.edge(x,y,z)) ? gold : hat; }})),cloth('#ffffff',false,10),0,0,0,head);
+    // The skull faces back, where the player can see it.
+    const skull=group(head,0,.138,-.176); skull.rotation.set(.36,Math.PI,0); const bone=mat('#f8f4ea');
+    oval(skull,bone,0,.008,0,.03,.027,.012); oval(skull,bone,0,-.018,0,.018,.014,.01); for(const s of [-1,1]){ oval(skull,'#23212f',s*.011,.006,.01,.0075,.0085,.004); limb(V3(s*-.05,-.032,-.002),V3(s*.05,.03,-.002),.005,.005,'#f8f4ea',skull); }
+    // Eyepatch, one good eye, and a beard.
+    mk(geo('patchStrap',()=>new THREE.TorusGeometry(.131,.006,6,40)),mat('#17151f'),0,.03,-.004,head).rotation.set(Math.PI/2,.16,0);
+    oval(head,helmMat('#17151f'),.05,.012,.118,.036,.034,.014);
+    oval(head,glow('#fdfaf5'),-.05,.01,.113,.021,.018,.01); oval(head,'#231a18',-.048,.01,.1215,.01,.011,.006); limb(V3(-.08,.044,.108),V3(-.026,.036,.124),.007,.009,'#2b1a14',head);
+    mk(geo('beard',()=>{ const S=[SC.ell([0,-.1,.05],[.092,.055,.075],.03),SC.cap([-.05,-.052,.125],[.05,-.052,.125],.014,.014,.02)];
+      for(let i=0;i<9;i++){ const x=(i-4)*.021; S.push(SC.cap([x,-.11,.09-Math.abs(x)*.4],[x*1.05,-.19-.035*Math.cos(x*14)-.02*(i%2),.1-Math.abs(x)*.5],.024,.006,.018)); }
+      S.push(SC.cut(SC.ell([0,-.075,.135],[.026,.007,.02]),.006)); return SC.mesh(S,{cell:.0092,reach:.035,paint:(x,y)=>.8+.3*Math.sin(x*150)}); }),cloth('#3a231a',false,12),0,0,0,head);
+    mk(geo('ponytail',()=>SC.mesh([SC.ell([0,.0,-.024],[.137,.128,.136],.03),SC.cut(SC.box([0,-.04,.11],[.2,.2,.1],.02),.02),SC.cap([0,-.08,-.13],[0,-.26,-.17],.04,.01,.03)],{cell:.0105,paint:(x)=>.8+.3*Math.sin(x*130)})),cloth('#3a231a',false,12),0,0,0,head);
+    return true;
+  }
+};
 function buildHead(head,r){
   mk(geo('riderHead',()=>SC.mesh([SC.ell([0,.012,-.006],[.124,.138,.128],.04),SC.ell([0,-.078,.036],[.083,.066,.078],.06),SC.ell([0,-.112,.082],[.034,.026,.026],.035),
     SC.cap([0,-.012,.122],[0,-.046,.142],.013,.019,.022),SC.ell([-.066,-.05,.086],[.035,.03,.03],.03),SC.ell([.066,-.05,.086],[.035,.03,.03],.03),
@@ -1205,9 +1468,12 @@ function buildHead(head,r){
     SC.cut(SC.cap([-.026,-.082,.124],[.026,-.082,.124],.004),.012)],{cell:.0095,reach:.035,ao:.9,
     paint:(x,y,z)=>{ const cheek=Math.exp(-(((Math.abs(x)-.066)/.03)**2+((y+.05)/.026)**2))*(z>0), mouth=Math.exp(-((x/.034)**4+((y+.083)/.0065)**2))*(z>.08); return [1-mouth*.45,1-cheek*.09-mouth*.62,1-cheek*.1-mouth*.6]; }})),cloth(r.skin,false,12,0x3a2a24),0,0,0,head);
   // Riders pull the gaiter up under the goggles.
-  mk(geo('faceMask',()=>SC.mesh([SC.ell([0,-.03,-.004],[.13,.13,.134],.04),SC.ell([0,-.078,.04],[.09,.07,.084],.05),SC.cap([0,-.03,.128],[0,-.052,.15],.016,.02,.045),SC.cap([0,-.1,.0],[0,-.21,-.03],.088,.1,.05),
+  const bareFace=r.headgear==='rocker' || r.headgear==='tricorn';
+  if(!bareFace) mk(geo('faceMask',()=>SC.mesh([SC.ell([0,-.03,-.004],[.13,.13,.134],.04),SC.ell([0,-.078,.04],[.09,.07,.084],.05),SC.cap([0,-.03,.128],[0,-.052,.15],.016,.02,.045),SC.cap([0,-.1,.0],[0,-.21,-.03],.088,.1,.05),
     SC.keep({bone:0,f:(x,y,z)=>y+.012+.03*SC.step(.05,-.1,z)},.012)],{cell:.0085,reach:.04,fold:(x,y,z)=>.0032*Math.sin(y*95+z*26+1.5*Math.sin(x*16))*SC.step(-.045,-.09,y)})),cloth(r.gaiter,false,6),0,0,0,head);
-  if(r.headgear==='hood'){
+  if(HATS[r.headgear]){
+    if(HATS[r.headgear](head,r)) return;
+  } else if(r.headgear==='hood'){
     mk(geo('hoodUp',()=>SC.mesh([SC.ell([0,.022,-.03],[.178,.192,.176],.04),SC.ell([0,.1,-.12],[.1,.1,.08],.08),SC.cap([-.1,-.13,-.03],[.1,-.13,-.03],.075,.075,.06),SC.cut(SC.ell([0,-.035,.15],[.137,.132,.17]),.035)],
       {cell:.012,fold:(x,y,z)=>.003*Math.sin(y*60+z*40)*SC.step(0,-.1,z)})),cloth(r.jacket),0,0,0,head);
   } else if(r.headgear==='beanie' || r.headgear==='summit'){
@@ -1239,14 +1505,14 @@ function buildHead(head,r){
       cloth(r.helmet,false,70,0x9aa2b8),0,0,0,head);
     for(const s of [-1,1]) mk(geo('earPad'+s,()=>SC.mesh([SC.ell([s*.13,-.055,-.012],[.028,.062,.052])],{cell:.0105,ao:.4})),cloth('#24293d',false,8),0,0,0,head);
   }
-  goggles(head,r.lens,r.headgear==='sweatband' || r.headgear==='beanie' ? lt(r.lens,.1) : '#191e33',r.headgear==='sweatband');
+  goggles(head,r.lens,r.headgear==='sweatband' || r.headgear==='beanie' ? lt(r.lens,.1) : '#191e33',r.headgear==='sweatband' || r.headgear==='cowboy');
 }
 
 function buildRider(r){
   const root=new THREE.Group(), tilt=group(root), body=group(tilt);
   body.rotation.y=1.61;
   const boardMat=MAT['deck'+r.board] ||= rim(new THREE.MeshPhongMaterial({color:r.board,vertexColors:true,shininess:60,specular:0x5a5450}));
-  const deck=mk(deckGeometry(r.boardStyle==='stripe' || r.boardStyle==='split' ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
+  const deck=mk(deckGeometry(['stripe','split','guitar','ship'].includes(r.boardStyle) ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
   boardArt(deck,r.boardStyle,r.board);
   const deckGrip=V3(-.152,.035,-.32), jacked=r.jacketStyle==='jacked', legs=[], arms=[];
   for(const s of [-1,1]){
@@ -1260,15 +1526,18 @@ function buildRider(r){
     arms.push({a,elbow,s,mitten:mitten(cuff,s,jacked ? r.jacket : sh(r.jacket,.5))});
   }
   // One skin runs from the hem to both wrists. Seams, zips and stripes lie on it and bend with it.
-  const style=jacked ? 'muscle' : 'jacket', torso=jacked ? SC.muscle() : SC.jacket(), bones=[upper,arms[0].a,arms[0].elbow,arms[1].a,arms[1].elbow];
+  const style=jacked ? 'muscle' : 'jacket', torso=jacked ? SC.muscle() : SC.jacket(!COATS[r.jacketStyle]), bones=[upper,arms[0].a,arms[0].elbow,arms[1].a,arms[1].elbow];
   const wear=(key,path,half,c,opt={})=>SC.skin(geo(style+key,()=>SC.band(torso.S,path,half,{fold:torso.fold,bones:5,...opt})),cloth(c,true,opt.shine || 9),upper,bones);
   const ring=(y,rad)=>Array.from({length:16},(_,i)=>[Math.sin(i*TAU/16)*rad,y,Math.cos(i*TAU/16)*rad*.8]);
-  SC.skin(geo(style+'Skin',()=>SC.mesh(torso.S,{cell:jacked ? .0105 : .0118,fold:torso.fold,bones:5,reach:jacked ? .032 : .05,ao:jacked ? 1.15 : 1,
+  const spots=r.jacketStyle==='rockstar', coat=COATS[r.jacketStyle]; let tails=null;
+  if(spots) SC.skin(geo('leopardSkin',()=>SC.mesh(torso.S,{cell:.0084,fold:torso.fold,bones:5,paint:leopard})),cloth('#ffffff',true,5),upper,bones);
+  else SC.skin(geo(style+(coat ? 'Coat' : '')+'Skin',()=>SC.mesh(torso.S,{cell:jacked ? .0105 : .0118,fold:torso.fold,bones:5,reach:jacked ? .032 : .05,ao:jacked ? 1.15 : 1,
     paint:jacked ? null : (x,y,z)=>1-.22*SC.step(.05,.0,y)})),cloth(jacked ? r.skin : r.jacket,true,jacked ? 24 : 9,jacked ? 0x4a3830 : 0x2a2733),upper,bones);
   if(jacked){
     for(const s of [-1,1]) wear('Brace'+s,[[s*.085,.02,.13],[s*.098,.17,.14],[s*.112,.32,.17],[s*.108,.42,.09],[s*.1,.44,-.03],[s*.092,.36,-.15],[s*.066,.2,-.15],[s*.05,.03,-.13]],.0125,r.jacket,{steps:48,lift:.004,thick:.003});
     wear('Waist',ring(.022,.17),.02,sh(r.pants,.62),{close:true,steps:50,lift:.005,thick:.005});
-  } else {
+  } else if(coat) tails=coat(upper,arms,r,(key,...more)=>wear(r.jacketStyle+key,...more),ring);
+  else {
     wear('Hem',ring(.028,.19),.017,sh(r.jacket,.6),{close:true,steps:56,lift:.002,thick:.007});
     wear('Zip',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.0062,sh(r.jacket,.34),{steps:30,lift:.003,across:2});
     for(const s of [-1,1]) wear('Pocket'+s,[[s*.058,.238,.13],[s*.08,.2,.12],[s*.094,.165,.11]],.0055,sh(r.jacket,.45),{steps:12,lift:.0025,across:2});
@@ -1277,7 +1546,7 @@ function buildRider(r){
       for(const s of [-1,1]) wear('Racing'+s,[[s*.058,.045,.15],[s*.062,.2,.14],[s*.066,.36,.12],[s*.075,.43,.05]],.0135,stripe,{steps:30}),wear('RacingBack'+s,[[s*.058,.045,-.15],[s*.062,.2,-.14],[s*.066,.33,-.13]],.0135,stripe,{steps:24});
     } else wear('Chest',Array.from({length:19},(_,i)=>{ const a=i*TAU/19; return [Math.sin(a)*.2,.292-.012*Math.cos(a),Math.cos(a)*.14]; }),.0115,lt(r.jacket,.7),{steps:76,lift:.0028,close:true});
   }
-  mk(geo('gaiterWrap',()=>SC.mesh([SC.cap([0,.452,.012],[0,.51,.03],.108,.1,.03),SC.ell([0,.45,.02],[.125,.04,.12],.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
+  if(!spots) mk(geo('gaiterWrap',()=>SC.mesh([SC.cap([0,.452,.012],[0,.51,.03],.108,.1,.03),SC.ell([0,.45,.02],[.125,.04,.12],.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
     {cell:.0105,fold:(x,y,z)=>.0048*Math.sin(y*105+2.2*Math.sin(Math.atan2(x,z)*1.5)+x*14)})),cloth(r.gaiter,false,6),0,0,0,upper);
   if(r.extra==='pack' || r.extra==='patrol'){
     const patrol=r.extra==='patrol', main=patrol ? '#c8322b' : '#333a52';
@@ -1298,7 +1567,7 @@ function buildRider(r){
   }
   for(let i=0;i<7;i++){ const a=i*.9, m=mk(cone(.035,.2,5),i%2 ? '#2f9a5c' : '#1f7a4c',Math.sin(a)*.12,.12+(i%3)*.03,Math.cos(a)*.1,twigs); m.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9); }
   tape.visible=twigs.visible=false;
-  root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs};
+  root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs,tails};
   // The pants are sculpted in a relaxed crouch, then bound there: hips follow the torso, thighs and shins follow the knees.
   pose(root.userData,.3,0); root.updateMatrixWorld(true);
   const pants=()=>{
@@ -1311,12 +1580,13 @@ function buildRider(r){
     return {S,fold};
   };
   const legBones=[upper,legs[0].thigh,legs[0].shin,legs[1].thigh,legs[1].shin], cut=pants();
-  SC.skin(geo('pantsSkin',()=>SC.mesh(cut.S,{cell:.0122,fold:cut.fold,bones:5,soft:.03})),cloth(r.pants,true),body,legBones);
-  legs.forEach(({s,ankle,knee,hip})=>SC.skin(geo('pantsStripe'+s,()=>SC.band(cut.S,[[hip.x+s*.12,hip.y-.03,hip.z+.02],[(hip.x+knee.x)/2+s*.12,(hip.y+knee.y)/2,(hip.z+knee.z)/2],[knee.x+s*.11,knee.y,knee.z],[(ankle.x+knee.x)/2+s*.11,(ankle.y+knee.y)/2,(ankle.z+knee.z)/2],[ankle.x+s*.11,ankle.y+.03,ankle.z]],.0085,{fold:cut.fold,bones:5,soft:.03,steps:30})),cloth(lt(r.pants,.42),true),body,legBones));
+  SC.skin(geo('pantsSkin',()=>SC.mesh(cut.S,{cell:.0122,fold:cut.fold,bones:5,soft:.03})),cloth(r.pants,true,spots ? 70 : 9),body,legBones);
+  if(!coat) legs.forEach(({s,ankle,knee,hip})=>SC.skin(geo('pantsStripe'+s,()=>SC.band(cut.S,[[hip.x+s*.12,hip.y-.03,hip.z+.02],[(hip.x+knee.x)/2+s*.12,(hip.y+knee.y)/2,(hip.z+knee.z)/2],[knee.x+s*.11,knee.y,knee.z],[(ankle.x+knee.x)/2+s*.11,(ankle.y+knee.y)/2,(ankle.z+knee.z)/2],[ankle.x+s*.11,ankle.y+.03,ankle.z]],.0085,{fold:cut.fold,bones:5,soft:.03,steps:30})),cloth(lt(r.pants,.42),true),body,legBones));
   pose(root.userData,.2,0);
   return root;
 }
 function pose(u,cr,t,turn=0,air=0,grab=0){
+  if(u.tails) u.tails.rotation.set(-.12-cr*.42+air*.5+(RM ? 0 : .05*Math.sin(t*9)),.36,turn*.12);
   const swing=RM?0:Math.sin(t*5)*.04;
   u.upper.position.set(.023+turn*.025,.603-.168*cr-.06*grab,-.058-.084*cr+turn*.052);
   u.upper.rotation.set(.125+cr*.53-turn*.1+grab*.32,-.57+turn*.3,-.13-turn*.12);
@@ -1675,6 +1945,7 @@ function lookOf(who){
   const look = effective(who);
   if(packPreview) for(const it of PACK) if(it.pack === packPreview && it.who === who) look[it.k] = it.v;
   if(preview && preview.who === who) look[preview.k] = preview.v;
+  for(const f in FIXED) Object.assign(look,FIXED[f][look[f]]);
   return look;
 }
 function applyLooks(){
@@ -1687,6 +1958,7 @@ function applyLooks(){
   const look = lookOf('rider');
   pet = PETS[look.pet] ? PETS[look.pet](look) : null;
   if(pet) world.add(pet);
+  trailFx = TRAILS[look.trail] || null;
 }
 
 /* ---------- scene ---------- */
@@ -1699,7 +1971,45 @@ function sized(m){
   };
   return m;
 }
-const MIST = 1, CHUNK = 0, NEEDLE = 2;
+const MIST = 1, CHUNK = 0, NEEDLE = 2, FIRE = 3, DUST = 4, SEA = 5, DROP = 6;
+// Bundle trails sit low behind the board, so they never cover what is coming. Reduce Motion keeps only the tinted groove.
+const TRAILS = {
+  weeds:{groove:'#f0cf9c', rate:46, puff(){ emit(DUST,G.x+rnd(-.16,.16),rnd(.06,.16),rnd(.35,.85),rnd(-.7,.7),rnd(.5,1.5),rnd(.4,2),rnd(.45,.85)); }},
+  fire:{groove:'#ff9a5c', rate:170, air:true, puff(){ const y = G.jy+G.rampHeight; emit(FIRE,G.x+rnd(-.13,.13),y+rnd(.05,.14),rnd(.45,.95),rnd(-.35,.35),rnd(.2,1.5),rnd(-.2,1.1),rnd(.2,.5)); }},
+  sea:{groove:'#8fdcea', rate:78, puff(){ if(Math.random() < .55) emit(SEA,G.x+rnd(-.22,.22),rnd(.06,.18),rnd(.3,.9),rnd(-1.1,1.1),rnd(.5,1.6),rnd(.3,1.8),rnd(.5,.95)); else { const s = Math.random() < .5 ? -1 : 1; emit(DROP,G.x+s*.18,.08,rnd(-.2,.6),s*rnd(.6,2.2),rnd(1.4,3.1),rnd(0,1.6),rnd(.35,.65)); } }}
+};
+let trailFx = null, trailDue = 0, weedDue = 0;
+const WEEDS = [];
+// Tangled hoops of dry stem.
+function makeWeed(){
+  const pos = [], nor = [], col = [], idx = [], q = new THREE.Quaternion(), v = V3(), a = rgb('#c69455'), b = rgb('#8a5f34');
+  for(let i=0;i<13;i++){
+    const g = new THREE.TorusGeometry(.13+.065*hash01(i,21),.0085,3,13), p = g.attributes.position, n = g.attributes.normal, base = pos.length/3, c = i%3 ? a : b;
+    q.setFromEuler(new THREE.Euler(hash01(i,22)*TAU,hash01(i,23)*TAU,0)); const dx = (hash01(i,24)-.5)*.09, dy = (hash01(i,25)-.5)*.09;
+    for(let k=0;k<p.count;k++){ v.fromBufferAttribute(p,k); v.y *= .86; v.applyQuaternion(q); pos.push(v.x+dx,v.y+dy,v.z); v.fromBufferAttribute(n,k).applyQuaternion(q); nor.push(v.x,v.y,v.z); col.push(...c); }
+    for(let k=0;k<g.index.count;k++) idx.push(base+g.index.getX(k));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); return g;
+}
+function stepTrail(dt){
+  const T = trailFx; if(!T || RM) return;
+  const down = G.jy <= 0 && G.rampHeight === 0;
+  if(down || T.air){ trailDue += dt*T.rate*(thermal >= 2 ? .4 : 1)*(G.boost > 0 ? 1.7 : 1); while(trailDue >= 1){ trailDue--; T.puff(); } }
+  if(T === TRAILS.weeds && down && (weedDue -= dt) <= 0){
+    weedDue = rnd(.7,1.5);
+    let w = WEEDS.find(q => !q.m.visible); if(!w && WEEDS.length < 4){ w = {m:mk(geo('tumbleweed',makeWeed),cloth('#ffffff',false,4),0,0,0,world)}; WEEDS.push(w); }
+    if(w) Object.assign(w,{x:G.x+rnd(-.35,.35), z:rnd(.8,1.2), vx:rnd(-.8,.8), t:rnd(0,3), size:rnd(.95,1.4)}), w.m.visible = true;
+  }
+}
+// They fall behind slowly and are gone before they reach the camera.
+function rollWeeds(dt){
+  for(const w of WEEDS) if(w.m.visible){
+    if(G.state !== 'run' && G.state !== 'caught' && G.state !== 'pause'){ w.m.visible = false; continue; }
+    w.t += dt; w.z += (1+G.speed*.05)*dt; w.x += w.vx*dt;
+    const k = w.size*smooth(.7,1.4,w.z)*(1-smooth(3.3,4.2,w.z)); if(w.z > 4.2){ w.m.visible = false; continue; }
+    w.m.scale.setScalar(Math.max(.01,k)); w.m.position.set(w.x,.19*k+.3*Math.abs(Math.sin(w.t*5.2)),w.z); w.m.rotation.set(-w.t*9,w.t*.7,w.vx);
+  }
+}
 // Snow in the air is mist (soft, slow, spreading) or chunks (small, bright, falling). Needles come off trees.
 function emit(kind,x,y,z,vx,vy,vz,life){
   const i = P.i = (P.i+1)%PN, a = ptsAttr.array;
@@ -1908,6 +2218,9 @@ function setView(frac){
   const h = Math.round(V.H*frac);
   // clear the whole canvas first so nothing stale shows outside the preview (e.g. behind the sheet's rounded corners)
   if(frac < 1){ renderer.setScissorTest(false); renderer.setViewport(0,0,V.W,V.H); renderer.clear(); }
+  // Wide windows float their panels, so the same framing carries on down behind them.
+  if(frac < 1 && V.W >= 760){ renderer.setViewport(0,0,V.W,V.H); camera.setViewOffset(V.W,h,0,0,V.W,V.H); return; }
+  camera.clearViewOffset();
   renderer.setViewport(0,V.H-h,V.W,h); renderer.setScissor(0,V.H-h,V.W,h); renderer.setScissorTest(frac < 1);
   camera.aspect = V.W/h; camera.updateProjectionMatrix();
 }
@@ -2147,7 +2460,7 @@ function updateMountainView(distance){
   pts.material.color.copy(P.ground).lerp(P.snowB,.35).lerp(LIGHT,.5*P.stars);   // moonlit powder is brighter than the snow under it
   mountain.tint(P.ground,P.pines);
   if(MAT.rampSnow) MAT.rampSnow.color.copy(P.ground);
-  trail.material.color.copy(P.ground);
+  trail.material.color.copy(P.ground); if(trailFx) trail.material.color.multiply(trailFx.color ||= new THREE.Color(trailFx.groove));
   bulbMat.visible = P.glow > .01; bulbMat.opacity = P.glow;
   mountain.sky(P.aurora,P.powder,gust,uiT,RM);
   mountain.view(distance,sceneryAt,uiT,RM);
@@ -2795,6 +3108,7 @@ function stepRun(dt){
   }
   if(G.gap > .45) G.swipeArmed = true;   // one swipe per close chase
 
+  stepTrail(dt);
   // edge spray, heavier the harder the carve (halved at a serious thermal state)
   if(!RM && G.jy <= 0 && G.rampHeight === 0){
     const amt = Math.min(1.65,Math.abs(G.vx)/latMax + Math.abs(G.skid)*.06 + (G.boost > 0 ? .9 : 0));
@@ -2989,20 +3303,24 @@ function step(dt){
   else if(st === 'run' && !G.practice && !RM && VIEW.powder > .5 && G.time >= G.nextGust){
     G.gust = G.gustT = srnd(1.2,2); G.nextGust = G.time + G.gust + srnd(3,6);
   }
+  rollWeeds(dt);
   // particles
   const a = ptsAttr.array, {color:tint, aSize:sizes, aAlpha:alphas} = pts.geometry.attributes;
   for(let i=0;i<PN;i++){
     if(P.life[i] <= 0) continue;
-    const kind = P.kind[i], mist = kind === MIST;
-    P.life[i] -= dt; P.v[i*3+1] -= (mist ? 3.2 : 9)*dt;
+    const kind = P.kind[i], fire = kind === FIRE, mist = kind === MIST || kind === DUST || kind === SEA;
+    P.life[i] -= dt; P.v[i*3+1] -= (fire ? -3.5 : mist ? 3.2 : 9)*dt;
     if(mist){ const drag = Math.max(0,1-dt*2.4); P.v[i*3] *= drag; P.v[i*3+2] *= drag; }
     const f = Math.max(0,P.life[i]/P.full[i]);
     if(kind === NEEDLE) tint.setXYZ(i,.16,.45,.3);
+    else if(fire) tint.setXYZ(i,1,.2+.62*f*f,.03+.32*f*f*f);   // yellow at the board, orange at the tips
+    else if(kind === DUST){ const k = .84+.16*((i*13)%7/7); tint.setXYZ(i,.86*k,.62*k,.38*k); }
+    else if(kind === SEA || kind === DROP){ const k = (i*13)%7/7; tint.setXYZ(i,.22+.4*k,.72+.2*k,.88+.12*k); }
     // Lit from the front and shaded in the middle, so powder shows up against snow.
     else { const k = (i*13)%7/7; if(mist) tint.setXYZ(i,.68+.32*k,.75+.25*k,1); else tint.setXYZ(i,.7+.3*k,.77+.23*k,1); }
-    sizes.array[i] = mist ? 1.9+3.6*(1-f) : kind === NEEDLE ? .9 : .55+1.05*((i*7)%5)/5;
+    sizes.array[i] = fire ? .35+1.9*f : mist ? 1.9+3.6*(1-f) : kind === NEEDLE ? .9 : .55+1.05*((i*7)%5)/5;
     // Mist thins out near the snow so the ground never cuts a hard edge through it.
-    alphas.array[i] = mist ? .68*Math.min(1,f*1.7)*clamp(.25+a[i*3+1]/(.09*sizes.array[i]),0,1) : Math.min(1,f*3);
+    alphas.array[i] = fire ? .92*Math.min(1,f*1.5) : mist ? .68*Math.min(1,f*1.7)*clamp(.25+a[i*3+1]/(.09*sizes.array[i]),0,1) : Math.min(1,f*3);
     a[i*3] += P.v[i*3]*dt; a[i*3+1] += P.v[i*3+1]*dt; a[i*3+2] += (P.v[i*3+2] + G.speed*(mist ? .2 : .26))*dt;
     if(P.life[i] <= 0 || a[i*3+1] < 0){ P.life[i] = 0; a[i*3+1] = -50; }
   }
@@ -3092,7 +3410,7 @@ function render(){
     const breath=RM ? 0 : Math.sin(uiT*2.9);
     const aspect=V.W/h;
     const z=Math.max(5.65,1.58+3.57/aspect);
-    camera.position.set(0,1.14,z); camera.lookAt(0,1.38,0);
+    camera.position.set(0,1.14,z); camera.lookAt(0,G.state==='menu' ? 1.5 : 1.38,0);   // the logo needs sky above the yeti
     camera.fov=46; setView(Math.min(1,h/V.H));
     rider.visible=yeti.visible=rShadow.visible=true;
     rider.position.set(.62,0,1.43); rider.rotation.set(0,-1.24,0);
@@ -3665,8 +3983,14 @@ function buildFields(){
   const bx = $('fields'); bx.textContent = '';
   $('tab-rider').setAttribute('aria-selected', String(tab === 'rider'));
   $('tab-yeti').setAttribute('aria-selected', String(tab === 'yeti'));
+  if(!STORE.native && tab === 'rider') bx.appendChild(bundleRow());
   for(const [k,type,label,opts] of SCHEMA[tab]){
     const f = document.createElement('div'); f.className = 'field';
+    const set = type === 'color' && fixedBy(lookOf(tab),k);
+    if(set){   // no swatches that would do nothing
+      f.appendChild(el('div','lab',label)); f.appendChild(el('p','cap',`Comes with ${SCHEMA[tab].find(x => x[0] === set)[3].find(o => o[0] === lookOf(tab)[set])[1].toLowerCase()}.`));
+      bx.appendChild(f); continue;
+    }
     const lab = document.createElement(type === 'text' ? 'label' : 'div'); lab.className = 'lab'; lab.textContent = type === 'color' ? `${label} · ${opts.find(o => o[0] === effective(tab)[k])?.[1] || ''}` : label; f.appendChild(lab);   // colors are named, not only shown
     if(type === 'text'){
       const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'name-'+tab; inp.maxLength = 12; inp.autocomplete = 'off'; inp.value = S[tab][k];
@@ -3757,6 +4081,23 @@ function equipPack(key){
   packPreview = null; preview = null;
   save(); applyLooks(); buildFields(); sfx.tick();
   announce(`${PACKS[key].name} equipped.`);
+}
+// In a browser every bundle is free, so one tap puts on the whole set and another takes it off.
+const wearing = key => piecesOf(key).every(i => S[i.who][i.k] === i.v);
+function bundleRow(){
+  const f = el('div','field'); f.id = 'bundles'; f.appendChild(el('div','lab','Bundles'));
+  const row = el('div','opts'); row.setAttribute('role','group'); row.setAttribute('aria-label','Bundles');
+  for(const key in PACKS) if(!PACKS[key].pet){
+    const on = wearing(key), b = button('bundle-'+key,'chipb',PACKS[key].name,() => {
+      if(buying) return;
+      if(!on) equipPack(key);
+      else { for(const i of piecesOf(key)) S[i.who][i.k] = DEF[i.who][i.k]; packPreview = preview = null; save(); applyLooks(); buildFields(); sfx.tick(); announce(`${PACKS[key].name} taken off.`); }
+      $('bundle-'+key).focus({preventScroll:true});
+    });
+    b.setAttribute('aria-pressed',String(on)); row.appendChild(b);
+  }
+  f.appendChild(row); f.appendChild(el('p','cap','A full look in one tap. Mix the pieces however you like below.'));
+  return f;
 }
 const el = (tag,cls,text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; };
 const button = (id,cls,text,fn,disabled) => { const b = el('button',cls,text); b.type = 'button'; b.id = id; b.disabled = !!disabled; b.addEventListener('click', fn); return b; };

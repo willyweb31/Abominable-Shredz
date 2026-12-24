@@ -46,6 +46,51 @@
       "productID" : "com.example.FallLineYeti.husky.v1",
       "referenceName" : "Husky",
       "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6747000004",
+      "localizations" : [
+        {
+          "description" : "Cowboy hat, fringe jacket, western board and tumbleweeds.",
+          "displayName" : "The Outlaw",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.outlaw.v1",
+      "referenceName" : "The Outlaw",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6747000005",
+      "localizations" : [
+        {
+          "description" : "Leopard coat, shades, guitar board and a fire trail.",
+          "displayName" : "Rockstar",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.rockstar.v1",
+      "referenceName" : "Rockstar",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6747000006",
+      "localizations" : [
+        {
+          "description" : "Pirate hat, long coat, ship plank and ocean mist.",
+          "displayName" : "Captain Shred",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.example.FallLineYeti.captain.v1",
+      "referenceName" : "Captain Shred",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {
