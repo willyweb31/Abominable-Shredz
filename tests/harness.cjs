@@ -31,7 +31,7 @@ function nativeBridge() {
   return { messages:[], postMessage(m){ this.messages.push(m); }, saves(){ return this.messages.filter(m => m.type === 'save'); } };
 }
 
-function load({reduced = false, saved, storage, native} = {}) {
+function load({reduced = false, saved, storage, native, search = '', navigator} = {}) {
   const noop = () => {};
   const drawing = new Proxy({}, {get: (_,key) => key.startsWith('create') ? () => ({addColorStop:noop}) : noop});
   const byId = new Map();
@@ -61,9 +61,11 @@ function load({reduced = false, saved, storage, native} = {}) {
   const timers = [];
   const window = {matchMedia, addEventListener:noop, frames:0};
   if(saved !== undefined) window.__FLY_SAVED = saved;
+  if(navigator) window.navigator = navigator;
+  window.history = {replaced:null, replaceState(_,__,url){ this.replaced = url; }};
   if(native) window.webkit = {messageHandlers:{fly:native}};
   const env = vm.createContext({
-    window, document, console, location:{search:''},
+    window, document, console, location:{search, pathname:'/web/'},
     THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:() => { window.frames++; },
     setTimeout:f => timers.push(f), clearTimeout:noop
   });
@@ -76,7 +78,7 @@ function load({reduced = false, saved, storage, native} = {}) {
   const game = vm.runInContext(source.slice(0,source.indexOf('const hot = window.'))+`
     load(); refreshMenu(); refreshMute();
     initGL(); wireSettings(); wire(); applyOpts(); refreshSettings(); resize(); S.muted=true;
-    return {G,V,S,scene,camera,snow,trail,pts,RAMP,DIFFS,TRICKS,ITEMS,ITEM,LESSON_STEPS,LESSON_ITEMS,
+    return {readDare,shareText,shareLink,PRINT,get dare(){ return dare; },get printMark(){ return printMark; },G,V,S,scene,camera,snow,trail,pts,RAMP,DIFFS,TRICKS,ITEMS,ITEM,LESSON_STEPS,LESSON_ITEMS,
       get rider(){ return rider; }, get yeti(){ return yeti; }, get preview(){ return preview; }, get tab(){ return tab; },
       openSettings,closeSettings,flipOpt,applyOpts,get RM(){ return RM; },startRun,step,render,updateHud,jump,duck,hit,pause,resume,spawnRow,addEnt,clearEnts,startTrick,caught,toMenu,endRun,settleRun,
       startPractice,retryStep,continueLesson,skipLesson,previewItem,dismissPreview,buy,openCustom,buildFields,nextItem,persist,

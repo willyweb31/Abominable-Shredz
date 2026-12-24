@@ -221,6 +221,8 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #over .card{gap:9px}
 #over h2.big{font-size:clamp(1.9rem,8.4vw,2.6rem)}
 #over .story{font-size:.95rem;line-height:1.3}
+#over #oShare:empty{display:none}
+#shareLink{width:100%;padding:10px 12px;border:2px solid var(--ink-soft);border-radius:12px;font:inherit;font-size:.9rem;color:var(--ink);background:#fff}
 #over .best{font-size:.9rem;line-height:1.3}
 #over .purse-line{font-size:.86rem}
 #over .how:empty{display:none}
@@ -376,6 +378,16 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <p class="how" id="menuHow">Slide to steer. Flick up to jump or down to tuck.<br>On a marked ramp, flick up to grab or double tap to spin.</p>
       <ul class="goals" id="menuGoals" aria-label="Goals" hidden></ul>
     </div>
+    <div class="card" id="menuDare" hidden>
+      <p class="lab">A friend dared you</p>
+      <h2 id="dareTitle"></h2>
+      <p class="how" id="dareText"></p>
+      <p class="how" id="dareHow" hidden>Slide to steer. Flick up to jump or down to tuck.</p>
+      <div class="actions offer">
+        <button class="btn" id="bDare" type="button">Take it on</button>
+        <button class="btn ghost small" id="bNoDare" type="button">Normal run</button>
+      </div>
+    </div>
     <div class="card" id="menuOffer" hidden>
       <p class="lab">First run</p>
       <h2>Learn the slope first?</h2>
@@ -440,6 +452,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <div><dt>Score</dt><dd id="oScore">0</dd></div>
       </dl>
       <p class="best" id="oBest"></p>
+      <p class="how" id="oMove" hidden></p>
       <ul class="goals" id="oGoals" aria-label="Goals"></ul>
       <p class="purse-line" id="oWallet"></p>
       <p class="purse-line" id="oNext" hidden></p>
@@ -447,6 +460,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
       <button class="btn small" id="bRetrySave" type="button" hidden>Retry save</button>
       <div class="actions">
         <button class="btn" id="bAgain" type="button">Run it back</button>
+        <button class="btn ghost small" id="bShare" type="button">Challenge a friend</button>
+        <p class="how" id="oShare" role="status"></p>
+        <input id="shareLink" type="text" readonly aria-label="Challenge link" hidden>
         <div class="row">
           <button class="btn ghost small" id="bOverCustom" type="button">Customize</button>
           <button class="btn ghost small" id="bOverMenu" type="button">Menu</button>
@@ -512,7 +528,7 @@ const RNG = {course:stream(1), attack:stream(2), scenery:stream(3)};
 const crnd = (a,b) => a + RNG.course()*(b-a);
 const arnd = (a,b) => a + RNG.attack()*(b-a);
 const srnd = (a,b) => a + RNG.scenery()*(b-a);
-const URL_SEED = /[?&]seed=(\d+)/.exec(location.search);
+const URL_SEED = /[?&]rating=/.test(location.search) ? null : /[?&]seed=(\d+)/.exec(location.search);   // a link with a rating is a friend's challenge
 const TAU = Math.PI*2;
 const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let systemRM = motionPreference?.matches ?? false, RM = systemRM;   // RM also turns on with the game's own setting (applyOpts)
@@ -708,7 +724,7 @@ function save(){ persist(); }
 /* ---------- sound ---------- */
 // web/audio.js synthesizes everything. Without it, or without Web Audio, these calls do nothing.
 const SND = window.FlyAudio || {play(){}, update(){}, wake(){}, sleep(){}, setMuted(){}, setMusic(){}};
-const sfx = Object.fromEntries(['jump','land','duck','flake','trick','spin','close','hit','smash','roar','growl','stomp','power','ready','send','warn','best','tick','bark','laugh']
+const sfx = Object.fromEntries(['grunt','jump','land','drop','print','duck','flake','trick','spin','close','hit','smash','roar','growl','stomp','power','ready','send','warn','best','tick','bark','laugh']
   .map(k => [k, arg => { if(!S.muted) SND.play(k,arg); }]));
 
 
@@ -972,6 +988,8 @@ const MAKE = {
     }),cloth('#ffffff',false,16),0,0,0,m);
     for(const q of [-1,1]) limb(V3(q*.3,.63,.23),V3(q*.36,.05,-.12),.011,.009,'#23283c',m);
     m.scale.setScalar(1.2); g.add(m); blob(.5,g); return g; },
+  moose(){ return beastModel('moose'); },
+  bear(){ return beastModel('bear'); },
   flake(){
     const g = new THREE.Group();
     // A faceted violet crystal stays readable over pale snow.
@@ -1615,7 +1633,7 @@ function stepPet(dt){
     if(e.gone || e.done || e.kind === 'ice' || isPickup(e) || e.z < -13 || e.z > 2.2) continue;
     if(e.kind === 'ramp'){ off = 1.75; continue; }
     // Slip in behind the rider rather than run through something.
-    if(Math.abs(G.x+PET.side*off-(e.kind === 'skier' ? e.x1 : e.x)) < CW[e.kind]*(e.widthScale || 1)+.45) tuckIn = true;
+    if(Math.abs(G.x+PET.side*off-(e.x1 ?? e.x)) < CW[e.kind]*(e.widthScale || 1)+.45) tuckIn = true;
   }
   const k = Math.min(1,dt*7);
   PET.x += (G.x+(tuckIn ? PET.side*.25 : PET.side*off)-PET.x)*k; PET.z += ((tuckIn ? 1.45 : .45)-PET.z)*k;
@@ -1687,6 +1705,21 @@ function emit(kind,x,y,z,vx,vy,vz,life){
   const i = P.i = (P.i+1)%PN, a = ptsAttr.array;
   a[i*3] = x; a[i*3+1] = y; a[i*3+2] = z; P.v[i*3] = vx; P.v[i*3+1] = vy; P.v[i*3+2] = vz;
   P.life[i] = P.full[i] = life; P.kind[i] = kind;
+}
+// The footprint: a sole and four toes, 2 m long before it is stretched along the landing, with a pale rim pressed up around it.
+let printMark = null, PRINT_FLAT = 0;
+function makePrintMark(){
+  const pos=[], col=[], put=(cx,cz,rx,rz,y,c,edge)=>{ const a=new THREE.Color(c).toArray(), b=new THREE.Color(edge).toArray(), n=26;
+    for(let i=0;i<n;i++){ const p=i*TAU/n, q=(i+1)*TAU/n; pos.push(cx,y,cz, cx+Math.cos(q)*rx,y,cz+Math.sin(q)*rz, cx+Math.cos(p)*rx,y,cz+Math.sin(p)*rz); col.push(...a,...b,...b); } };
+  const pads=[[0,.3,.6,.62],[-.56,-.42,.2,.25],[-.2,-.62,.21,.28],[.2,-.62,.21,.28],[.56,-.42,.2,.25]];
+  for(const [x,z,w,l] of pads) put(x,z,w+.1,l+.1,0,'#ffffff','#ffffff');
+  for(const [x,z,w,l] of pads) put(x,z,w,l,.006,'#5b49c4','#7f70e0');
+  PRINT_FLAT=pos.length/3;
+  // A standing arrow marks the spot from far off, where the print itself is a sliver.
+  for(const [grow,z,c] of [[.09,-.01,'#ffffff'],[0,0,'#5b49c4']]){ const k=new THREE.Color(c).toArray(), a=.34+grow*1.5, b=.13+grow;
+    pos.push(0,.75-grow*1.6,z, a,1.3+grow,z, -a,1.3+grow,z, -b,1.25,z, b,1.25,z, b,1.85+grow,z, -b,1.25,z, b,1.85+grow,z, -b,1.85+grow,z); for(let i=0;i<9;i++) col.push(...k); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})); m.renderOrder=1; m.frustumCulled=false; m.visible=false; return m;
 }
 const TN = 40, TSTEP = .3, hist = []; let trailOff = 0, sprayBudget = 0;
 const SNN = 340;
@@ -1840,6 +1873,7 @@ function initGL(){
   });
   trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({map:groove, transparent:true, opacity:.85, side:THREE.DoubleSide, depthWrite:false}));
   trail.frustumCulled = false; world.add(trail);
+  printMark = makePrintMark(); world.add(printMark);
 
   // spray
   const pg = new THREE.BufferGeometry(); ptsAttr = new THREE.BufferAttribute(new Float32Array(PN*3),3);
@@ -1907,11 +1941,13 @@ flashEl.style.cssText = 'position:absolute;inset:0;background:#e8562a;opacity:0;
 stage.insertBefore(flashEl, $('hud'));
 for(const id of ['vignette','rush']){ const el = document.createElement('div'); el.id = id; stage.insertBefore(el, $('hud')); }
 
-const HW = {tree:.9, rock:.85, log:1.55, gate:1.75, skier:.6, cat:1.6, wall:1};
-const CW = {tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, wall:1, ice:1.05, flake:.8, shield:.95, wax:.95};
-const HD = {tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, wall:.9, ice:0, flake:.8, shield:.9, wax:.9};
+const HW = {tree:.9, rock:.85, log:1.55, gate:1.75, skier:.6, cat:1.6, wall:1, moose:1.25, bear:1.1};
+const CW = {tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, wall:1, moose:1.05, bear:.95, ice:1.05, flake:.8, shield:.95, wax:.95};
+const HD = {tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, wall:.9, moose:.6, bear:.6, ice:0, flake:.8, shield:.9, wax:.9};
+const isBeast = e => e.kind === 'moose' || e.kind === 'bear';
 const isPickup = e => e.kind === 'flake' || e.kind === 'shield' || e.kind === 'wax';
-const D = () => G.practice ? DIFFS.blue : DIFFS[S.diff];
+const ratingNow = () => G.dare ? G.dare.rating : S.diff;   // a friend's challenge sets the rating without changing the player's own
+const D = () => G.practice ? DIFFS.blue : DIFFS[ratingNow()];
 const tv = (dist=G.dist) => G.practice ? (G.lesson && G.lesson.guided ? LESSON_SLOW : LESSON_SPEED) : Math.min(D().vMax, D().v0 + D().ramp*dist);
 
 /* ---------- practice course ---------- */
@@ -1944,6 +1980,67 @@ const latMaxOf = v => 6 + v*.16;
 
 // Entities are pooled: a model leaves the scene graph hidden and is reused by the next spawn of the same kind.
 const POOL = {};
+// A moose or a bear, facing +z in its own space. One skinned coat: 0 body, 1 head, 2-5 legs.
+function beastModel(kind){
+  const moose = kind === 'moose', g = new THREE.Group(), turn = group(g), body = group(turn);
+  const hy = moose ? 1.72 : 1.12, hz = moose ? .98 : .82, head = group(body,0,hy,hz), legs = [];
+  const hip = moose ? 1.12 : .62, wide = moose ? .19 : .25;
+  for(const s of [-1,1]) for(const z of moose ? [.52,-.62] : [.46,-.55]) legs.push({leg:group(body,s*wide,hip,z),s,z});
+  const C = SC.cap, E = SC.ell, both = f => [-1,1].flatMap(f);
+  const parts = () => {
+    const S = moose ? [
+      E([0,1.3,.05],[.32,.39,.72],.16),E([0,1.53,.42],[.25,.33,.4],.16),E([0,1.35,-.56],[.29,.35,.34],.16),C([0,1.42,-.85],[0,1.22,-.96],.07,.035,.05),
+      C([0,1.52,.62],[0,1.74,.98],.25,.17,.12),
+      C([0,1.75,1],[0,1.57,1.4],.155,.115,.08,1),E([0,1.5,1.47],[.115,.125,.15],.08,1),C([0,1.5,1.12],[0,1.2,1.1],.07,.035,.07,1),
+      ...both(s => [C([s*.13,1.86,.94],[s*.31,1.93,.84],.055,.03,.04,1),
+        C([s*.08,1.88,1.04],[s*.4,2,1],.045,.05,.04,1),E([s*.66,2.17,.96],[.31,.19,.065],.05,1,[0,0,s*.42]),
+        ...[[.42,2.38],[.62,2.52],[.83,2.58],[1.02,2.5],[1.06,2.3]].map(([x,y]) => C([s*x*.86,y-.24,.97],[s*x,y,1.03],.048,.024,.04,1))])
+    ] : [
+      E([0,.86,.02],[.4,.38,.66],.16),E([0,1.02,.34],[.34,.32,.36],.16),E([0,.9,-.46],[.4,.4,.36],.16),E([0,1.0,-.82],[.08,.07,.07],.05),
+      C([0,1,.5],[0,1.1,.82],.29,.23,.12),
+      E([0,1.14,.88],[.23,.215,.22],.08,1),C([0,1.07,1],[0,1.02,1.23],.125,.09,.06,1),
+      ...both(s => [E([s*.17,1.32,.82],[.078,.085,.045],.03,1),E([s*.1,1.04,.96],[.1,.09,.1],.06,1)])
+    ];
+    legs.forEach(({s,z},i) => { const x = s*wide, b = 2+i, back = z < 0;
+      if(moose) S.push(E([x,1.12,z],[.13,.27,.18],.1,b),C([x,.95,z],[x,.52,z-(back ? .08 : 0)],.1,.062,.05,b),C([x,.52,z-(back ? .08 : 0)],[x,.09,z],.06,.052,.04,b),E([x,.06,z+.03],[.075,.07,.1],.03,b));
+      else S.push(E([x,.6,z],[.18,.28,.2],.1,b),C([x,.5,z],[x,.14,z],.15,.125,.06,b),E([x,.085,z+.07],[.135,.09,.18],.05,b)); });
+    return S;
+  };
+  const col = c => new THREE.Color(c).toArray(), mix = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+  const coat = col(moose ? '#6b4630' : '#7a4c2e'), deep = col(moose ? '#38261f' : '#4a2c1e'), pale = col(moose ? '#b99a7c' : '#d9ab78'), horn = col('#ecd2a0');
+  const paint = (x,y,z) => {
+    const X = Math.abs(x);
+    if(moose){
+      if(z > .8 && (X > .37 || y > 2.0)) return mix(horn,[1,1,1],.35*SC.step(2.25,2.55,y));
+      if(y < .13) return deep;
+      if(y < .95 && z < .9) return mix(pale,coat,SC.step(.55,1,y));
+      return mix(mix(coat,deep,.55*SC.step(1.5,1.8,y)*(z < .8)),pale,.7*SC.step(1.36,1.5,z));
+    }
+    if(z > 1.04) return mix(coat,pale,SC.step(1.04,1.12,z));
+    return mix(deep,coat,SC.step(.18,.6,y));
+  };
+  const fur = (x,y,z) => .006*Math.sin(x*26+Math.sin(z*17)*1.5)*Math.sin(z*19+y*27)*(moose && z > .8 ? .2 : 1);
+  const bones = [body,head,...legs.map(l => l.leg)];
+  SC.skin(geo(kind+'Coat',() => SC.mesh(parts(),{cell:.034,fold:fur,paint,bones:6,soft:.07,reach:.13})),cloth('#ffffff',true,8),body,bones);
+  const eye = (x,y,z,r) => { for(const s of [-1,1]){ oval(head,'#15101a',s*x,y,z,r,r*1.1,r*.8); oval(head,glow('#ffffff'),s*x+r*.3,y+r*.4,z+r*.7,r*.28,r*.28,r*.2); } };
+  if(moose){ eye(.142,.03,.13,.034); for(const s of [-1,1]) oval(head,'#1d1216',s*.055,-.2,.625,.024,.03,.018); }
+  else { eye(.098,.075,.235,.032); oval(head,'#1a1218',0,-.055,.485,.062,.045,.035); }
+  blob(moose ? .75 : .8,turn,1.15);
+  g.userData = {turn,body,head,legs,moose}; g.scale.setScalar(moose ? 1.02 : 1.08);
+  return g;
+}
+// Ambles in, stops to look up the hill at the rider, and gallops off if startled.
+function poseBeast(e,dt){
+  const u = e.m.userData, way = Math.sign(e.x1-e.x0), t = G.time;
+  if(e.fled){ e.fled += dt; e.away = (e.away || 0)+Math.min(13,e.fled*30)*dt; e.m.position.x -= way*e.away; }
+  const walk = e.fled ? 1 : 1-smooth(-40,-27,e.z), rate = e.fled ? 17 : 5.2, swing = e.fled ? .75 : .36*walk;
+  u.turn.rotation.y = way*Math.PI/2*(e.fled ? -1 : 1);
+  u.legs.forEach(({leg,s,z},i) => { leg.rotation.x = swing*Math.sin(t*rate+(e.fled ? (z > 0 ? 0 : 2.4)+s*.3 : (s > 0 ? 0 : Math.PI)+(z > 0 ? 0 : 1.9))); });
+  u.body.position.y = RM ? 0 : e.fled ? Math.abs(Math.sin(t*rate*.5))*.16 : .025*walk*Math.sin(t*rate*2);
+  // The rider is up the hill (+z), a quarter turn from the way it walks.
+  const look = e.fled ? 0 : smooth(-60,-34,e.z);
+  u.head.rotation.set(e.fled ? -.1 : .16*(1-look)+.03*Math.sin(t*2.1),-way*.95*look,0);
+}
 function addEnt(kind,x,z,extra){
   const e = Object.assign({kind,x,z}, extra);
   const wide = r3(e.widthScale || 1);
@@ -1967,7 +2064,7 @@ function release(e){ e.m.visible = false; (POOL[e.pk] || (POOL[e.pk] = [])).push
 function kill(e){ e.gone = true; release(e); }
 const RINGS = [], BALLS = [];
 function dropBall(b){ b.ring.visible = b.ball.visible = false; if(b.num) b.num.visible = false; RINGS.push(b.ring); BALLS.push(b.ball); }
-function clearEnts(){ for(const e of G.ents) if(!e.gone) release(e); G.ents = []; clearAttack(); }
+function clearEnts(){ for(const e of G.ents) if(!e.gone) release(e); G.ents = []; G.print = null; clearAttack(); }
 
 /* ---------- the mountain ---------- */
 // One continuous descent, a section per 500 m of course. A generated row takes its section from its own
@@ -2064,6 +2161,33 @@ function updateMountainView(distance){
 // Rows keep their safe line on a lane and move it at most as far as the rider can cover before the row arrives.
 // Section templates replace rows rather than adding them: forest clearings and fallen logs, canyon chutes and
 // ice, resort crossings. The first two rows after each boundary keep the familiar summit mix.
+// From the second ramp on, a yeti footprint waits one lane over from the landing. It is worth style points and costs nothing to miss.
+// Nothing here draws from the course stream, so prints never change the mountain. The rows after a ramp already start beyond the landing.
+const PRINT = {tolerance:.85, points:25, trick:25};
+let printHints = 0;
+function planPrint(z,lane,courseDist,F){
+  if(G.practice || ++G.rampNo < 2 || G.print) return;
+  const at = lane+(lane > 0 ? -1 : lane < 0 ? 1 : hash01(G.seed,G.rampNo) < .5 ? -1 : 1);
+  if(F && F.type === 'chute' && (at < F.c || at > F.c+2)) return;
+  const v = tv(courseDist);
+  G.print = {x:laneX(at), z:z-v*RAMP_FLIGHT*1.06, len:clamp(v*.3,6,9), rampZ:z, hit:false, told:false};
+  G.printsSeen++;
+}
+function stepPrint(d){
+  const p = G.print; if(!p) return;
+  p.z += d; p.rampZ += d;
+  if(!p.told && p.rampZ > -34){ p.told = true; if(G.state === 'run' && !G.prints && printHints < 2){ printHints++; toast('Land on the yeti print'); } }
+  if(p.z-p.len/2 > 12) G.print = null;
+}
+// Now and then a moose or a bear wanders out of the trees: at most one in a section, in about two sections of five, never in the first.
+// It walks in from the side the line is not on and stops well short of it, so the line is always open.
+const BEAST_ODDS = .4;
+function beastDue(idx,courseDist){
+  if(idx < 1 || G.beastSec === idx || hash01(G.seed ^ 0x3d0b,idx) >= BEAST_ODDS) return null;
+  const into = courseDist-idx*SECTION_LEN;
+  if(into < 90+hash01(G.seed ^ 0x71c5,idx)*220 || into > SECTION_LEN-60) return null;
+  return hash01(G.seed ^ 0x19e7,idx) < .5 ? 'moose' : 'bear';
+}
 function spawnRow(z, gapPrev){
   const courseDist = G.dist-z;
   const idx = secIndex(courseDist), sec = sectionOf(courseDist), section = sec.name;
@@ -2093,7 +2217,7 @@ function spawnRow(z, gapPrev){
   row.px = px;
   const clearingDone = F && F.type === 'clearing' && F.rows <= 0;
   if(courseDist >= G.nextRamp || clearingDone){
-    place('ramp',px,z);
+    place('ramp',px,z); planPrint(z,pl,courseDist,F);
     row.template = F && F.type === 'clearing' ? 'clearing ramp' : 'ramp';
     if(F && F.type === 'clearing') G.feature = null;
     G.nextRamp = courseDist+crnd(155,210);
@@ -2143,7 +2267,15 @@ function spawnRow(z, gapPrev){
       if(free(x,HW.skier) && free(clamp(x + (x > px ? 1 : -1)*2.6, -HALF, HALF),HW.skier)){ skier(x); break; }
     }
   }
-  let n = 2 + Math.round(p*2.5) + (crnd(0,1) < .5 ? 1 : 0) - (skierRow ? 1 : 0);
+  const beast = !familiar && !F && !onIce && toRamp > gapPrev*1.3 ? beastDue(idx,courseDist) : null;
+  if(beast){
+    const side = px > 0 || (px === 0 && hash01(G.seed,idx) < .5) ? -1 : 1, x0 = side*(HALF+3.4);
+    const x1 = px+side*(safe+HW[beast]+.35+hash01(G.seed ^ 0x5a,idx)*.9);
+    G.beastSec = idx; row.template = 'animal';
+    place(beast,x0,z,{x0,x1});
+    placed.push({x:(x0+x1)/2, hw:Math.abs(x0-x1)/2+HW[beast]});
+  }
+  let n = beast ? 1 : 2 + Math.round(p*2.5) + (crnd(0,1) < .5 ? 1 : 0) - (skierRow ? 1 : 0);
   for(let tries=0; tries<26 && n>0; tries++){
     const q = crnd(0,1);
     let kind = q<.5 ? 'tree' : q<.67 ? 'rock' : q<.79 ? 'log' : q<.88 ? 'gate' : q<.95 ? 'skier' : 'cat';
@@ -2162,7 +2294,7 @@ function spawnRow(z, gapPrev){
   // A blocking obstacle on the line asks for a jump or a tuck. Never on ice or a crossing row, and never
   // within 0.8 s of the last one: a jump's airtime is 0.585 s, so a second jump or tuck could not be made.
   if(gateRow) G.lastBlock = courseDist;
-  if(!onIce && !gateRow && !skierRow && crnd(0,1) < .1+.42*p){
+  if(!beast && !onIce && !gateRow && !skierRow && crnd(0,1) < .1+.42*p){
     let kind = ['log','gate','rock'][Math.floor(crnd(0,3))];
     if(kind === 'rock' && layout === 'forest') kind = 'log';
     if(courseDist-G.lastBlock >= tv()*.8 && placed.every(o => Math.abs(px-o.x) > HW[kind]+o.hw+.2)){
@@ -2203,13 +2335,16 @@ function shedTree(e){
   const n = thermal >= 2 ? 16 : 38;
   for(let k=0;k<n;k++) emit(k%4 === 3 ? NEEDLE : k%4 ? MIST : CHUNK,e.x+rnd(-.9,.9),rnd(1.2,3),e.z+rnd(-.2,.9),rnd(-1.6,1.6),rnd(-1,1.4),rnd(0,2.4),rnd(.6,1.2));
 }
+// Animals are never knocked over or smashed. A startled one gallops back the way it came.
+function bolt(e){ if(!e.fled){ e.fled = .001; sfx.grunt(); puff(e.x,.3,e.z,10,3); } }
 function hit(kind,e){
-  if(G.boost > 0){ if(e){ kill(e); puff(e.x,.7,0,34,5); if(e.kind === 'tree') shedTree(e); G.shake = Math.max(G.shake,.3); G.stats.smash++; G.bonus += SEND.smash; callout(`Smash! +${SEND.smash}`); sfx.smash(); haptic('medium'); } return; }
+  if(e && isBeast(e)) bolt(e);
+  if(G.boost > 0){ if(e && isBeast(e)){ callout('Shoo!'); return; } if(e){ kill(e); puff(e.x,.7,0,34,5); if(e.kind === 'tree') shedTree(e); G.shake = Math.max(G.shake,.3); G.stats.smash++; G.bonus += SEND.smash; callout(`Smash! +${SEND.smash}`); sfx.smash(); haptic('medium'); } return; }
   if(G.mercy > 0) return;
   if(G.practice && e && e.step != null) lessonMiss(e.step);
-  G.trick = null; G.queued = null; G.tricks = []; G.push = 0;
+  G.trick = null; G.queued = null; G.tricks = []; G.push = 0; G.printNow = false;
   G.trickUsed = true;
-  if(G.shield){ G.shield = false; G.mercy = .7; G.shake = .4; if(e) kill(e); puff(G.x,.8,0,14,4); toast('Shield cracked'); sfx.power(); haptic('medium'); return; }
+  if(G.shield){ G.shield = false; G.mercy = .7; G.shake = .4; if(e && !isBeast(e)) kill(e); puff(G.x,.8,0,14,4); toast('Shield cracked'); sfx.power(); haptic('medium'); return; }
   // A damaging hit breaks the combo chain. Hot wax and shields returned above, so they keep it.
   if(!G.practice && G.cleanTo == null) G.cleanTo = G.dist;   // Clean Line ends at the first damaging hit
   breakChain();
@@ -2239,6 +2374,7 @@ function collide(e){
   const height = G.jy+G.rampHeight;
   switch(e.kind){
     case 'tree': case 'cat': return 'hard';
+    case 'moose': case 'bear': return height < 2.4 ? 'hard' : null;
     case 'skier': return height < 1 ? 'soft' : null;
     case 'rock': return height < .6 ? 'soft' : null;
     case 'log':  return height < .45 ? 'soft' : null;
@@ -2301,7 +2437,7 @@ function routeClear(x,xs,r,T){
       const e = ESC.xs[i], ta = -e.z/v;
       // Collisions count across the obstacle's depth plus one frame (frame() steps up to 0.034 s).
       if(Math.abs(ta-t) > HD[e.kind]/v+.035) continue;
-      const ex = e.kind === 'skier' ? e.x1 : e.x;
+      const ex = e.x1 ?? e.x;
       if(Math.abs(px-ex) < CW[e.kind]*(e.widthScale || 1)+.25+.3) return false;
     }
   }
@@ -2395,11 +2531,25 @@ function riderOnIce(){
 // manual jumps keep it unless a trick was started and failed.
 // Everything completed in the air pays on landing. A trick cut short by the landing earns nothing itself, but
 // only breaks the chain when nothing else was completed on that jump.
+function hitPrint(points){
+  G.prints++; G.bonus += points; G.print.hit = true;
+  puff(G.x,.15,0,18,3.4); sfx.print();
+}
+// The best single landing of the run, for the results screen. The first one wins a tie.
+function keepBest(label,worth){ if(!G.practice && (!G.best || worth > G.best.worth)) G.best = {label, worth, at:Math.floor(G.dist)}; }
+// Once a section, the yeti tries to copy a trick landed on its own footprint. Badly. It keeps running: this is only a pose.
+function copyTrick(){
+  const sec = secIndex(G.dist); if(G.mimicSec === sec) return;
+  G.mimicSec = sec; G.joke = true; G.mimic = RM || G.attack ? 0 : MIMIC;
+}
+const MIMIC = 1.5;
 function finishTrick(){
   const trick = G.trick, fromRamp = G.launch === 'ramp', done = G.tricks;
+  const print = G.printNow; G.printNow = false;
   G.trick = null; G.launch = null; G.queued = null; G.tricks = [];
   if(trick && trick.elapsed >= TRICKS[trick.kind].duration) done.push(trick);
   if(!done.length){
+    if(print){ hitPrint(PRINT.points); keepBest('Yeti print',PRINT.points); callout(`Print +${PRINT.points}`); }
     if(!trick){ if(fromRamp) breakChain(); return {ok:false, kind:null, ramp:fromRamp}; }
     G.trickNoticeUntil = G.time+1.3;
     breakChain(); toast('Trick incomplete');
@@ -2426,9 +2576,12 @@ function finishTrick(){
     bonus += points*(Math.min(COMBO_MAX,G.chain)-1);
   }
   G.bonus += bonus;
+  const extra = print ? PRINT.points+PRINT.trick : 0;
+  keepBest(labels.join(' + ')+(print ? ' onto a print' : ''),flakes*10+bonus+extra);
+  if(print){ hitPrint(extra); copyTrick(); }
   addFlow(flakes*FLOW.trickFlake);
   if(!G.practice) G.landed = true;
-  toast(`${labels.join(' + ')} · +${flakes} flakes` + (bonus && !many ? ` · +${bonus} bonus` : ''));
+  toast(`${labels.join(' + ')} · +${flakes} flakes` + (print ? ` · Print +${extra}` : bonus && !many ? ` · +${bonus} bonus` : ''));
   if(many) callout(`+${bonus} style`);
   sfx.trick(done.length); haptic('success'); petCheer();
   if(G.practice){
@@ -2524,6 +2677,7 @@ function stepRun(dt){
   G.x += G.vx*dt;
   if(Math.abs(G.x) > HALF){ G.x = Math.sign(G.x)*HALF; G.vx *= -.2; }
 
+  stepPrint(d);
   let ramp, launchHeight = 0, launchRamp = null, missedRamp = null;
   for(const e of G.ents){
     const prevZ = e.z;
@@ -2561,10 +2715,14 @@ function stepRun(dt){
     }
     if(clearance <= 0){
       const impact=clamp(-G.vy/8,.6,1.8);
-      G.jy = 0; G.vy = 0; G.landT = .28;
+      const big = G.launch === 'ramp', drop = G.wantDuck, p = G.print;
+      G.jy = 0; G.vy = 0; G.landDur = G.landT = big ? .4 : .28;
+      G.printNow = !!p && !p.hit && big && !drop && Math.abs(G.x-p.x) < PRINT.tolerance && Math.abs(p.z) < p.len/2+1.5;
       G.rampHeight = support;
       landed = true;
-      puff(G.x,support+.1,0,Math.round(34*impact),3.1*impact); sfx.land(); haptic('light');
+      puff(G.x,support+.1,0,Math.round(34*impact),3.1*impact); sfx[drop ? 'drop' : 'land'](big); haptic(big && !drop ? 'medium' : 'light');
+      // Off a ramp, snow also fans out low from both edges of the board.
+      if(big && !RM) for(let k=0;k<(thermal >= 2 ? 8 : 20);k++){ const s = k%2 ? 1 : -1; emit(k%4 < 2 ? MIST : CHUNK,G.x+s*.25,support+.08,rnd(-.6,.6),s*rnd(3,7.5),rnd(.5,2),rnd(-.5,1.5),rnd(.35,.7)); }
       if(G.wantDuck){ G.duckT = .6; G.wantDuck = false; }
     }
   } else if(launchHeight>0){
@@ -2582,7 +2740,7 @@ function stepRun(dt){
     // A moment of grace as speed runs out, so the obstacle right behind a smashed one is never a cheap hit.
     if(G.boost === 0){ G.sending = false; G.mercy = Math.max(G.mercy,.5); }
   }
-  G.push = Math.max(0,G.push-dt);
+  G.push = Math.max(0,G.push-dt); G.mimic = G.attack ? 0 : Math.max(0,G.mimic-dt);
   if(G.streak && (G.streakT -= dt) <= 0) G.streak = 0;
   // A completed trick makes room for the next: at once if one was queued, otherwise on the next flick.
   if(G.trick && G.jy > 0 && G.queued && G.trick.elapsed >= TRICKS[G.trick.kind].duration){
@@ -2607,6 +2765,10 @@ function stepRun(dt){
   for(const e of G.ents){
     if(e.kind === 'ramp' || e.kind === 'ice' || e.done || e.gone) continue;
     if(e.kind === 'skier'){ const k = smooth(0,1,(e.z+60)/30); e.x = lerp(e.x0,e.x1,k); }
+    if(isBeast(e)){
+      e.x = lerp(e.x0,e.x1,smooth(-112,-26,e.z));
+      if(!e.told && e.z > -105){ e.told = true; toast(e.kind === 'moose' ? 'Moose on the loose!' : 'Bear on the slope!'); sfx.grunt(); }
+    }
     if(e.z > -HD[e.kind] && e.z-d < HD[e.kind]){
       if(isPickup(e)){
         if(Math.abs(G.x-e.x) < CW[e.kind]){
@@ -2651,6 +2813,7 @@ function stepRun(dt){
     G.mile += SECTION_LEN;
   }
   G.reached = Math.max(G.reached, secIndex(G.dist));
+  if(G.dare && !G.dareWon && G.dist >= G.dare.target+1){ G.dareWon = true; G.mileNotice = 'Challenge beaten!'; sfx.best(); haptic('success'); puff(G.x,1,-2,40,5); }
   if(G.bestAt && G.dist > G.bestAt){ G.bestAt = 0; G.mileNotice = 'Longest run yet!'; sfx.best(); haptic('success'); puff(G.x,1,-2,40,5); }
   checkGoals();
   // A growl each time the yeti gets on the rider's tail.
@@ -2768,7 +2931,7 @@ function skipLesson(){
   S.tutorialSeen = true; save();
   if(auto) startRun(); else toMenu();
   // Sculpt the obstacles a little at a time while the menu is up, so none has to be built mid-run.
-  const ahead=[0,1,2].map(look=>()=>MAKE.rock({look})).concat(()=>MAKE.skier({hue:'#3fb6b0'}),()=>MAKE.ramp());
+  const ahead=[0,1,2].map(look=>()=>MAKE.rock({look})).concat(()=>MAKE.skier({hue:'#3fb6b0'}),()=>MAKE.ramp(),()=>MAKE.moose(),()=>MAKE.bear());
   const next=()=>{ if(!ahead.length) return; if(G.state!=='run') ahead.shift()(); setTimeout(next,160); };
   setTimeout(next,700);
 }
@@ -2776,6 +2939,7 @@ function stepCaught(dt){
   G.caughtT += dt; G.speed = Math.max(0, G.speed-45*dt);
   const d = G.speed*dt;
   for(const e of G.ents) e.z += d;
+  stepPrint(d);
   G.vx *= Math.max(0,1-dt*6); G.x += G.vx*dt; G.yaw *= Math.max(0,1-dt*6);
   G.yx += (G.x-G.yx)*Math.min(1,dt*8);
   G.shake = Math.max(G.shake, .6*(1-G.caughtT));
@@ -2809,6 +2973,7 @@ function step(dt){
   for(const o of decor){ o.position.z += d; if(o.position.z > 12) o.position.z -= SPAN; }
   for(const e of G.ents){
     e.m.position.set(e.x,0,e.z);
+    if(isBeast(e)) poseBeast(e,dt);
     if(e.wob > 0){   // a struck tree or branch shudders
       e.wob = Math.max(0,e.wob-dt);
       const shake = RM ? 0 : Math.sin(e.wob*34)*.13*e.wob;
@@ -2903,6 +3068,12 @@ function render(){
   u.twigs.visible = lost ? G.crash === 'tree' : chase && G.twigT > 0;
   const scoredView = (chase && !G.practice) || st === 'over';
   updateMountainView(scoredView ? G.dist : 0);
+  const print = chase && G.print; printMark.visible = !!print;
+  if(print){
+    printMark.position.set(print.x,.035,print.z); printMark.scale.set(print.hit ? 1.4 : 1.25,1,print.len/2);
+    printMark.material.color.set(print.hit ? '#a6f3ff' : '#ffffff'); printMark.material.opacity = print.hit || RM ? .95 : .85+.12*Math.sin(G.time*6);
+    printMark.geometry.setDrawRange(0,print.hit || print.z > -3 ? PRINT_FLAT : Infinity);   // the arrow over it goes once it is reached
+  }
   const markZ = G.dist-G.bestAt;
   bestMark.visible = chase && G.bestAt > 0 && markZ > -135; bestMark.position.z = markZ;
   if(!chase){ lines.visible = false; lines.material.opacity = 0; }
@@ -2979,7 +3150,8 @@ function render(){
     }
     const wob = RM ? 0 : G.stumbleT > 0 ? Math.sin(G.time*38)*.2*(G.stumbleT/.6)-.62*Math.sin(Math.PI*G.stumbleT/.6) : st === 'caught' ? Math.sin(G.time*30)*.2 : 0;
     const turn=clamp(G.yaw/.62,-1,1);
-    const landing=RM || air ? 0 : Math.sin(G.landT/.28*Math.PI);
+    // A landing sinks fast and recovers slowly.
+    const sunk=1-G.landT/G.landDur, landing=RM || air || G.landT<=0 ? 0 : sunk<.22 ? Math.sin(sunk/.22*Math.PI/2) : Math.cos((sunk-.22)/.78*Math.PI/2);
     const lift=air ? smooth(0,.82,G.jy) : 0;
     const edge=-turn*(.29-.17*lift);
     const rampPitch = G.rampHeight>0 ? RAMP_PITCH : 0;
@@ -2989,7 +3161,7 @@ function render(){
     levelDeck(u,nearbyRamp);
     const tuck=smooth(0,.075,.6-G.duckT)*smooth(0,.11,G.duckT);
     const stance=.17+.23*Math.abs(turn)+(RM ? 0 : .028*Math.sin(G.time*7));
-    const compression=lerp(lerp(stance,.60,lift)+.55*landing,1,tuck);
+    const compression=lerp(Math.min(1,lerp(stance,.60,lift)+(G.landDur>.3 ? .68 : .55)*landing),1,tuck);
     pose(u,lerp(compression,.96,trickPose),G.time,turn,lift,trick && trick.kind!=='spin' ? trickPose : 0);
     rShadow.position.set(G.x-.25-G.jy*.32,.03,.2+G.jy*.18);
     rShadow.rotation.z=-.86;
@@ -3005,6 +3177,12 @@ function render(){
     yeti.position.set(lerp(chaserX(yz,camZ),G.yx,catchUp), -3.9*(1-vis), yz);
     yeti.rotation.set(0,Math.PI,0);
     if(yeti.visible) yetiPose(beast,st,G.time,G.stride,clamp((c-.45)/.5,0,1),G.attack && G.attack.kind === 'swipe' ? smooth(0,.25,G.attack.T-G.attack.t) : 0);
+    if(yeti.visible && G.mimic > 0 && st !== 'caught'){
+      // Arms windmill, one foot kicks up, and it nearly topples.
+      const k = 1-G.mimic/MIMIC, on = smooth(0,.12,k)*(1-smooth(.82,1,k));
+      beast.arms[0].rotation.x -= on*TAU*2*k; beast.arms[1].rotation.x -= on*(TAU*2*k+1.4);
+      beast.bodyG.rotation.z += on*.3*Math.sin(k*15); beast.bodyG.rotation.x -= on*.16; beast.head.rotation.z += on*.35*Math.sin(k*11);
+    }
 
     const sk = G.shake > .01 && !RM ? G.shake : 0;
     camera.position.set(G.camX+(Math.random()-.5)*sk*.5, camY+(Math.random()-.5)*sk*.35, camZ);
@@ -3070,8 +3248,9 @@ function resetWorld(){
   Object.assign(G,{x:0, tx:0, vx:0, yaw:0, skid:0, jy:0, vy:0, duckT:0, wantDuck:false, gap:1, shield:false, boost:0, stumbleT:0, landT:0, mercy:0, shake:0, flash:0, crash:null, crashInto:null, crashBy:'', tapeT:0, twigT:0,
     flakes:0, trick:null, trickUsed:false, rampHeight:0, pathX:0, caughtT:0, yx:0, camX:0,
     chain:0, bonus:0, flow:0, push:0, sending:false, streak:0, streakT:0, stats:newStats(), tricks:[], queued:null, slowT:0, tailed:false, bestAt:0, goalMet:[],
+    dare:null, dareWon:false, best:null, print:null, printNow:false, prints:0, printsSeen:0, rampNo:0, mimic:0, mimicSec:-1, joke:false, landDur:.28,
     launch:null, launchStep:null, settled:false, result:null, practice:false, lesson:null, hold:null, mileNotice:'', trickNoticeUntil:0,
-    needOrdinary:false, swipeArmed:true, reached:0, rowLog:[], rowSec:-1, secRow:0, feature:null, iceUntil:-1, iceLane:0, onIce:false, lastBlock:-1e9, gust:0, gustT:0});
+    needOrdinary:false, swipeArmed:true, reached:0, rowLog:[], rowSec:-1, secRow:0, feature:null, iceUntil:-1, iceLane:0, onIce:false, lastBlock:-1e9, beastSec:-1, gust:0, gustT:0});
   for(const h of hist){ h.w = 0; h.x = 0; }
   trailOff = sprayBudget = G.stride = 0;
   clearSpray();
@@ -3084,19 +3263,20 @@ function seedRun(seed){
   RNG.course = stream(G.seed); RNG.attack = stream(G.seed ^ 0x51ed27); RNG.scenery = stream(G.seed ^ 0x2c9e3d);
   G.nightLayouts = [];
 }
-function startRun(seed){
+function startRun(seed,friendly){
   dismissPreview();
   resetWorld();
+  G.dare = typeof seed === 'number' && friendly || null;
   seedRun(typeof seed === 'number' ? seed : URL_SEED ? +URL_SEED[1] : Math.random()*4294967296);
   G.time = 0;   // the run clock starts with the run, so a seed replays the same moves
   const d = D();
   // Phase 5: a run registers with the shell so only this run can report to Game Center. A fixed seed is a replay.
   const replay = typeof seed === 'number' || !!URL_SEED;
   Object.assign(G,{runId:newRunId(), assisted:replay, eased:S.opts.slow, landed:false, topChain:0, cleanTo:null});
-  if(!G.assisted && !G.eased) native({type:'runStarted', runId:G.runId, mode:'scored', rating:S.diff});
+  if(!G.assisted && !G.eased) native({type:'runStarted', runId:G.runId, mode:'scored', rating:ratingNow()});
   resetFrameTiming();   // each run's frame statistics start fresh
-  Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:SECTION_LEN, rowZ:-40, nextRamp:60, nextPower:crnd(320,520), nextThrow:G.time+arnd(6,9), runDiff:S.diff, nextGust:G.time+srnd(2,5)});
-  G.bestAt = S.bestDist[S.diff] >= 150 ? S.bestDist[S.diff] : 0;
+  Object.assign(G,{dist:0, speed:d.v0*.8, gap:d.startGap, mile:SECTION_LEN, rowZ:-40, nextRamp:60, nextPower:crnd(320,520), nextThrow:G.time+arnd(6,9), runDiff:ratingNow(), nextGust:G.time+srnd(2,5)});
+  G.bestAt = !G.dare && S.bestDist[S.diff] >= 150 ? S.bestDist[S.diff] : 0;
   G.rowGap = rowDist();
   G.fov=V.W<V.H ? 72 : 60;
   hudC = {};
@@ -3105,6 +3285,49 @@ function startRun(seed){
 const newRunId = () => Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const scoreOf = (dist,flakes,bonus) => Math.floor(dist) + 10*flakes + bonus;
 // The one place a run pays out. Capture and a voluntary finish both come here, and a run settles at most once.
+/* ---------- challenge a friend ---------- */
+// A link carries four plain numbers and words: course seed, trail rating, course version and distance. No name, no save data.
+// Raise COURSE_V whenever the course generator changes, so an old link says so instead of building a different mountain.
+const SITE = 'https://willyweb31.github.io/Abominable-Shredz/', COURSE_V = 1;
+function readDare(query){
+  const get = k => (new RegExp('[?&]'+k+'=([a-z0-9]{1,10})(?=&|$)').exec(query) || [])[1];
+  const seed = Number(get('seed')), target = Number(get('target')), rating = get('rating');
+  if(!get('seed') || !Object.keys(DIFFS).includes(rating)) return null;
+  if(!Number.isInteger(seed) || seed > 0xffffffff || !Number.isInteger(target) || target < 1 || target > 99999) return null;
+  return {seed, target, rating, stale:get('v') !== String(COURSE_V)};
+}
+let dare = readDare(location.search);
+function refreshDare(){
+  $('menuDare').hidden = !dare; if(!dare) return;
+  $('menuMain').hidden = $('menuOffer').hidden = true;
+  $('dareTitle').textContent = dare.stale ? 'This challenge has melted.' : `Beat ${dare.target.toLocaleString()} m`;
+  $('dareText').textContent = dare.stale ? 'It was made on an older version of the mountain. Ride a normal run, then send a fresh one back.'
+    : `A friend rode ${DIFFS[dare.rating].label} this far before it ended. You get the same mountain. It won't change your flakes or records.`;
+  $('dareHow').hidden = S.tutorialSeen || dare.stale; $('bDare').hidden = dare.stale;
+}
+const rideDare = d => startRun(d.seed,d);
+// Leaving a challenge also cleans the address, so a reload or a normal run gets a fresh course.
+function dropDare(){ dare = null; try { window.history.replaceState(null,'',location.pathname); } catch(e){} }
+function shareText(R){
+  return `Abominable Shredz · ${DIFFS[R.diff].label}\n${R.dist.toLocaleString()} m${R.prints ? ` · ${plural(R.prints,'yeti print')}` : ''}${R.best ? ` · Best move: ${R.best.label}` : ''}\n`+
+    `${R.ended ? 'I pulled up in one piece.' : 'The yeti got me.'} Can you beat my distance?`;
+}
+const shareLink = R => `${SITE}?seed=${R.seed}&rating=${R.diff}&v=${COURSE_V}&target=${R.dist}`;
+async function shareRun(){
+  const R = G.result, nav = window.navigator; if(!R || R.dist < 1) return;
+  const text = shareText(R), url = shareLink(R), say = m => { $('oShare').textContent = m; };
+  $('shareLink').hidden = true;
+  if(nav?.share) try { await nav.share({text,url}); return; } catch(e){ if(e && e.name === 'AbortError') return; }
+  try { await nav.clipboard.writeText(text+'\n'+url); say('Challenge copied. Paste it to a friend.'); }
+  catch(e){ const box = $('shareLink'); box.value = text.replaceAll('\n',' ')+' '+url; box.hidden = false; box.focus(); box.select?.(); say('Copy this and send it to a friend.'); }
+}
+// One line the player can act on: the best thing they landed, then what to try next.
+function recap(R){
+  const up = KEYS ? 'press up' : 'flick up';
+  const next = !R.best ? `Next run: ride onto a marked ramp, then ${up} in the air to grab.`
+    : R.printsSeen > R.prints ? `Next run: land on ${R.prints ? plural(R.prints+1,'yeti print') : 'a yeti print'}.` : '';
+  return (R.best ? `Best move: ${R.best.label} at ${R.best.at.toLocaleString()} m. ` : '')+next;
+}
 function settleRun(ended){
   if(G.practice || G.settled) return null;
   G.settled = true;
@@ -3112,6 +3335,7 @@ function settleRun(ended){
   const score = scoreOf(dist,flakes,bonus), prev = S.best[diff] || 0, isBest = score > prev;
   // section is where the last playable distance lies; reached is the furthest section index of the run.
   G.result = {ended:!!ended, diff, dist, flakes, bonus, score, prev, isBest, section:sectionAt(dist), reached:secIndex(dist), seed:G.seed, saveState:'new',
+    dare:G.dare, best:G.best, prints:G.prints, printsSeen:G.printsSeen,
     // Phase 5: G.dist stops at capture (stepCaught moves only the scenery), so dist is the last playable metre.
     runId:G.runId, assisted:!!G.assisted, eased:!!G.eased, seconds:Math.round(G.time*100)/100, prevDist:S.bestDist[diff] || 0,
     achievements:achievementsOf(dist), goals:settleGoals(), reported:false};
@@ -3136,6 +3360,8 @@ function reportRun(R){
 // Retry the same payout using the last confirmed balance. Only publish it after storage confirms.
 async function saveRunResult(result){
   if(!result || !['new','failed'].includes(result.saveState)) return;
+  // A friend's challenge is just for fun: no flakes, goals or records change.
+  if(result.dare){ result.saveState = 'saved'; if(G.state === 'over') refreshResultSave(result); return; }
   result.saveState = 'saving';
   if(G.state === 'over') refreshResultSave(result);
   const wallet = S.wallet + result.flakes + result.goals.pay, goals = result.goals.state;
@@ -3165,6 +3391,8 @@ const QUOTES = {
   rock:['{r} has hit rock bottom.','The rock is fine, thanks for asking.','That rock has been there 10,000 years.'],
   log:['{r} slept like a log. On a log.','Jumping was an option.'],
   skier:['{r} made a new friend, very quickly.','The skier would like a word.'],
+  moose:['The moose had right of way.','{r} has been introduced to local wildlife.','Moose 1, {r} 0.'],
+  bear:['The bear was just out for a walk.','{r} forgot to bring a picnic.','The bear and {y} are friends now.'],
   cat:['The snowcat always wins.','{r} vs. nine tons of snowcat. Bold.'],
   ball:['Snowball fight: {y} 1, {r} 0.','{y} has a pretty good arm.'],
   swipe:['Personal space means nothing to {y}.'],
@@ -3173,6 +3401,7 @@ const QUOTES = {
 };
 let lastQuote = '';
 function lastWords(){
+  if(G.joke && !G.dare && Math.random() < .6) return `${S.yeti.name} on that trick: “I meant to do that.”`;
   const own = QUOTES[G.crashBy] || [], list = (own.length && Math.random() < .6 ? own : QUOTES.any).filter(q => q !== lastQuote);
   lastQuote = list.length ? pick(list) : QUOTES.any[0];
   return lastQuote.replaceAll('{r}',S.rider.name).replaceAll('{y}',S.yeti.name);
@@ -3201,6 +3430,8 @@ function showResults(){
   $('oFlakes').textContent = R.flakes.toLocaleString();
   $('oBonus').textContent = R.bonus.toLocaleString();
   $('oScore').textContent = R.score.toLocaleString();
+  $('oMove').textContent = recap(R); $('oMove').hidden = !$('oMove').textContent;
+  $('oShare').textContent = ''; $('shareLink').hidden = true; $('bShare').hidden = R.dist < 1;
   drawGoals('oGoals',R.goals.list);
   refreshResultSave(R);
   setState('over');
@@ -3226,17 +3457,20 @@ function refreshResultSave(R){
   $('oSave').textContent = R.saveState === 'saving' ? 'Saving run…' : R.saveState === 'failed' ? 'Could not save this run. Retry to bank your flakes and score.' : '';
   $('oBest').hidden = !readyToSpend;
   const d = DIFFS[R.diff];
-  $('oBest').textContent = (R.isBest ? `New best score on ${d.label}.` : `Best score on ${d.label}: ${R.prev.toLocaleString()}.`) +
+  $('oGoals').hidden = !!R.dare; $('bAgain').textContent = R.dare ? 'Try it again' : 'Run it back';
+  if(R.dare) $('oBest').textContent = R.dist > R.dare.target ? `Challenge beaten by ${(R.dist-R.dare.target).toLocaleString()} m!` : `${(R.dare.target-R.dist+1).toLocaleString()} m short of beating your friend.`;
+  else $('oBest').textContent = (R.isBest ? `New best score on ${d.label}.` : `Best score on ${d.label}: ${R.prev.toLocaleString()}.`) +
     (R.dist > R.prevDist ? ' Your longest run yet.' : ` Longest run: ${Math.max(R.prevDist,R.dist).toLocaleString()} m.`);
   refreshBoards();
   $('oWallet').innerHTML = `${FLAKE_SVG} Balance: ${plural(S.wallet,'flake')}` + (readyToSpend && R.flakes+R.goals.pay ? ` (+${(R.flakes+R.goals.pay).toLocaleString()})` : '');
+  if(R.dare) $('oWallet').textContent = 'Challenge runs are for bragging rights only.';
   const next = nextItem(), ready = next && next.price <= S.wallet, link = $('bOverCustom');
-  $('oNext').hidden = !readyToSpend || !next;
+  $('oNext').hidden = !readyToSpend || !next || !!R.dare;
   if(next) $('oNext').textContent = ready ? `${next.name} is ready to unlock.` : `${plural(next.price-S.wallet,'more flake')} for ${next.name}.`;
   link.textContent = ready ? `Unlock ${next.name}` : 'Customize';
   link.setAttribute('aria-label', ready ? `Unlock ${next.name} in Customize` : 'Customize rider and yeti');
 }
-function toMenu(){ dismissPreview(); resetWorld(); G.speed = 12; refreshMenu(); setState('menu'); }
+function toMenu(){ if(G.dare) dropDare(); dismissPreview(); resetWorld(); G.speed = 12; refreshMenu(); setState('menu'); }
 function pause(){
   if(G.state !== 'run') return;
   swipe = null;
@@ -3262,7 +3496,7 @@ function refreshMenu(){
   // New players see the controls; anyone who knows them sees their goals.
   $('menuHow').hidden = S.tutorialSeen; $('menuGoals').hidden = !S.tutorialSeen;
   drawGoals('menuGoals',S.goals.active.map(a => goalNow(a,false)));
-  $('menuMain').hidden = false; $('menuOffer').hidden = true;
+  $('menuMain').hidden = false; $('menuOffer').hidden = true; refreshDare();
 }
 // The menu and Customize show the same saved balance.
 function refreshWallet(){
@@ -3638,6 +3872,7 @@ function keyText(){
   $('menuHow').innerHTML = 'Arrow keys to steer, jump and tuck.<br>In the air off a ramp, press up to grab or Q and E to spin.';
   $('pauseHow').textContent = 'Ride a marked snow ramp for more airtime. Press up in the air to grab, or Q and E for a 360, which carries you further. Press again to string tricks together. Close calls and tricks fill Flow. When it\'s full, press F to send it. P pauses.';
   $('send').textContent = 'Press F to send it';
+  $('dareHow').textContent = 'Arrow keys to steer, jump and tuck.';
 }
 function wireSettings(){
   keyText();
@@ -3676,7 +3911,10 @@ function wire(){
     if(G.hold === 'miss') continueLesson(); else if(G.hold === 'done') startPractice(false,false);
   });
   $('bRetrySave').addEventListener('click', () => saveRunResult(G.result));
-  $('bAgain').addEventListener('click', startRun);
+  $('bAgain').addEventListener('click', () => { const d = G.result?.dare; if(d) rideDare(d); else startRun(); });
+  $('bShare').addEventListener('click', shareRun);
+  $('bDare').addEventListener('click', () => { if(dare && !dare.stale) rideDare(dare); });
+  $('bNoDare').addEventListener('click', () => { dropDare(); refreshMenu(); dropIn(); });
   $('bCustom').addEventListener('click', () => openCustom(null));
   $('bOverCustom').addEventListener('click', () => openCustom(nextItem()));
   $('bDone').addEventListener('click', () => { if(!buying) toMenu(); });
@@ -3776,7 +4014,7 @@ function wire(){
       else if(k === 'f' || k === 'F' || k === 'Enter'){ if(!e.repeat) sendIt(); e.preventDefault(); }
       else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
     } else if(k === 'Enter' && !e.repeat && !e.target?.closest?.('button,input') && (G.state === 'menu' || G.state === 'over')){
-      $(G.state === 'over' ? 'bAgain' : $('menuOffer').hidden ? 'bPlay' : 'bLearn').click(); e.preventDefault();
+      $(G.state === 'over' ? 'bAgain' : dare ? (dare.stale ? 'bNoDare' : 'bDare') : $('menuOffer').hidden ? 'bPlay' : 'bLearn').click(); e.preventDefault();
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
   });
   // leaving the foreground pauses a run; coming back stays on the pause screen
@@ -3828,7 +4066,7 @@ function frame(ts){
 function hear(){
   if(S.muted) return;
   const run = G.state === 'run', d = G.dist;
-  SND.update({run, song:G.practice ? 'summit' : sectionOf(d).pal, level:G.practice ? 1 : G.boost > 0 ? 3 : d < 60 ? 0 : d < 220 ? 1 : d < 600 ? 2 : 3,
+  SND.update({run, hush:run && G.launch === 'ramp' && G.jy > 0 && G.boost <= 0, song:G.practice ? 'summit' : sectionOf(d).pal, level:G.practice ? 1 : G.boost > 0 ? 3 : d < 60 ? 0 : d < 220 ? 1 : d < 600 ? 2 : 3,
     speed:run ? G.speed : 0, slide:Math.min(1,Math.abs(G.vx)/latMaxOf(G.speed)*.7+Math.abs(G.skid)*.05), air:G.jy > 0,
     danger:run && !G.practice && G.gap < .3, boost:G.boost > 0, near:G.practice || G.boost > 0 ? 0 : smooth(.55,.12,G.gap)});
 }

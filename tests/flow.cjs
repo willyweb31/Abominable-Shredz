@@ -180,6 +180,18 @@ async function main(reduced){
     assert.throws(() => game.frame(16),/draw failed/); assert.equal(game.window.frames,before+1);
     game.camera.lookAt = render; game.frame(33); assert.equal(game.window.frames,before+2);
   }
+  {
+    // Hitting an animal costs as much as a tree. It gallops off unharmed: Full Send, wax and shields only startle it.
+    const {game} = fresh({reduced}), {G} = game;
+    for(const kind of ['moose','bear']) for(const how of ['plain','shield','boost']){
+      quietRun(game); Object.assign(G,{x:0, tx:0, mercy:0, gap:1, shield:how === 'shield', boost:how === 'boost' ? 3 : 0});
+      const e = game.addEnt(kind,8,-20,{x0:8,x1:0}); for(let i=0;i<90 && !e.done;i++) tick(game);
+      assert.ok(e.done && e.fled && !e.gone,`${kind} ${how}`); assert.equal(G.gap < .9,how === 'plain'); assert.equal(G.stats.smash,0);
+      const x = e.m.position.x; fly(game,.3); assert.ok(e.m.position.x > x+.2,'It runs back the way it came');
+    }
+    // Riding by at a distance does nothing.
+    quietRun(game); Object.assign(G,{x:-3, tx:-3, mercy:0, gap:1}); const e = game.addEnt('moose',8,-20,{x0:8,x1:1.5}); fly(game,2); assert.ok(!e.fled); assert.equal(G.crash,null);
+  }
   console.log('Flow checks passed with Reduce Motion',reduced ? 'on' : 'off');
 }
 (async () => { for(const reduced of [false,true]) await main(reduced); })().catch(e => { console.error(e); process.exit(1); });

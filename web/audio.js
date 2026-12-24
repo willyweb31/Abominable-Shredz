@@ -65,9 +65,13 @@ window.FlyAudio = (() => {
     env(g,t,vol,attack,dur);
     s.connect(c); c.connect(g); g.connect(bus); s.start(t,Math.random()*1.5); s.stop(t+dur+.03);
   }
+  let hushAt = -9;
   const fx = {
     jump(t){ hiss(t,.26,.16,'bandpass',700,{to:2600,attack:.02}); osc('triangle',250,t,.2,.1,{to:560}); },
-    land(t){ osc('sine',120,t,.18,.32,{to:46}); hiss(t,.22,.2,'lowpass',1800,{to:300}); },
+    land(t,big){ osc('sine',big ? 135 : 120,t,big ? .28 : .18,big ? .46 : .32,{to:big ? 38 : 46}); hiss(t,big ? .32 : .22,big ? .28 : .2,'lowpass',big ? 2400 : 1800,{to:300}); },
+    // A fast drop lands on snow alone.
+    drop(t){ hiss(t,.2,.2,'lowpass',1600,{to:300}); },
+    print(t){ osc('sine',95,t+.02,.3,.3,{to:40}); [0,7].forEach((s,i) => osc('triangle',hz(57+s),t+.05+i*.07,.3,.12)); },
     duck(t){ hiss(t,.2,.13,'bandpass',1900,{to:500,attack:.02}); },
     // Flakes taken in a row climb a pentatonic scale.
     flake(t){
@@ -85,6 +89,7 @@ window.FlyAudio = (() => {
       for(const [f,d] of [[88,-14],[91,9],[59,0]]) osc('sawtooth',f,t,1.05,.17,{to:f*.52,attack:.09,cut:620,detune:d});
       hiss(t,.95,.24,'bandpass',420,{to:210,attack:.12,q:1.3});
     },
+    grunt(t){ for(const [d,f] of [[0,118],[.24,96]]){ osc('sawtooth',f,t+d,.2,.15,{to:f*.62,attack:.03,cut:520}); hiss(t+d,.16,.07,'bandpass',420,{attack:.03}); } },
     growl(t){ for(const f of [70,74]) osc('sawtooth',f,t,.6,.13,{to:44,attack:.08,cut:420}); hiss(t,.5,.1,'bandpass',300,{attack:.1}); },
     stomp(t,near=1){ osc('sine',72,t,.2,.05+.33*near,{to:32}); hiss(t,.12,.02+.09*near,'lowpass',420); },
     power(t){ [0,7,12].forEach((s,i) => osc('square',hz(64+s),t+i*.07,.2,.055,{cut:2600})); },
@@ -142,7 +147,8 @@ window.FlyAudio = (() => {
       ease(carve.g.gain,s.run && !s.air ? .012+.13*clamp(s.slide,0,1) : 0,.05);
       ease(carve.f.frequency,3400-1500*clamp(s.slide,0,1));
       const on = s.run && music;
-      ease(musicBus.gain,on ? .62 : 0,on ? .3 : .12);
+      ease(musicBus.gain,on ? (s.hush ? .44 : .62) : 0,on ? (s.hush ? .12 : t-hushAt < .5 ? .03 : .3) : .12);   // the music dips over a big ramp and is back on the landing
+      if(s.hush) hushAt = t;
       ease(musicTone.frequency,s.boost ? 9000 : 6200-3900*clamp(s.near,0,1),.25);
       if(!on){ playing = false; return; }
       if(!playing || nextStep < t-.25){ if(!playing) stepNo = 0; playing = true; nextStep = t+.06; }

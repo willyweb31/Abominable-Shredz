@@ -185,6 +185,26 @@ function terrain(){
       course += Math.max(runway || 0, gap);
     }
   }
+  // Animals are rare: never in the first section, at most one in a section, and the line stays well clear of the whole walk in.
+  let sections = 0, beasts = 0; const kinds = new Set();
+  for(let seed=1; seed<=150; seed++){
+    game.startRun(seed); game.clearEnts(); Object.assign(G,{nextThrow:Infinity, nextPower:Infinity});
+    const per = {}; let course = 0;
+    while(course < 3500){
+      G.dist = Math.max(0,course-135); const runway = game.spawnRow(G.dist-course,26), row = G.rowLog.at(-1), idx = Math.floor(row.course/500);
+      for(const e of G.ents.filter(e => e.kind === 'moose' || e.kind === 'bear')){
+        assert.ok(idx > 0,'No animals in the first section'); per[idx] = (per[idx] || 0)+1; kinds.add(e.kind); beasts++;
+        assert.equal(row.template,'animal'); assert.equal(row.block,null);
+        assert.ok(Math.abs(e.x0) > 8 && Math.sign(e.x0-row.px) === Math.sign(e.x1-row.px),'It never crosses the line');
+        assert.ok(Math.abs(e.x1-row.px) > 1.05+.25+1,'It stops well short of the line');
+        for(const o of G.ents) if(!['flake','shield','wax','ramp','ice'].includes(o.kind) && o !== e) assert.ok(Math.abs(o.x-row.px) > 1.2,'The line is open');
+      }
+      game.clearEnts(); course += Math.max(runway || 0,26);
+    }
+    assert.ok(Object.values(per).every(n => n === 1)); sections += 6;
+  }
+  assert.equal(kinds.size,2); assert.ok(beasts/sections > .2 && beasts/sections < .45,`${beasts} animals in ${sections} sections`);
+  console.log(`Animals: ${beasts} in ${sections} sections, about one every ${Math.round(sections*500/beasts)} m`);
   const where = t => [...(seen[t] || [])].sort().join(',');
   assert.equal(where('clearing'),'forest'); assert.equal(where('chute'),'canyon'); assert.equal(where('ice'),'canyon');
   assert.equal(where('crossing gate'),'resort'); assert.equal(where('crossing skier'),'resort');
@@ -310,12 +330,12 @@ function moves(reduced){
 const STEP = {h:1/60};
 const ease = (rate,dt) => 1-(1-rate/60)**(dt*60);
 const solid = e => !e.gone && !e.done && !['ramp','ice','flake','shield','wax'].includes(e.kind);
-const depth = e => ({tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, wall:.9}[e.kind]);
+const depth = e => ({tree:.6, rock:.7, log:.5, gate:.4, skier:.5, cat:1.8, wall:.9, moose:.6, bear:.6}[e.kind]);
 // When the bot jumps or tucks, in seconds before the obstacle arrives: as late as is safe, to keep steering.
 // A 7.6 m/s jump is 0.45 m up (log) after 0.065 s, 0.6 m (rock) after 0.09 s and 1 m (skier) from 0.18 to 0.4 s;
 // a tuck lasts 0.6 s.
 const lead = e => ({log:.13, rock:.16, skier:.27, gate:.2}[e.kind]);
-const width = e => ({tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, wall:1}[e.kind])*(e.widthScale || 1)+.25;
+const width = e => ({tree:.55, rock:.7, log:1.5, gate:1.7, skier:.45, cat:1.45, wall:1, moose:1.05, bear:.95}[e.kind])*(e.widthScale || 1)+.25;
 // Where the stepRun glide puts the rider t seconds from now while steering to tx.
 function glideAt(game, tx, until){
   const {G} = game, cap = (6+.16*G.speed)*1.5*(G.stumbleT > 0 ? .5 : 1), h = STEP.h, air = G.jy > 0 || G.vy > 0;
@@ -335,7 +355,7 @@ function nearby(game, horizon){
     const ta = -e.z/v;
     if(ta < -.1 || ta > horizon+.1) continue;
     if(e.kind === 'gate' && G.duckT > ta+.05 && G.jy === 0) continue;   // already tucked for it
-    out.push({ta, x:e.kind === 'skier' ? e.x1 : e.x, w:width(e)+.08, d:depth(e)/v+STEP.h, lead:lead(e), tuck:e.kind === 'gate'});
+    out.push({ta, x:e.x1 ?? e.x, w:width(e)+.08, d:depth(e)/v+STEP.h, lead:lead(e), tuck:e.kind === 'gate'});
   }
   return out;
 }
@@ -401,7 +421,7 @@ function replayOne(game, diff, seed, to, stats, trace, dt = 1/60){
       if(dodging || !solid(e) || e.z > 0) continue;
       const ta = -e.z/Math.max(G.speed,1);
       if(ta > .45) continue;
-      const ex = e.kind === 'skier' ? e.x1 : e.x, xAt = glideAt(game,G.tx,ta);
+      const ex = e.x1 ?? e.x, xAt = glideAt(game,G.tx,ta);
       if(Math.abs(xAt-ex) >= width(e)+.08) continue;   // the same margin as glideHits
       if(['rock','log','skier'].includes(e.kind) && grounded && ta <= lead(e)){ game.jump(); inputs.push(`jump@${G.dist.toFixed(1)}`); break; }
       if(e.kind === 'gate' && G.duckT <= 0 && grounded && ta <= lead(e)){ game.duck(); inputs.push(`tuck@${G.dist.toFixed(1)}`); break; }
