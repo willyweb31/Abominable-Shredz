@@ -155,7 +155,7 @@ window.Sculpt = (() => {
   // A riding jacket drops lower at the back than the front.
   const hem = z => -.026+.2*clamp(z,-.13,.13);
   function jacket(hood=true) {
-    const S=[ell([0,.325,-.004],[.186,.13,.118],.05),ell([0,.17,.002],[.146,.17,.112],.06),ell([0,.045,0],[.156,.08,.124],.05),
+    const S=[ell([0,.325,-.004],[.188,.133,.123],.05),ell([0,.17,.002],[.152,.172,.12],.06),ell([0,.045,0],[.156,.08,.124],.05),
       cap([-.15,.378,-.012],[.15,.378,-.012],.062,.062,.05),ell([0,.448,-.02],[.105,.05,.095],.05)];
     const arms=[-1,1].map(s => arm(s,.188,.361));
     for(const q of arms) S.push(cap(q.a,q.e,.07,.057,.045,q.up),cap(q.e,q.w,.058,.046,.02,q.low),ell(lerp3(q.e,q.w,.92),[.04,.052,.052],.025,q.low));
@@ -165,7 +165,9 @@ window.Sculpt = (() => {
     const fold=(x,y,z) => {
       const waist=step(.02,.06,y)*step(.24,.12,y)*.0042*Math.sin(y*88+1.6*Math.sin(x*17)+(z>0 ? 0 : 1.4)), s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1];
       const d=Math.hypot(x-q.e[0],y-q.e[1],z-q.e[2]), sleeve=step(.13,.05,d)*step(.2,.27,Math.abs(x))*.0058*Math.sin((x*s-.3)*112+z*30);
-      return waist+sleeve;
+      // Insulated panels: soft horizontal pillows between stitch lines, front and back, easing off toward the shoulders.
+      const pad=.0046*Math.sqrt(Math.abs(Math.sin(y*31+.5)))*step(.4,.33,y)+.0036*Math.sqrt(Math.abs(Math.sin(Math.abs(x)*30)))*step(.2,.25,Math.abs(x));
+      return waist*.7+sleeve-pad;
     };
     return {S,fold};
   }
