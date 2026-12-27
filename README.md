@@ -4,7 +4,7 @@ One mountain. One yeti. No brakes.
 
 **[Play it in your browser](https://willyweb31.github.io/Abominable-Shredz/)**: free, on a phone or a computer, with nothing to install.
 
-[![The Abominable Shredz menu: a white yeti reaches for a snowboarder on a groomed run at sunset](docs/menu.jpg)](https://willyweb31.github.io/Abominable-Shredz/)
+[![The Abominable Shredz home screen: a giant yeti with glowing eyes looms over a snowboarder under the northern lights](docs/menu.jpg)](https://willyweb31.github.io/Abominable-Shredz/)
 
 Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, hit ramps, and string tricks together while a yeti chases you downhill. Every crash lets him close the gap. When he reaches you, the run is over.
 
@@ -31,14 +31,14 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 
 ## How it's built
 
-- **Plain JavaScript and [Three.js](https://threejs.org/) (r128).** There is no framework and no build step. Three.js is bundled, so the game makes no calls to outside services.
+- **Plain JavaScript and [Three.js](https://threejs.org/) (r128).** There is no framework and no build step. Three.js and the home screen's font, Josefin Sans, are bundled, so the game makes no calls to outside services.
 - **Generated in code.** The characters, scenery, sound effects and music are all made at runtime, with no imported 3D models or audio files.
 - **Seeded courses.** The same seed always builds the same mountain, which is what makes challenge links and replay tests possible.
 - **One codebase, two targets.** The `web/` folder is the whole game. An iOS app in `ios/` wraps the same folder and adds haptics and Game Center. It has not been released.
 
 | Path | Contents |
 |---|---|
-| `web/` | The game, its bundled Three.js and the policy pages |
+| `web/` | The game, its bundled Three.js and font, and the policy pages |
 | `ios/` | The Swift app that wraps the game |
 | `tests/` | Automated checks that run in Node |
 | `v1-2d-canvas.html` | The first version, a 2D prototype |
