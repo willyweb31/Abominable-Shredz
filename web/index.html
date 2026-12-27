@@ -322,9 +322,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #menuPanel::-webkit-scrollbar{display:none}
 #menu .card{width:100%;grid-template-columns:minmax(0,1fr);margin:28px 0 0;gap:10px;padding:0 13px calc(12px + var(--sb));border-radius:24px 24px 0 0;
   background:linear-gradient(180deg,rgba(158,190,208,.86),rgba(134,168,192,.9));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 1.5px 0 0 rgba(255,255,255,.38),inset -1.5px 0 0 rgba(255,255,255,.38),0 0 13px rgba(20,48,80,.26)}
-#menu .btn{font:600 1.02rem/1 'Josefin Sans',var(--body);letter-spacing:.03em;text-transform:uppercase;color:#fff;border-radius:99px;min-height:44px;padding:4px 8px 0;text-shadow:0 1px 3px rgba(18,42,70,.55);
+:is(#menu,#pause,#over) .btn{font:600 1.02rem/1 'Josefin Sans',var(--body);letter-spacing:.03em;text-transform:uppercase;color:#fff;border-radius:99px;min-height:44px;padding:4px 8px 0;text-shadow:0 1px 3px rgba(18,42,70,.55);
   background:linear-gradient(180deg,#6289a3,#4a7089);box-shadow:inset 0 0 0 1.5px rgba(222,240,246,.6),inset 0 6px 8px -5px rgba(255,255,255,.55),0 3px 8px rgba(24,52,84,.3);transition:transform .12s,filter .12s}
-#menu .btn:active{transform:scale(.97);filter:brightness(1.12)}
+:is(#menu,#pause,#over) .btn:active{transform:scale(.97);filter:brightness(1.12)}
 #menu .btn.main{justify-self:center;width:59%;min-width:170px;min-height:56px;margin-top:-28px;font-size:1.72rem;padding-top:6px;
   background:radial-gradient(70% 90% at 72% 108%,rgba(118,222,190,.75),transparent),linear-gradient(180deg,#7da3b7,#5c87a0 55%,#527d97);box-shadow:inset 0 0 0 2px rgba(226,243,247,.75),inset 0 9px 12px -7px rgba(255,255,255,.7),0 5px 14px rgba(24,52,84,.38)}
 #menu .rates{display:flex;justify-content:space-between;gap:2px}
@@ -335,7 +335,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #menu .rate svg [fill="#2a2848"]{fill:#17233f}#menu .rate svg [fill="#3d74c9"]{fill:#2a6cb8}
 #menu .actions{grid-template-columns:1fr 1fr;gap:10px}
 #menu #bBoards{grid-column:1/-1}
-#menu button:focus-visible,#menu summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(#menu,#pause,#over) button:focus-visible,#menu summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Best score, flakes, trail notes and goals: one quiet line that opens up. */
 .more summary{display:flex;align-items:center;justify-content:center;gap:4px 10px;min-height:32px;cursor:pointer;list-style:none;font-size:.83rem;line-height:1.15;color:var(--navy);text-align:center}
 .more summary::-webkit-details-marker{display:none}
@@ -374,18 +374,47 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .big #menu header{display:none}
 .big #menuPanel{max-height:calc(100% - var(--st) - 60px);align-self:center;margin-right:0}
 .big #menu .actions,.big #menu .rates{display:grid;grid-template-columns:minmax(0,1fr)}
-.big #menu .btn{font-size:1rem}.big #menu .btn.main{font-size:1.25rem;width:80%}
+.big :is(#menu,#pause,#over) .btn{font-size:1rem}.big #menu .btn.main{font-size:1.25rem;width:80%}
 .big .corner{bottom:auto;top:calc(var(--st) + 8px)}
 .rm .aur,.rm .eyes{animation:none}
 @media (prefers-reduced-motion:reduce){.aur,.eyes{animation:none}}
 .hc #menu .card{background:#fff;box-shadow:0 0 0 2px #000}
-.hc #menu .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
+.hc :is(#menu,#pause,#over) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
 .hc #menu .rate{box-shadow:inset 0 0 0 2px #000}
 .hc #menu .rate[aria-pressed="true"]{background:#000;color:#fff}.hc #menu .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}
 .hc .corner{background:#10203b;box-shadow:0 0 0 2px #fff}
 .hc #menu{--navy:#000;--soft:#000}
-@media (prefers-contrast:more){#menu{--navy:#000;--soft:#000}#menu .card{background:#fff;box-shadow:0 0 0 2px #000}#menu .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
+@media (prefers-contrast:more){#menu{--navy:#000;--soft:#000}#menu .card{background:#fff;box-shadow:0 0 0 2px #000}:is(#menu,#pause,#over) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
   #menu .rate{box-shadow:inset 0 0 0 2px #000}#menu .rate[aria-pressed="true"]{background:#000;color:#fff}#menu .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}.corner{background:#10203b;box-shadow:0 0 0 2px #fff}}
+/* Pause and results: the home screen's glass, buttons and lettering, over the mountain. */
+#pause,#over{--ink:#13264a;--ink-2:#13264a;--ink-soft:#1d3557;--teal:#0a4149;--violet:#352f8f;--display:'Josefin Sans',var(--body);color:var(--ink)}
+#pause{background:linear-gradient(180deg,rgba(16,32,59,.86),rgba(26,74,92,.66) 55%,rgba(60,112,130,.6));-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+#pause .card.boxed,#over{background:linear-gradient(180deg,#a3c2d3,#86a8c0)}
+#pause .card.boxed{text-align:center;padding:24px 18px 18px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),0 0 18px rgba(10,26,50,.4)}
+#over{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 0 18px rgba(10,26,50,.4)}
+:is(#pause,#over) h2.big{font-weight:300;text-transform:uppercase;letter-spacing:.035em;padding-top:.12em}
+:is(#pause,#over) .eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.06em}
+#oTitle:focus{outline:none}
+:is(#pause,#over) .btn.snowy{min-height:56px;font-size:1.5rem;padding-top:6px;
+  background:radial-gradient(60% 90% at 72% 108%,rgba(118,222,190,.75),transparent),linear-gradient(180deg,#6f97ad,#4f7a94 55%,#466f89);box-shadow:inset 0 0 0 2px rgba(226,243,247,.75),inset 0 9px 12px -7px rgba(255,255,255,.7),0 5px 14px rgba(24,52,84,.38)}
+:is(#pause,#over) .btn.snowy::before,:is(#pause,#over) .btn.snowy::after{display:none}
+:is(#pause,#over) .stats3>div,:is(#pause,#over) .goals li{background:rgba(240,250,252,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65)}
+:is(#pause,#over) .stats3 dt{font-family:var(--display);font-weight:600;letter-spacing:.04em}
+:is(#pause,#over) .stats3 dd{font-weight:600;padding-top:3px}
+:is(#pause,#over) .goals .r{color:var(--violet)}
+:is(#pause,#over) .goals li::after{background:linear-gradient(90deg,#23767f,#4fc4a2) 0 0/var(--p,0%) 100% no-repeat,rgba(29,53,87,.24)}
+:is(#pause,#over) .goals li.done{background:#c9efe2}
+#over .actions{background:linear-gradient(rgba(139,172,196,0),#8bacc4 11px)}
+.big :is(#pause,#over) .btn.snowy{font-size:1.25rem}
+.hc :is(#pause,#over){--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
+.hc #pause .card.boxed,.hc #over,.hc #over .actions,.hc :is(#pause,#over) :is(.stats3>div,.goals li){background:#fff}
+.hc #pause .card.boxed,.hc :is(#pause,#over) .goals li{box-shadow:inset 0 0 0 2px #000}
+.hc :is(#pause,#over) button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+.hc :is(#pause,#over) h2.big{font-weight:600}.hc :is(#pause,#over) .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
+@media (prefers-contrast:more){:is(#pause,#over){--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
+  #pause .card.boxed,#over,#over .actions,:is(#pause,#over) :is(.stats3>div,.goals li){background:#fff}#pause .card.boxed,:is(#pause,#over) .goals li{box-shadow:inset 0 0 0 2px #000}
+  :is(#pause,#over) button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+  :is(#pause,#over) h2.big{font-weight:600}:is(#pause,#over) .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}}
 </style>
 </head>
 <body>
@@ -983,15 +1012,17 @@ const ZONES = {
     vec3 c = c0;
     fillTo(c,c2,.4-y-.35*max(0.,-p.z-.02)); line(c,(.4-y-.35*max(0.,-p.z-.02)),.0022);
     float body = step(ax,.235);
-    if(body > .5) line(c,y-.225,.0022);
+    if(body > .5) line(c,y-.25,.0022);
     float sleeve = ax-(.15+.4*clamp(.43-y,0.,.21));
     if(y > .15 && y < .43){ fillTo(c,c2,-sleeve); line(c,sleeve,.0022); }
     if(ax > .24){ fillTo(c,c1,.315-ax); line(c,ax-.315,.0022); fillTo(c,c2,.462-ax); line(c,ax-.462,.0022); if(ax > .462) c *= 1.-.16*step(.2,sin(atan(p.y-.258,p.z-.1)*22.)); }
     if(front > .5 && ax < .2){
-      float pouch = max(ax-(.128-.055*smoothstep(.075,.17,y)),max(y-.17,.004-y)); fillTo(c,c1,pouch); line(c,pouch,.0028);
-      float cord = max(abs(ax-.036)-.0055,max(y-.405,.285-y)); fillTo(c,vec3(.97),cord); line(c,cord,.0018);
+      float pouch = max(ax-(.128-.055*smoothstep(.115,.205,y)),max(y-.205,.052-y)); fillTo(c,c1,pouch); line(c,pouch,.0028);
+      float cord = max(abs(ax-.036)-.0055,max(y-.405,.3-y)); fillTo(c,vec3(.97),cord); line(c,cord,.0018);
     }
-    if(y < -.018){ c = c2; c *= 1.-.16*step(.2,sin(atan(p.x,p.z)*46.)); } line(c,y+.018,.0025);`,
+    if(y < .12){ fillTo(c,c2*(1.-.16*step(.2,sin(atan(p.x,p.z)*46.))),-.046-hem); line(c,hem+.046,.0025); }`,
+  plain:`
+    vec3 c = c0; if(y < .12){ fillTo(c,c0*.66,-.034-hem); line(c,hem+.034,.002); }`,
   shell:`
     vec3 c = c0, dark = vec3(.2,.21,.26);
     float sleeve = ax-(.15+.4*clamp(.43-y,0.,.21));
@@ -1003,7 +1034,8 @@ const ZONES = {
         vec2 h = vec2(ax-.125,y-.045); float hand = max(abs(h.x+h.y*.42)-.0055,abs(h.y)-.05); fillTo(c,dark,hand);
         fillTo(c,dark,max(abs(p.x+.09)-.026,abs(y-.325)-.0075));
       }
-      line(c,y+.055,.0018);
+      if(y < .12) line(c,hem+.026,.0018);
+      if(front < .5) line(c,max(ax,lo),.0016);   // a seam down the back
     } else {
       line(c,max(ax-.34,-1.),.0018);
       fillTo(c,dark,max(abs(p.x-.275)-.022,abs(p.z-.05)-.024));
@@ -1011,21 +1043,22 @@ const ZONES = {
     }
     if(y > .15 && y < .43) line(c,sleeve,.0022);`
 };
-const zoned = (zone,c,panel,grey) => MAT['zone'+zone+c+panel+grey] ||= Object.assign(real('shell',{color:c,vertexColors:true,skinning:true}),{userData:{kind:'shell',zone,panel:new THREE.Color(panel),grey:new THREE.Color(grey)}});
+const zoned = (zone,c,panel,grey,hem) => MAT['zone'+zone+c+panel+grey] ||= Object.assign(real('shell',{color:c,vertexColors:true,skinning:true}),{userData:{kind:'shell',zone,panel:new THREE.Color(panel),grey:new THREE.Color(grey),hem:[hem.a,hem.b,hem.across,[hem.drop,0,0,0]].map(v => new THREE.Vector4(...v))}});
 function flat(m){
-  const {kind,zone,panel,grey} = m.userData, key = 'flat'+m.uuid; if(MAT[key]) return MAT[key];
+  const {kind,zone,panel,grey,hem} = m.userData, key = 'flat'+m.uuid; if(MAT[key]) return MAT[key];
   const f = MAT[key] = new THREE.MeshToonMaterial({color:m.color, map:m.map, vertexColors:m.vertexColors, skinning:m.skinning, side:m.side, alphaTest:m.alphaTest});
   const shine = {gloss:1,mirror:2,metal:1,leather:.6}[kind] || 0, own = !!m.userData.own || m.color.getHex() === 0xffffff && !m.map;   // white means the shape carries its own painted colors
   f.extensions = {derivatives:true};
   f.onBeforeCompile = q => {
-    Object.assign(q.uniforms,{kSun:SKY.sun, uShine:{value:shine}, uOwn:{value:own ? 1 : 0}, uC1:{value:panel || null}, uC2:{value:grey || null}});
+    Object.assign(q.uniforms,{kSun:SKY.sun, uShine:{value:shine}, uOwn:{value:own ? 1 : 0}, uC1:{value:panel || null}, uC2:{value:grey || null}, uHem:{value:hem || []}});
     q.vertexShader = 'varying vec3 vRest;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest = position;');
     q.fragmentShader = `varying vec3 vRest; uniform vec3 kSun; uniform float uShine,uOwn;
       float stepAt(float e,float v){ float w = fwidth(v)*.75+.0001; return smoothstep(e-w,e+w,v); }
-      ${zone ? `uniform vec3 uC1,uC2; float gPx;
+      ${zone ? `uniform vec3 uC1,uC2; uniform vec4 uHem[4]; float gPx;
       void fillTo(inout vec3 c,vec3 to,float d){ c = mix(to,c,smoothstep(-gPx*.5,gPx*.5,d)); }
       void line(inout vec3 c,float d,float w){ c = mix(vec3(.082,.086,.12),c,smoothstep(w-gPx*.5,w+gPx*.5,abs(d))); }
-      vec3 zones(vec3 p,vec3 c0,vec3 c1,vec3 c2){ gPx = length(fwidth(p))*.75; float ax = abs(p.x), y = p.y, front = step(0.,p.z); ${ZONES[zone]} return c; }` : ''}
+      vec3 zones(vec3 p,vec3 c0,vec3 c1,vec3 c2){ gPx = length(fwidth(p))*.75; float ax = abs(p.x), y = p.y, front = step(0.,p.z); vec4 q = vec4(p,1.);
+        float hem = max(-uHem[3].x-p.y,mix(dot(uHem[0],q),dot(uHem[1],q),smoothstep(-.07,.07,dot(uHem[2],q)))); ${ZONES[zone]} return c; }` : ''}
       `+q.fragmentShader
       .replace('#include <color_fragment>',`float open = 1.;
         #ifdef USE_COLOR
@@ -1755,21 +1788,29 @@ function buildRider(r){
     arms.push({a,elbow,s,mitten:modern ? mitten(cuff,s,modern.trim(r),modern.glove) : mitten(cuff,s,jacked ? r.jacket : sh(r.jacket,.5))});
   }
   // One skin runs from the hem to both wrists. Seams, zips and stripes lie on it and bend with it.
-  const style=jacked ? 'muscle' : modern ? r.jacketStyle : 'jacket', torso=jacked ? SC.muscle() : modern ? SC.boxy(style==='hoodie') : SC.jacket(!COATS[r.jacketStyle]), bones=[upper,arms[0].a,arms[0].elbow,arms[1].a,arms[1].elbow];
-  const wear=(key,path,half,c,opt={})=>SC.skin(geo(style+key,()=>SC.band(torso.S,path,half,{fold:torso.fold,bones:5,...opt})),cloth(c,true,opt.shine || 9),upper,bones);
+  const style=jacked ? 'muscle' : modern ? r.jacketStyle : 'jacket', coat=COATS[r.jacketStyle], loose=!jacked && !coat, bones=[upper,arms[0].a,arms[0].elbow,arms[1].a,arms[1].elbow];
+  let torso=jacked ? SC.muscle() : modern ? SC.boxy(style==='hoodie') : SC.jacket(!coat,loose);
+  if(loose){
+    // Crouch the hips first, with the arms at rest, so the jacket is cut to hang over the thighs and is bound to them too.
+    pose({upper,legs,arms,head:{rotation:new THREE.Euler()}},.3,0); for(const {a,elbow} of arms){ a.rotation.set(0,0,0); elbow.rotation.set(0,0,0); }
+    root.updateMatrixWorld(true);
+    const into=new THREE.Matrix4().copy(upper.matrixWorld).invert().multiply(body.matrixWorld), at=v=>v.clone().applyMatrix4(into).toArray(), e=new THREE.Matrix4().copy(into).invert().elements;
+    torso=SC.drape(torso,legs.map(({hip,knee})=>({h:at(hip),k:at(knee)})),[e[0],e[4],e[8],e[12]],...(style==='hoodie' ? [.05,.075] : style==='shell' ? [.085,.1] : [.06,.085]),style==='hoodie');
+    bones.push(legs[0].thigh,legs[1].thigh);
+  }
+  const wear=(key,path,half,c,opt={})=>SC.skin(geo(style+key,()=>SC.band(torso.S,path,half,{fold:torso.fold,bones:bones.length,...opt})),cloth(c,true,opt.shine || 9),upper,bones);
   const ring=(y,rad)=>Array.from({length:16},(_,i)=>[Math.sin(i*TAU/16)*rad,y,Math.cos(i*TAU/16)*rad*.8]);
-  const spots=r.jacketStyle==='rockstar', coat=COATS[r.jacketStyle]; let tails=null;
+  const spots=r.jacketStyle==='rockstar'; let tails=null;
   if(spots) SC.skin(geo('leopardSkin',()=>SC.mesh(torso.S,{cell:.0084,fold:torso.fold,bones:5,paint:leopard})),cloth('#ffffff',true,5),upper,bones);
-  else SC.skin(geo(style+(coat ? 'Coat' : '')+'Skin',()=>SC.mesh(torso.S,{cell:jacked ? .0105 : .0118,fold:torso.fold,bones:5,reach:jacked ? .032 : .05,ao:jacked ? 1.15 : 1,
-    paint:jacked ? null : (x,y,z)=>1-.22*SC.step(.05,.0,y)})),modern ? zoned(style,r.jacket,r.panel,GREY) : cloth(jacked ? r.skin : r.jacket,true,jacked ? 24 : 9,jacked ? 0x4a3830 : 0x2a2733),upper,bones);
+  else SC.skin(geo(style+(coat ? 'Coat' : '')+'Skin',()=>SC.mesh(torso.S,{cell:jacked ? .0105 : .0118,fold:torso.fold,bones:bones.length,soft:loose ? .03 : .022,reach:jacked ? .032 : .05,ao:jacked ? 1.15 : 1,
+    paint:jacked || loose ? null : (x,y,z)=>1-.22*SC.step(.05,.0,y)})),loose ? zoned(modern ? style : 'plain',r.jacket,r.panel,GREY,torso.hem) : cloth(jacked ? r.skin : r.jacket,true,jacked ? 24 : 9,jacked ? 0x4a3830 : 0x2a2733),upper,bones);
   if(jacked){
     for(const s of [-1,1]) wear('Brace'+s,[[s*.085,.02,.13],[s*.098,.17,.14],[s*.112,.32,.17],[s*.108,.42,.09],[s*.1,.44,-.03],[s*.092,.36,-.15],[s*.066,.2,-.15],[s*.05,.03,-.13]],.0125,r.jacket,{steps:48,lift:.004,thick:.003});
     wear('Waist',ring(.022,.17),.02,sh(r.pants,.62),{close:true,steps:50,lift:.005,thick:.005});
   } else if(modern) ;   // its seams, zips and pockets are drawn on, not added
   else if(coat) tails=coat(upper,arms,r,(key,...more)=>wear(r.jacketStyle+key,...more),ring);
   else {
-    wear('Hem',ring(0,.19).map(([x,,z])=>[x,SC.hem(z)+.021,z]),.017,sh(r.jacket,.6),{close:true,steps:56,lift:.002,thick:.007});
-    wear('Zip',[[0,.03,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.0062,sh(r.jacket,.34),{steps:30,lift:.003,across:2});
+    wear('Zip',[[0,.05,.16],[0,.14,.15],[0,.26,.15],[0,.36,.14],[0,.435,.1]],.0062,sh(r.jacket,.34),{steps:30,lift:.003,across:2});
     for(const s of [-1,1]) wear('Pocket'+s,[[s*.058,.238,.13],[s*.08,.2,.12],[s*.094,.165,.11]],.0055,sh(r.jacket,.45),{steps:12,lift:.0025,across:2});
     if(r.jacketStyle==='racing'){
       const stripe=new THREE.Color(r.jacket).getHSL({}).l>.62 ? '#2a2848' : '#f8f6fb';
@@ -1800,14 +1841,16 @@ function buildRider(r){
   root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs,tails};
   // The pants are sculpted in a relaxed crouch, then bound there: hips follow the torso, thighs and shins follow the knees.
   pose(root.userData,.3,0); root.updateMatrixWorld(true);
-  const baggy=!coat && !jacked;
+  const baggy=loose;
   const pants=()=>{
     const q=new THREE.Matrix4().copy(body.matrixWorld).invert().multiply(upper.matrixWorld), hipAt=(...p)=>V3(...p).applyMatrix4(q).toArray(), S=[];
     S.push(SC.ell(hipAt(0,.005,0),[.142,.075,.104],.05,0,[.28,-.57,-.13]),SC.ell(hipAt(0,-.045,-.004),[.126,.07,.088],.06,0));
     legs.forEach(({ankle,knee,hip,s},i)=>{ const a=ankle.toArray(), k=knee.toArray(), h=hip.toArray(), low=[a[0],a[1]+.02,a[2]-.008];
-      if(baggy){ S.push(SC.cap(h,k,.112,.106,.05,1+i*2),SC.cap(k,low,.103,.108,.04,2+i*2),SC.ell([low[0],low[1]-.004,low[2]],[.116,.05,.122],.03,2+i*2)); return; }
+      if(baggy){ S.push(SC.cap(h,k,.102,.102,.05,1+i*2),SC.cap(k,low,.1,.106,.06,2+i*2),SC.ell([low[0],low[1]-.004,low[2]],[.114,.05,.12],.03,2+i*2)); return; }
       S.push(SC.cap(h,k,.095,.083,.05,1+i*2),SC.cap(k,low,.081,.086,.04,2+i*2),SC.ell([k[0],k[1]+.004,k[2]+.012],[.08,.074,.073],.04,2+i*2),SC.ell([low[0],low[1]+.004,low[2]],[.09,.052,.096],.035,2+i*2)); });
     const fold=(x,y,z)=>{ const {knee,ankle}=legs[x<0 ? 0 : 1], d=Math.hypot(x-knee.x,y-knee.y,z-knee.z), e=y-ankle.y;
+      if(baggy){ const back=SC.step(.02,-.06,z-knee.z), stack=SC.step(.13,.07,e);
+        return .009*Math.sin((y-knee.y)*78)*back*SC.step(.12,.03,d)+.0085*Math.sin(e*92+x*9+(z-ankle.z)*8)*stack; }
       // Loose cloth: bunched behind the knee, stacked over the boot and dragged into long diagonal folds down the leg.
       const drag=Math.sin(y*30+Math.atan2(x-knee.x,z-knee.z)*2+(x<0 ? 1.7 : 0));
       return .0068*Math.sin(y*92+x*26+z*18)*SC.step(.14,.03,d)+.0062*Math.sin(y*104+z*30+x*12)*SC.step(.14,.05,e)-.0055*Math.max(0,drag)**3*SC.step(.04,.13,d); };
@@ -1818,7 +1861,7 @@ function buildRider(r){
   // Cargo pockets sit on the outside of each thigh and ride with it.
   if(baggy) legs.forEach(({s,knee,hip},i)=>{
     const along=V3().subVectors(hip,knee).normalize(), e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,along)), rot=[e.x,e.y,e.z];
-    const c=knee.clone().lerp(hip,.4); c.x+=s*.1; const top=c.clone().addScaledVector(along,.052); top.x+=s*.006;
+    const c=knee.clone().lerp(hip,.3); c.x+=s*.1; const top=c.clone().addScaledVector(along,.052); top.x+=s*.006;
     SC.skin(geo('cargo'+s,()=>SC.mesh([SC.box(c.toArray(),[.03,.07,.062],.02,.02,1+i*2,rot)],{cell:.0105,bones:5,ao:.3})),cloth(lt(r.pants,new THREE.Color(r.pants).getHSL({}).l>.5 ? .45 : .14),true),body,legBones);
     SC.skin(geo('cargoFlap'+s,()=>SC.mesh([SC.box(top.toArray(),[.034,.026,.069],.012,.02,1+i*2,rot)],{cell:.0085,bones:5,ao:.3})),cloth(modern ? r.panel : lt(r.pants,.42),true),body,legBones);
   });
@@ -2765,6 +2808,7 @@ function updateMountainView(distance){
   let from = sectionOf(distance), to = from, k = 0, boundary = 0;
   if(local >= SECTION_LEN-BLEND){ boundary = (i+1)*SECTION_LEN; to = sectionOf(boundary); k = smooth(-BLEND,BLEND,local-SECTION_LEN); }
   else if(i > 0 && local < BLEND){ boundary = i*SECTION_LEN; from = sectionOf(boundary-1); k = smooth(-BLEND,BLEND,local); }
+  if(G.state === 'over'){ from = to = NIGHT.forest; k = boundary = 0; }   // results are read under the home screen's aurora
   blendPalette(PALETTES[from.pal],PALETTES[to.pal],k);
   const P = VIEW, gust = distance > 0 ? gustAmount() : 0;
   scene.fog.color.copy(P.fog); scene.fog.near = P.near; scene.fog.far = P.far;
@@ -3886,7 +3930,7 @@ function setState(st){
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
   if(st !== 'run'){ $('send').hidden = $('call0').hidden = $('call1').hidden = true; hudC.cs = false; }
   if(st === 'menu' || st === 'over' || st === 'custom'){ $('vignette').style.opacity = $('rush').style.opacity = 0; hudC.v = 0; }
-  $('themeColor').setAttribute('content', st === 'menu' ? '#10203b' : '#f1eef5');   // the browser's own bars follow the screen
+  $('themeColor').setAttribute('content', st === 'menu' || st === 'pause' || st === 'over' ? '#10203b' : '#f1eef5');   // the browser's own bars follow the screen
   if(st === 'menu') homeFrames = 3;
   native({type:'state', state:st});   // the shell hides the home indicator and defers edge gestures during a run
   refreshLesson();

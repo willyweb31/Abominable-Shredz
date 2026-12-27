@@ -35,4 +35,18 @@ const plain = o => JSON.parse(JSON.stringify(o));
   game.looks({jacketStyle:'shell',panel:'#e8562a'},{}); const n = game.geoCount();
   game.looks({panel:'#6e5bc9'},{}); assert.equal(game.geoCount(),n);
 }
+{ // Results sit under the aurora whatever section the run ended in, and the next run gets its own sky back.
+  const game = load({storage:memoryStorage(), saved:{tutorialSeen:true}});
+  game.startRun(); game.G.dist = 842; game.render(0); assert.equal(game.VIEW.aurora,0);
+  game.pause(); game.endRun(); game.render(0); assert.equal(game.G.state,'over'); assert.equal(game.VIEW.aurora,1);
+  game.startRun(); game.render(0); assert.equal(game.VIEW.aurora,0);
+}
+{ // Free jackets hang over the hips, so their cloth follows the thighs as well as the torso and arms.
+  const game = load({storage:memoryStorage()});
+  for(const jacketStyle of ['shell','hoodie','plain','racing']){
+    const u = game.looks({jacketStyle},{}).rider.userData, thighs = u.legs.map(l => l.thigh);
+    const cloth = meshes(u.upper).find(o => o.isSkinnedMesh && thighs.every(t => o.skeleton.bones.includes(t)));
+    assert.ok(cloth,jacketStyle); assert.ok(cloth.geometry.attributes.skinIndex.array.some(i => i >= 5),jacketStyle);
+  }
+}
 console.log('Look checks passed');

@@ -154,13 +154,13 @@ window.Sculpt = (() => {
   const lerp3 = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
   // A riding jacket drops lower at the back than the front.
   const hem = z => -.026+.2*clamp(z,-.13,.13);
-  function jacket(hood=true) {
+  function jacket(hood=true,open=false) {
     const S=[ell([0,.325,-.004],[.188,.133,.123],.05),ell([0,.17,.002],[.152,.172,.12],.06),ell([0,.045,0],[.156,.08,.124],.05),
       cap([-.15,.378,-.012],[.15,.378,-.012],.062,.062,.05),ell([0,.448,-.02],[.105,.05,.095],.05)];
     const arms=[-1,1].map(s => arm(s,.188,.361));
     for(const q of arms) S.push(cap(q.a,q.e,.07,.057,.045,q.up),cap(q.e,q.w,.058,.046,.02,q.low),ell(lerp3(q.e,q.w,.92),[.04,.052,.052],.025,q.low));
     if(hood) S.push(ell([0,.418,-.105],[.142,.062,.075],.035,0,[.35,0,0]),cut(ell([0,.47,-.09],[.085,.05,.05]),.03));   // the hood, folded down
-    if(hood) S.push(ell([0,.0,-.024],[.163,.088,.124],.05),keep({bone:0,f:(x,y,z) => hem(z)-y},.018)); else S.push(keep(above(.006),.018));
+    if(open) S.push(ell([0,.02,-.01],[.163,.09,.128],.05)); else if(hood) S.push(ell([0,.0,-.024],[.163,.088,.124],.05),keep({bone:0,f:(x,y,z) => hem(z)-y},.018)); else S.push(keep(above(.006),.018));
     // Cloth gathers at the elbows and the waist, and nowhere else.
     const fold=(x,y,z) => {
       const waist=step(.02,.06,y)*step(.24,.12,y)*.0042*Math.sin(y*88+1.6*Math.sin(x*17)+(z>0 ? 0 : 1.4)), s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1];
@@ -173,11 +173,10 @@ window.Sculpt = (() => {
   }
   // The modern outfits: a boxy hoodie, gathered at a ribbed hem, or a straight, longer shell. Same skeleton, roomier cloth.
   function boxy(hoodie) {
-    const S=[ell([0,.325,-.002],[.206,.138,.14],.05),box([0,.16,0],[.196,.21,.14],.1,.06),cap([-.155,.374,-.01],[.155,.374,-.01],.072,.072,.05)];
+    const S=[ell([0,.325,-.002],[.206,.138,.14],.05),box([0,.18,0],[.19,.19,.138],.1,.06),cap([-.155,.374,-.01],[.155,.374,-.01],.072,.072,.05)];
     const arms=[-1,1].map(s => arm(s,.188,.361));
     for(const q of arms) S.push(cap(q.a,q.e,.088,.077,.04,q.up),cap(q.e,q.w,.078,.066,.025,q.low),ell(lerp3(q.e,q.w,.72),[.05,.074,.074],.03,q.low));
     S.push(ell([0,.43,-.095],[.165,.078,.095],.035,0,[.35,0,0]),ell([0,.448,.0],[.146,.062,.135],.04),cut(ell([0,.52,.02],[.112,.09,.112]),.025));
-    if(hoodie) S.push(keep(above(-.03),.03),box([0,-.045,0],[.172,.034,.124],.03,.014)); else S.push(box([0,.0,0],[.2,.1,.146],.08,.05),keep(above(-.082),.014));
     // A few big folds: pulled across the elbows and sagging over the waist.
     const fold=(x,y,z) => {
       const s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1], d=Math.hypot(x-q.e[0],y-q.e[1],z-q.e[2]), sleeve=step(.15,.05,d)*step(.21,.28,Math.abs(x));
@@ -185,6 +184,22 @@ window.Sculpt = (() => {
       return .0085*sleeve*Math.sin((x*s-.3)*74+z*26)+.0062*waist*Math.sin(y*58+x*15*s+(z>0 ? 0 : 1.7));
     };
     return {S,fold};
+  }
+  // Lets a jacket hang over the hips. legs gives each hip and knee in the torso's space; the cloth runs on over the top of
+  // both thighs, follows them (bones 5 and 6) and ends in one hem that crosses each thigh squarely, `long` metres
+  // below the hip, and hangs no lower than `drop` behind, so the seat stays flat.
+  function drape(torso,legs,across,long,drop,rib) {
+    const L=legs.map(({h,k}) => { const d=V(k[0]-h[0],k[1]-h[1],k[2]-h[2]).normalize().toArray(); return {h,d,w:-(d[0]*h[0]+d[1]*h[1]+d[2]*h[2])-long}; }), [A,B]=L;
+    const past=(x,y,z) => { const t=step(-.07,.07,across[0]*x+across[1]*y+across[2]*z+across[3]);   // how far past the hem a point is
+      return Math.max(-drop-y,(A.d[0]*x+A.d[1]*y+A.d[2]*z+A.w)*(1-t)+(B.d[0]*x+B.d[1]*y+B.d[2]*z+B.w)*t); };
+    const S=[...torso.S,box([0,.0,.004],[.186,.14,.13],.085,.05)];
+    L.forEach(({h,d},i) => S.push(cap(h,h.map((v,j) => v+d[j]*(long+.12)),.112,.118,.045,5+i)));
+    S.push(keep({bone:0,f:(x,y,z) => past(x,y,z)-Math.max(0,y-.03)*4},.012));
+    const base=torso.fold, fold=(x,y,z) => {
+      const p=y < .12 ? past(x,y,z) : -1, low=step(.12,.03,y);
+      return base(x,y,z)*(1-low)+(rib ? .016*step(-.056,-.04,p)*low : 0);
+    };
+    return {S,fold,hem:{a:[...A.d,A.w],b:[...B.d,B.w],across,drop}};
   }
   // Bare muscle for the Jacked Pack, over the same skeleton with wider shoulders.
   function muscle() {
@@ -204,5 +219,5 @@ window.Sculpt = (() => {
     S.push(cut(cap([0,.285,.17],[0,.375,.158],.009),.022),cut(cap([0,.1,-.142],[0,.4,-.158],.012),.03),cut(ell([0,.092,.13],[.007,.01,.02]),.01));
     return {S,fold:null};
   }
-  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,boxy,muscle};
+  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,boxy,drape,muscle};
 })();
