@@ -124,9 +124,8 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .stats3 dd{margin:0;font-family:var(--display);font-weight:900;font-size:1.45rem;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* customizer and game over: a bottom sheet under a 3D preview in the top 40% */
-#custom,#over{inset:40% 0 0 0;padding-top:18px;background:rgba(251,250,253,.99);border-top:2px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 0 rgba(42,40,72,.06)}
-#over{inset:42% 0 0 0}
-#custom .card.boxed,#over .card.boxed{background:transparent;border:0;padding:0;margin:0 auto;box-shadow:none}
+#custom{inset:40% 0 0 0;padding-top:18px;background:rgba(251,250,253,.99);border-top:2px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 0 rgba(42,40,72,.06)}
+#custom .card.boxed{background:transparent;border:0;padding:0;margin:0 auto;box-shadow:none}
 
 /* Phase 3: flakes, combos, practice and unlocks */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -182,16 +181,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .goals .r svg{width:12px;height:12px}
 .goals li.done{background:#d3efe8;color:#17595c}
 /* Results stay short enough that Run it back is on screen without scrolling, and it sticks if they are not. */
-#over .card{gap:9px}
-#over h2.big{font-size:clamp(1.9rem,8.4vw,2.6rem)}
-#over .story{font-size:.95rem;line-height:1.3}
-#over #oShare:empty{display:none}
 #shareLink{width:100%;padding:10px 12px;border:2px solid var(--ink-soft);border-radius:12px;font:inherit;font-size:.9rem;color:var(--ink);background:#fff}
-#over .best{font-size:.9rem;line-height:1.3}
-#over .purse-line{font-size:.86rem}
-#over .how:empty{display:none}
-#over .actions{position:sticky;bottom:calc(-1*(var(--sb) + 16px));padding:6px 0 calc(var(--sb) + 12px);margin-bottom:calc(-1*var(--sb) - 12px);background:linear-gradient(rgba(251,250,253,0),#fbfafd 10px)}
-@media (max-height:730px){#over .story{display:none}#over .eyebrow{font-size:.7rem}#over .card{gap:7px}}
 @media (prefers-reduced-motion:reduce){.send{animation:none}.call{animation-duration:.8s;animation-timing-function:steps(1)}.flow-fill{transition:none}}
 /* Settings, the policy reader and accessibility options (applyOpts sets rm, hc, big and padded on <html>) */
 .rm .send,.rm h1 span,.rm .gap.danger{animation:none}
@@ -242,9 +232,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .big .btn{font-size:1.15rem}.big .btn.small{font-size:1rem}
 .big .tabs button{letter-spacing:0}
 .big .sw{width:56px;height:56px}
-.big #custom,.big #over{inset:24% 0 0 0}
-.big #over .actions{position:static}
-.big #over .story{display:block}
+.big #custom{inset:24% 0 0 0}
 .big .dist{font-size:42px}.big .sub{font-size:22px}.big #hSection{font-size:17px}.big .chip{font-size:17px}
 .big .gap-lab{font-size:17px;letter-spacing:.04em}.big .gap{width:100%}.big .flow{font-size:16px}
 .big .icon.text{font-size:18px}
@@ -268,9 +256,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .icon,.hud-row>div:first-child,.gap,.cue{background:var(--glass);box-shadow:var(--edge),0 0 0 1px rgba(70,64,130,.12),0 4px 12px rgba(52,48,110,.16)}
 .cue.hold{box-shadow:0 0 0 3px var(--violet),var(--cool)}
 .gap-fill{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 60%)}
-.card.boxed,#custom,#over{background:var(--glass)}
+.card.boxed,#custom{background:var(--glass)}
 .card.boxed{box-shadow:var(--edge),var(--cool)}
-#custom,#over{background:linear-gradient(180deg,#fff,#eef0fb);border-top:0;box-shadow:inset 0 2px 0 #fff,0 -8px 24px rgba(52,48,110,.22)}
+#custom{background:linear-gradient(180deg,#fff,#eef0fb);border-top:0;box-shadow:inset 0 2px 0 #fff,0 -8px 24px rgba(52,48,110,.22)}
 .lab svg{height:.95em;width:auto;margin-right:.5em;vertical-align:-.08em;color:#3e3a5c}
 .chipb[aria-pressed="true"],.tabs button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,#35325c,#1c1a36)}
 .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}.rate[aria-pressed="true"] svg [fill="#3d74c9"]{fill:#6fa8ff}
@@ -284,22 +272,21 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .goals li.done::after{background:linear-gradient(90deg,#1f8f86,#3fc6b0)}
 .stats3>div{padding:7px 8px;border-radius:12px;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(70,64,130,.12)}
 .stats3.four dt{letter-spacing:.02em}
-#over .actions{padding-top:18px;background:linear-gradient(rgba(243,244,252,0),#f3f4fc 11px)}
 @media (max-height:730px){.goals li::after{height:4px}.goals li{row-gap:2px}.btn.snowy::before,.btn.snowy::after{top:-5px}}
 /* Computers, tablets and sideways phones: one wide floating panel, which leaves more of the mountain in view. */
 @media (min-width:760px){
-  html:not(.big) #custom,html:not(.big) #over{left:50%;right:auto;width:min(94%,620px);transform:translateX(-50%)}
+  html:not(.big) #custom{left:50%;right:auto;width:min(94%,620px);transform:translateX(-50%)}
 }
 /* High contrast keeps plain solid surfaces. */
 .hc{--glass:#fff}
 .hc .btn{background:var(--cta);text-shadow:none}.hc .btn.ghost{background:#fff;box-shadow:inset 0 0 0 2px #000}
 .hc .btn.snowy::before,.hc .btn.snowy::after{display:none}
-.hc #custom,.hc #over{background:#fff}
+.hc #custom{background:#fff}
 .hc .chipb{background:#fff;box-shadow:inset 0 0 0 2px #000}
 .hc .chipb[aria-pressed="true"],.hc .tabs button[aria-selected="true"]{background:#000;color:#fff;border-color:#000}
 .hc .goals li::after{background:linear-gradient(90deg,#3b2a94,#3b2a94) 0 0/var(--p,0%) 100% no-repeat,#8d8ba0}
 @media (prefers-contrast:more){:root{--glass:#fff}.btn{background:var(--cta);text-shadow:none}.btn.ghost{background:#fff;box-shadow:inset 0 0 0 2px #000}.btn.snowy::before,.btn.snowy::after{display:none}
-  #custom,#over{background:#fff}.chipb{background:#fff;box-shadow:inset 0 0 0 2px #000}.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]{background:#000;color:#fff}}
+  #custom{background:#fff}.chipb{background:#fff;box-shadow:inset 0 0 0 2px #000}.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]{background:#000;color:#fff}}
 @media (prefers-reduced-motion:reduce){.toast{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}.rate,.btn,.sw{transition:none}h1 span,.gap.danger{animation:none}}
 /* ---------- home screen: aurora night, after docs/IMG_1482.png ---------- */
 @font-face{font-family:'Josefin Sans';font-weight:300;src:url(vendor/josefin-300.woff2) format('woff2');font-display:block}
@@ -386,35 +373,105 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .hc #menu{--navy:#000;--soft:#000}
 @media (prefers-contrast:more){#menu{--navy:#000;--soft:#000}#menu .card{background:#fff;box-shadow:0 0 0 2px #000}:is(#menu,#pause,#over) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
   #menu .rate{box-shadow:inset 0 0 0 2px #000}#menu .rate[aria-pressed="true"]{background:#000;color:#fff}#menu .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}.corner{background:#10203b;box-shadow:0 0 0 2px #fff}}
-/* Pause and results: the home screen's glass, buttons and lettering, over the mountain. */
-#pause,#over{--ink:#13264a;--ink-2:#13264a;--ink-soft:#1d3557;--teal:#0a4149;--violet:#352f8f;--display:'Josefin Sans',var(--body);color:var(--ink)}
+/* Pause: the home screen's glass, buttons and lettering, over the mountain. */
+#pause{--ink:#13264a;--ink-2:#13264a;--ink-soft:#1d3557;--teal:#0a4149;--violet:#352f8f;--display:'Josefin Sans',var(--body);color:var(--ink)}
 #pause{background:linear-gradient(180deg,rgba(16,32,59,.86),rgba(26,74,92,.66) 55%,rgba(60,112,130,.6));-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
-#pause .card.boxed,#over{background:linear-gradient(180deg,#a3c2d3,#86a8c0)}
+#pause .card.boxed{background:linear-gradient(180deg,#a3c2d3,#86a8c0)}
 #pause .card.boxed{text-align:center;padding:24px 18px 18px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),0 0 18px rgba(10,26,50,.4)}
-#over{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 0 18px rgba(10,26,50,.4)}
-:is(#pause,#over) h2.big{font-weight:300;text-transform:uppercase;letter-spacing:.035em;padding-top:.12em}
-:is(#pause,#over) .eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.06em}
-#oTitle:focus{outline:none}
-:is(#pause,#over) .btn.snowy{min-height:56px;font-size:1.5rem;padding-top:6px;
+#pause h2.big{font-weight:300;text-transform:uppercase;letter-spacing:.035em;padding-top:.12em}
+#pause .eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.06em}
+#pause .btn.snowy{min-height:56px;font-size:1.5rem;padding-top:6px;
   background:radial-gradient(60% 90% at 72% 108%,rgba(118,222,190,.75),transparent),linear-gradient(180deg,#6f97ad,#4f7a94 55%,#466f89);box-shadow:inset 0 0 0 2px rgba(226,243,247,.75),inset 0 9px 12px -7px rgba(255,255,255,.7),0 5px 14px rgba(24,52,84,.38)}
-:is(#pause,#over) .btn.snowy::before,:is(#pause,#over) .btn.snowy::after{display:none}
-:is(#pause,#over) .stats3>div,:is(#pause,#over) .goals li{background:rgba(240,250,252,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65)}
-:is(#pause,#over) .stats3 dt{font-family:var(--display);font-weight:600;letter-spacing:.04em}
-:is(#pause,#over) .stats3 dd{font-weight:600;padding-top:3px}
-:is(#pause,#over) .goals .r{color:var(--violet)}
-:is(#pause,#over) .goals li::after{background:linear-gradient(90deg,#23767f,#4fc4a2) 0 0/var(--p,0%) 100% no-repeat,rgba(29,53,87,.24)}
-:is(#pause,#over) .goals li.done{background:#c9efe2}
-#over .actions{background:linear-gradient(rgba(139,172,196,0),#8bacc4 11px)}
-.big :is(#pause,#over) .btn.snowy{font-size:1.25rem}
-.hc :is(#pause,#over){--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
-.hc #pause .card.boxed,.hc #over,.hc #over .actions,.hc :is(#pause,#over) :is(.stats3>div,.goals li){background:#fff}
-.hc #pause .card.boxed,.hc :is(#pause,#over) .goals li{box-shadow:inset 0 0 0 2px #000}
-.hc :is(#pause,#over) button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
-.hc :is(#pause,#over) h2.big{font-weight:600}.hc :is(#pause,#over) .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
-@media (prefers-contrast:more){:is(#pause,#over){--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
-  #pause .card.boxed,#over,#over .actions,:is(#pause,#over) :is(.stats3>div,.goals li){background:#fff}#pause .card.boxed,:is(#pause,#over) .goals li{box-shadow:inset 0 0 0 2px #000}
-  :is(#pause,#over) button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
-  :is(#pause,#over) h2.big{font-weight:600}:is(#pause,#over) .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}}
+#pause .btn.snowy::before,#pause .btn.snowy::after{display:none}
+#pause .stats3>div,#pause .goals li{background:rgba(240,250,252,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65)}
+#pause .stats3 dt{font-family:var(--display);font-weight:600;letter-spacing:.04em}
+#pause .stats3 dd{font-weight:600;padding-top:3px}
+#pause .goals .r{color:var(--violet)}
+#pause .goals li::after{background:linear-gradient(90deg,#23767f,#4fc4a2) 0 0/var(--p,0%) 100% no-repeat,rgba(29,53,87,.24)}
+#pause .goals li.done{background:#c9efe2}
+.big #pause .btn.snowy{font-size:1.25rem}
+.hc #pause{--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
+.hc #pause .card.boxed,.hc #pause :is(.stats3>div,.goals li){background:#fff}
+.hc #pause .card.boxed,.hc #pause .goals li{box-shadow:inset 0 0 0 2px #000}
+.hc #pause button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+.hc #pause h2.big{font-weight:600}.hc #pause .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
+@media (prefers-contrast:more){#pause{--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
+  #pause .card.boxed,#pause :is(.stats3>div,.goals li){background:#fff}#pause .card.boxed,#pause .goals li{box-shadow:inset 0 0 0 2px #000}
+  #pause button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+  #pause h2.big{font-weight:600}#pause .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}}
+
+/* ---------- results: the whole screen is the scene, with glass panels over it ---------- */
+#over{--ink:#f4fbff;--ink-2:#e3f1f8;--ink-soft:#c3dfeb;--teal:#a5f0e6;--violet:#bfe9ff;--display:'Josefin Sans',var(--body);--edge2:rgba(190,230,245,.42);color:var(--ink);
+  padding-top:calc(var(--st) + 14px);background:linear-gradient(180deg,rgba(9,28,50,.62),rgba(9,28,50,0) 34%,rgba(12,38,62,0) 48%,rgba(13,42,66,.72) 70%,rgba(11,34,56,.9))}
+#over .card.boxed{width:min(100%,430px);flex:1 0 auto;margin:0 auto;padding:0;background:none;box-shadow:none;border-radius:0;display:flex;flex-direction:column;gap:10px}
+#oHead{display:grid;justify-items:center;gap:4px;text-align:center}
+#over .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 5px;border-radius:99px;font:600 .82rem/1.2 var(--display);letter-spacing:.05em;color:var(--ink);background:rgba(120,170,195,.26);box-shadow:inset 0 0 0 1.5px var(--edge2)}
+#over .eyebrow::before,#over .eyebrow::after{content:'';flex:none;width:9px;height:9px;margin-top:-2px;transform:rotate(45deg);border-radius:1px;background:linear-gradient(135deg,#c8f4ff,#54b4cf)}
+#over h2.big{font-weight:600;font-size:clamp(2.6rem,13.5vw,3.7rem);line-height:1;letter-spacing:.02em;text-transform:uppercase;padding-top:.16em;color:#d9f4fb;
+  background:linear-gradient(180deg,#fff 18%,#c9eef8 52%,#83c8dd);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 6px rgba(6,22,42,.55))}
+#oTitle:focus{outline:none}
+#over .story{font-weight:500;font-size:1.12rem;line-height:1.25;color:#cfe8f2;text-shadow:0 1px 6px rgba(6,22,42,.8)}
+#oGap{flex:1 0 clamp(180px,32vh,420px)}   /* the yeti stands here; render() fits him to it */
+#over :is(.stats3,.actions,.more){background:rgba(98,143,170,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);box-shadow:inset 0 0 0 1.5px var(--edge2),0 6px 20px rgba(6,24,44,.3);border-radius:18px}
+#over .stats3{gap:0;padding:6px}
+#over .stats3>div{display:grid;justify-items:center;gap:2px;padding:8px 2px 5px;background:none;box-shadow:none;border-radius:13px;position:relative}
+#over .stats3>div:nth-child(2)::before,#over .stats3>div:nth-child(3)::before{content:'';position:absolute;left:0;top:14%;bottom:14%;width:1px;background:var(--edge2)}
+#over .stats3>div:last-child{background:rgba(120,210,230,.16);box-shadow:inset 0 0 0 1.5px #86dcee,0 0 12px rgba(110,215,240,.35)}
+#over .stats3 svg{width:27px;height:27px;color:#b4ecf8;filter:drop-shadow(0 1px 3px rgba(6,24,44,.5))}
+#over .stats3 dt{display:grid;justify-items:center;gap:3px;font:600 .76rem/1.1 var(--display);letter-spacing:.04em;color:var(--ink-soft)}
+#over .stats3 dd{font:600 clamp(1.15rem,5.4vw,1.45rem)/1.1 var(--display);color:#fff}
+#oBadge{justify-self:center;align-self:center;display:flex;align-items:center;gap:11px;max-width:100%;padding:8px 20px 7px 14px;border-radius:99px;background:rgba(64,126,152,.62);box-shadow:inset 0 0 0 1.5px var(--edge2)}
+#oBadge.new{box-shadow:inset 0 0 0 1.5px #86dcee,0 0 14px rgba(110,215,240,.4)}
+#oBadge svg{flex:none;width:34px;height:34px;color:#b4ecf8}
+#oBadge:not(.new) svg{display:none}#oBadge:not(.new){padding-left:20px;text-align:center}
+#over .best{font:600 1.02rem/1.2 var(--display);color:#fff}
+#oBadge.new .best{text-transform:uppercase;letter-spacing:.02em}
+#oLong{font-size:.88rem;font-weight:500;line-height:1.25;color:var(--ink-soft)}
+#over .actions{padding:13px;gap:10px}
+#over .btn{border-radius:15px;min-height:46px;letter-spacing:.02em;background:linear-gradient(180deg,rgba(150,190,212,.42),rgba(104,150,178,.42));box-shadow:inset 0 0 0 1.5px var(--edge2),0 2px 7px rgba(6,24,44,.22)}
+#over .row .btn{font-size:.94rem;letter-spacing:0;padding-left:4px;padding-right:4px}
+#over .btn.snowy{min-height:58px;padding-top:6px;font-size:1.5rem;background:linear-gradient(180deg,#4db9cb,#2992a9 58%,#1f7f98);box-shadow:inset 0 0 0 1.5px #a8ecf6,inset 0 8px 12px -7px rgba(255,255,255,.75),0 0 16px rgba(100,210,235,.42)}
+#over .btn.snowy::before{display:none}#over .btn.snowy::after{right:-3px;top:-8px}
+#bShare::before{content:'';display:inline-block;width:1.35em;height:1.1em;margin:-.2em .5em 0 0;vertical-align:middle;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Ccircle cx='9' cy='6' r='4.5'/%3E%3Cpath d='M0 19c0-5 4-7.500 9-7.500s9 2.500 9 7.500z'/%3E%3Ccircle cx='18.500' cy='7' r='3.600'/%3E%3Cpath d='M20 19h6c0-4.500-3-7-7.500-7-.700 0-1.400 0-2 .200 2.300 1.500 3.500 3.800 3.500 6.800z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Ccircle cx='9' cy='6' r='4.5'/%3E%3Cpath d='M0 19c0-5 4-7.500 9-7.500s9 2.500 9 7.500z'/%3E%3Ccircle cx='18.500' cy='7' r='3.600'/%3E%3Cpath d='M20 19h6c0-4.500-3-7-7.500-7-.700 0-1.400 0-2 .200 2.300 1.500 3.500 3.800 3.500 6.800z'/%3E%3C/svg%3E") center/contain no-repeat}
+#over .how:empty{display:none}
+#over .how{text-align:center}
+#shareLink{width:100%;padding:10px 12px;border:2px solid var(--ink-soft);border-radius:12px;font:inherit;font-size:.9rem;color:#13264a;background:#fff}
+#over .more{padding:4px 13px}
+#over .more summary{min-height:44px;font:600 .92rem/1.2 var(--display);color:var(--ink)}
+#over .more>div{padding:2px 0 10px}
+#over .more :is(.how,.purse-line){font-size:.9rem;text-align:left}
+#over .goals li{color:var(--ink);background:rgba(170,212,230,.16);box-shadow:inset 0 0 0 1px var(--edge2)}
+#over .goals :is(.n,.r){color:var(--ink)}
+#over .goals li::after{background:linear-gradient(90deg,#54b9cf,#9ff0e0) 0 0/var(--p,0%) 100% no-repeat,rgba(200,230,240,.25)}
+#over .goals li.done{background:rgba(110,225,205,.26)}
+#over .more [stroke]{stroke:currentColor}
+.big #over .btn.snowy{font-size:1.25rem}.big #oBadge{border-radius:22px}.big #over .stats3>div:nth-child(3)::before{display:none}
+/* Sideways and on computers the scene keeps the left side and the panels take the right. */
+@media (min-aspect-ratio:1/1){
+  #over{align-items:flex-end;padding-right:calc(var(--sr) + clamp(16px,4vw,64px));background:linear-gradient(270deg,rgba(11,34,56,.9),rgba(11,34,56,.55) 45%,rgba(11,34,56,0) 66%)}
+  #over .card.boxed{width:min(430px,48vw);margin:auto 0;flex:none}#oGap{display:none}
+}
+.hc #over{--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000;--edge2:#000}
+.hc #over :is(#oHead,.stats3,.actions,.more,#oBadge){background:#fff;box-shadow:0 0 0 2px #000;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hc #oHead{border-radius:18px;padding:10px}
+.hc #over .eyebrow,.hc #over .goals li{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc #over h2.big{background:none;-webkit-text-fill-color:#000;filter:none}
+.hc #over :is(.story,.best,dd,#oLong,svg){color:#000;text-shadow:none}
+.hc #over .stats3>div:last-child{background:none;box-shadow:inset 0 0 0 2px #000}
+.hc #over .btn,.hc #over .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
+.hc #over button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+@media (prefers-contrast:more){
+#over{--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000;--edge2:#000}
+#over :is(#oHead,.stats3,.actions,.more,#oBadge){background:#fff;box-shadow:0 0 0 2px #000;-webkit-backdrop-filter:none;backdrop-filter:none}
+#oHead{border-radius:18px;padding:10px}
+#over .eyebrow,#over .goals li{background:#fff;box-shadow:inset 0 0 0 2px #000}
+#over h2.big{background:none;-webkit-text-fill-color:#000;filter:none}
+#over :is(.story,.best,dd,#oLong,svg){color:#000;text-shadow:none}
+#over .stats3>div:last-child{background:none;box-shadow:inset 0 0 0 2px #000}
+#over .btn,#over .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
+#over button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+}
 </style>
 </head>
 <body>
@@ -587,20 +644,22 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 
   <section class="screen" id="over" aria-label="Run over" hidden>
     <div class="card boxed">
-      <p class="eyebrow" id="overDiff"></p>
-      <h2 class="big" id="oTitle" tabindex="-1">Caught.</h2>
-      <p class="story" id="overStory"></p>
+      <div id="oHead">
+        <p class="eyebrow" id="overDiff"></p>
+        <h2 class="big" id="oTitle" tabindex="-1">Caught.</h2>
+        <p class="story" id="overStory"></p>
+      </div>
+      <div id="oGap" aria-hidden="true"></div>
       <dl class="stats3 four">
-        <div><dt>Distance</dt><dd id="oDist">0 m</dd></div>
-        <div><dt>Flakes</dt><dd id="oFlakes">0</dd></div>
-        <div><dt>Style</dt><dd id="oBonus">0</dd></div>
-        <div><dt>Score</dt><dd id="oScore">0</dd></div>
+        <div><dt><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M6 9.500a4.300 4.300 0 0 1 4.300 4.300C10.300 17 6 21.500 6 21.500S1.700 17 1.700 13.800A4.300 4.300 0 0 1 6 9.500zm0 2.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM18.500 2a3.700 3.700 0 0 1 3.700 3.700c0 2.700-3.700 6.500-3.700 6.500s-3.700-3.800-3.700-6.500A3.700 3.700 0 0 1 18.500 2zm0 2.400a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z"/><path stroke-dasharray="2.500 2.600" d="M9.500 20.500c5 .500 9-1 8.500-5"/></svg>Distance</dt><dd id="oDist">0 m</dd></div>
+        <div><dt><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3.500 10.300l3.400-.900-.900-3.400M20.500 13.700l-3.400.900.900 3.400M20.500 10.300l-3.400-.900.900-3.400M3.500 13.700l3.400.900-.900 3.400"/></svg>Flakes</dt><dd id="oFlakes">0</dd></div>
+        <div><dt><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M13 1.500c.600 4-5.500 6.500-6.300 11.500-.400-1-.500-2-.300-3.200C4.500 11.500 4 13.500 4 15a8 8 0 0 0 5.500 7.500C7.500 19 10 17 11.500 14c2.500 2.500 4 5.500 2.700 8.500A7.800 7.800 0 0 0 20 15c0-3.500-1.800-5.200-2.500-8-.900.700-1.400 1.700-1.500 3C15.500 7 15 3.500 13 1.500z"/></svg>Style</dt><dd id="oBonus">0</dd></div>
+        <div><dt><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2 7.500l5 4.200L12 4l5 7.700 5-4.200-2 10H4zM4.200 19h15.600v2H4.200z"/></svg>Score</dt><dd id="oScore">0</dd></div>
       </dl>
-      <p class="best" id="oBest"></p>
-      <p class="how" id="oMove" hidden></p>
-      <ul class="goals" id="oGoals" aria-label="Goals"></ul>
-      <p class="purse-line" id="oWallet"></p>
-      <p class="purse-line" id="oNext" hidden></p>
+      <div id="oBadge">
+        <svg viewBox="0 0 34 38" aria-hidden="true"><path fill="currentColor" opacity=".7" d="M9 21 5 35l6-2.500L14.500 37 18 24zM25 21l4 14-6-2.500L19.500 37 16 24z"/><circle cx="17" cy="14.500" r="13" fill="currentColor"/><circle cx="17" cy="14.500" r="9.800" fill="#2f7f97"/><path fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" d="M17 7.500v14M11 11l12 7M23 11l-12 7"/></svg>
+        <div><p class="best" id="oBest"></p><p id="oLong"></p></div>
+      </div>
       <p class="how" id="oSave" role="status"></p>
       <button class="btn small" id="bRetrySave" type="button" hidden>Retry save</button>
       <div class="actions">
@@ -614,6 +673,16 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         </div>
         <button class="btn ghost small" id="bOverBoards" type="button" hidden>Leaderboards</button>
       </div>
+      <details class="more" id="oMore">
+        <summary id="oMoreLab">Goals and run notes</summary>
+        <div>
+          <p class="how" id="oQuote"></p>
+          <p class="how" id="oMove" hidden></p>
+          <ul class="goals" id="oGoals" aria-label="Goals"></ul>
+          <p class="purse-line" id="oWallet"></p>
+          <p class="purse-line" id="oNext" hidden></p>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -705,7 +774,7 @@ const EYES   = [['#e0a030','Amber'],['#c2483a','Ember'],['#5fb0c9','Ice'],['#8fb
 
 const DEF = {
   rider: {name:'Will', jacket:'#f1eef5', panel:'#86c0cb', pants:'#b4b7c0', jacketStyle:'shell', headgear:'helmet', helmet:'#62666f', lens:'#5a6378', gaiter:'#86c0cb', skin:'#e8b48c', board:'#2a2c34', boardStyle:'lines', trail:'none', extra:'none', pet:'none'},
-  yeti:  {name:'Mogul', fur:'#f7f3ee', hide:'#5a6378', eyes:'#e0a030', acc:'none'}
+  yeti:  {name:'Frutiger', fur:'#f7f3ee', hide:'#5a6378', eyes:'#e0a030', acc:'none'}
 };
 // The rider everyone started with before the hoodie and shell. Older saves fill any gap from it, so nobody's look changes.
 const CLASSIC = {...DEF.rider, jacket:'#e8562a', pants:'#2a8c93', jacketStyle:'plain', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', board:'#edb65a', boardStyle:'solid'};
@@ -849,7 +918,7 @@ function load(){
   for(const who of ['rider','yeti']) for(const [k,type,,opts] of SCHEMA[who]){
     const v = (s[who] || {})[k];
     if(typeof v !== 'string' || !v) continue;
-    if(type === 'text') S[who][k] = v.trim().slice(0,12) || DEF[who][k];
+    if(type === 'text') S[who][k] = who === 'yeti' && v === 'Mogul' ? DEF.yeti.name : v.trim().slice(0,12) || DEF[who][k];   // Mogul was the old default
     // Pack choices are kept as preferences; effective() decides whether they show.
     else if(opts.some(o => o[0] === v && (usable(o) || isPack(o[2])))) S[who][k] = v;
   }
@@ -1046,13 +1115,13 @@ const ZONES = {
 const zoned = (zone,c,panel,grey,hem) => MAT['zone'+zone+c+panel+grey] ||= Object.assign(real('shell',{color:c,vertexColors:true,skinning:true}),{userData:{kind:'shell',zone,panel:new THREE.Color(panel),grey:new THREE.Color(grey),hem:[hem.a,hem.b,hem.across,[hem.drop,0,0,0]].map(v => new THREE.Vector4(...v))}});
 function flat(m){
   const {kind,zone,panel,grey,hem} = m.userData, key = 'flat'+m.uuid; if(MAT[key]) return MAT[key];
-  const f = MAT[key] = new THREE.MeshToonMaterial({color:m.color, map:m.map, vertexColors:m.vertexColors, skinning:m.skinning, side:m.side, alphaTest:m.alphaTest});
+  const f = MAT[key] = new THREE.MeshToonMaterial({color:m.color, map:m.map, vertexColors:m.vertexColors, skinning:m.skinning, side:m.side, alphaTest:m.alphaTest, alphaToCoverage:m.alphaToCoverage});
   const shine = {gloss:1,mirror:2,metal:1,leather:.6}[kind] || 0, own = !!m.userData.own || m.color.getHex() === 0xffffff && !m.map;   // white means the shape carries its own painted colors
   f.extensions = {derivatives:true};
   f.onBeforeCompile = q => {
-    Object.assign(q.uniforms,{kSun:SKY.sun, uShine:{value:shine}, uOwn:{value:own ? 1 : 0}, uC1:{value:panel || null}, uC2:{value:grey || null}, uHem:{value:hem || []}});
+    Object.assign(q.uniforms,{kSun:SKY.sun, uShine:{value:shine}, uFur:{value:kind === 'fur' ? 1 : 0}, uOwn:{value:own ? 1 : 0}, uC1:{value:panel || null}, uC2:{value:grey || null}, uHem:{value:hem || []}});
     q.vertexShader = 'varying vec3 vRest;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest = position;');
-    q.fragmentShader = `varying vec3 vRest; uniform vec3 kSun; uniform float uShine,uOwn;
+    q.fragmentShader = `varying vec3 vRest; uniform vec3 kSun; uniform float uShine,uOwn,uFur;
       float stepAt(float e,float v){ float w = fwidth(v)*.75+.0001; return smoothstep(e-w,e+w,v); }
       ${zone ? `uniform vec3 uC1,uC2; uniform vec4 uHem[4]; float gPx;
       void fillTo(inout vec3 c,vec3 to,float d){ c = mix(to,c,smoothstep(-gPx*.5,gPx*.5,d)); }
@@ -1065,10 +1134,14 @@ function flat(m){
           float hi = max(vColor.r,max(vColor.g,vColor.b)); open = uOwn > .5 ? 1. : hi; diffuseColor.rgb *= uOwn > .5 ? vColor : mix(vec3(1.),vColor/max(hi,.01),.35);
         #endif
         ${zone ? 'diffuseColor.rgb = zones(vRest,diffuseColor.rgb,uC1,uC2);' : ''}`)
+      // Clear texels are stored as black, so divide them out. Fur keeps only a hint of its strands.
+      .replace('#include <map_fragment>',`#ifdef USE_MAP
+        vec4 tex = texture2D(map,vUv); tex.rgb /= max(tex.a,.05); diffuseColor *= vec4(uFur > .5 ? mix(vec3(1.),min(tex.rgb,1.),.3) : tex.rgb,tex.a);
+      #endif`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`
         // The light leans toward the camera, so the side you see is never all shadow.
         vec3 toSun = normalize((viewMatrix*vec4(kSun,0.)).xyz+vec3(0.,.1,.75)); float facing = dot(normal,toSun);
-        float lit = stepAt(.3,facing)*stepAt(.6,open), deep = 1.-stepAt(.36,open);
+        float lit = uFur > .5 ? smoothstep(-.35,.45,facing)*smoothstep(.3,.75,open) : stepAt(.3,facing)*stepAt(.6,open), deep = uFur > .5 ? 0. : 1.-stepAt(.36,open);
         vec3 sky = vec3(.9), sunny = vec3(.7);
         #if NUM_HEMI_LIGHTS > 0
           sky = hemisphereLights[0].skyColor*.5+hemisphereLights[0].groundColor*.5;
@@ -2279,7 +2352,7 @@ function applyLooks(){
   pet = PETS[look.pet] ? PETS[look.pet](look) : null;
   if(pet) world.add(pet);
   for(const who of [rider,yeti,pet]) if(who) shaded(who);
-  ink(rider);
+  ink(rider); ink(yeti);
   trailFx = TRAILS[look.trail] || null;
 }
 
@@ -2758,6 +2831,9 @@ const PALETTES = {
 };
 const PAL_KEYS = Object.keys(PALETTES.summit), PAL_COLORS = ['fog','sky','bg','sun','hemi','hemiG','ground','pines','shade','top','mid','low','sunC','rockA','rockB','snowA','snowB','hill'];
 for(const k in PALETTES) for(const c of PAL_COLORS) PALETTES[k][c] = new THREE.Color(PALETTES[k][c]);
+// The results screen has its own dusk: deep blue overhead, a last warm band behind the peaks, and pale snow under the lamps.
+const DUSK = {...PALETTES.night, sky:new THREE.Color(0x5f86a4), near:34, far:150, sunI:.62, hemiI:1.02, stars:.85, aurora:.5};
+for(const [k,c] of Object.entries({fog:0x4f6d84, bg:0x0c2540, sun:0xd8e8f6, hemi:0xb4d0e2, hemiG:0x3b566f, ground:0xb4cfde, pines:0x86a5b4, shade:0x5c88a8, top:0x07203c, mid:0x1b4a6c, low:0x7f8a9c, sunC:0xe2eef8, rockA:0x1f3547, rockB:0x46637a, snowA:0x4f7390, snowB:0xc2dae6, hill:0x17303f})) DUSK[k] = new THREE.Color(c);
 const LIGHT = new THREE.Color('#ffffff');
 const VIEW = {...PALETTES.summit};   // the blended palette, rewritten in place every frame
 for(const c of PAL_COLORS) VIEW[c] = VIEW[c].clone();
@@ -2808,8 +2884,9 @@ function updateMountainView(distance){
   let from = sectionOf(distance), to = from, k = 0, boundary = 0;
   if(local >= SECTION_LEN-BLEND){ boundary = (i+1)*SECTION_LEN; to = sectionOf(boundary); k = smooth(-BLEND,BLEND,local-SECTION_LEN); }
   else if(i > 0 && local < BLEND){ boundary = i*SECTION_LEN; from = sectionOf(boundary-1); k = smooth(-BLEND,BLEND,local); }
-  if(G.state === 'over'){ from = to = NIGHT.forest; k = boundary = 0; }   // results are read under the home screen's aurora
-  blendPalette(PALETTES[from.pal],PALETTES[to.pal],k);
+  const over = G.state === 'over';
+  if(over){ from = to = NIGHT.resort; k = boundary = 0; }   // every run ends at the resort at dusk
+  blendPalette(over ? DUSK : PALETTES[from.pal],over ? DUSK : PALETTES[to.pal],k);
   const P = VIEW, gust = distance > 0 ? gustAmount() : 0;
   scene.fog.color.copy(P.fog); scene.fog.near = P.near; scene.fog.far = P.far;
   scene.background.copy(P.bg);
@@ -2826,7 +2903,7 @@ function updateMountainView(distance){
   trail.material.color.copy(P.ground); if(trailFx) trail.material.color.multiply(trailFx.color ||= new THREE.Color(trailFx.groove));
   bulbMat.visible = P.glow > .01; bulbMat.opacity = P.glow;
   mountain.sky(P.aurora,P.powder,gust,uiT,RM);
-  mountain.view(distance,sceneryAt,uiT,RM);
+  mountain.view(distance,over ? () => NIGHT.resort.scenery : sceneryAt,uiT,RM);
   for(let n=1;n<LANDMARKS.length;n++) LANDMARKS[n].visible = false;
   if(boundary && distance >= boundary-BLEND && distance <= boundary+12){
     const L = LANDMARKS[LANDMARK_OF[sectionOf(boundary).name]];
@@ -3776,12 +3853,20 @@ function render(){
   MAT.strip.opacity = RM ? .42 : .32 + .14*Math.sin(G.time*16);
   // A front three-quarter view of the player's own gear against the ridgeline.
   // The menu and a voluntary "Run ended" results screen share it.
+  // Results fill the screen. Fit a box w by h metres, centred on (cx,cy), into the gap between the title and the numbers.
+  const stage = (cx,cy,w,h) => {
+    const wide = V.W >= V.H, gap = $('oGap'), top = wide ? V.H*.07 : (gap.offsetTop || V.H*.2)+4, tall = wide ? V.H*.86 : (gap.offsetTop && gap.offsetHeight) || V.H*.34;
+    const room = wide ? V.W-Math.min(430,V.W*.48)-Math.min(64,Math.max(16,V.W*.04)) : V.W, px = V.H/2/Math.tan(33*Math.PI/180);
+    const d = Math.max(px*h/tall,px*w/(room*.96));
+    camera.fov = 66; camera.position.set(cx,cy+d*.03,d); camera.lookAt(cx,cy,0); setView(1);
+    camera.setViewOffset(V.W,V.H,V.W/2-room/2,V.H/2-(top+tall/2),V.W,V.H);
+  };
   const lineup = h => {
     const breath=RM ? 0 : Math.sin(uiT*2.9);
-    const aspect=V.W/h;
+    const aspect=V.W/(h || V.H);
     const z=Math.max(5.65,1.58+3.57/aspect);
     camera.position.set(0,1.14,z); camera.lookAt(0,G.state==='menu' ? 1.5 : 1.38,0);   // the logo needs sky above the yeti
-    camera.fov=46; setView(Math.min(1,h/V.H));
+    camera.fov=46; if(h) setView(Math.min(1,h/V.H)); else stage(-.35,1.62,4.3,3.7);
     rider.visible=yeti.visible=rShadow.visible=true;
     rider.position.set(.62,0,1.43); rider.rotation.set(0,-1.24,0);
     u.tilt.rotation.set(0,0,0); u.tilt.scale.setScalar(1);
@@ -3814,7 +3899,7 @@ function render(){
   if(st === 'menu'){
     lineup(V.H-(V.panel || $('menuPanel').offsetHeight)+30);
   } else if(st === 'over' && G.result && G.result.ended){
-    lineup(V.H*.42);
+    lineup(0);
   } else if(chase){
     const air = G.jy > 0;
     const height = G.jy+G.rampHeight;
@@ -3908,8 +3993,7 @@ function render(){
     rider.position.sub(posedPoint.copy(u.deckGrip).applyQuaternion(rider.quaternion));
     u.tilt.scale.setScalar(1); u.tilt.rotation.set(0,0,0);
     pose(u,.2,RM ? 0 : uiT);
-    camera.position.set(.5,2.3,8.4); camera.lookAt(.5,2.15,0);
-    camera.fov = 46; setView(.42);
+    stage(.42,2.32,4.7,5.15);
   }
   // Preserve the artwork's aspect on wide desktop previews.
   const extent = Math.max(1, camera.aspect*Math.tan(camera.fov*Math.PI/360)*1.13);
@@ -4118,7 +4202,10 @@ function showResults(){
   $('oTitle').textContent = R.ended ? 'Run ended.' : 'Caught.';
   $('overStory').textContent = R.ended
     ? `${S.rider.name} pulled up ${R.dist.toLocaleString()} m down the fall line.`
-    : lastWords();
+    : 'Skill issue';
+  $('oQuote').textContent = R.ended ? '' : lastWords();
+  const won = R.goals.list.filter(g => g.done).length;
+  $('oMoreLab').textContent = won && !R.dare ? `${plural(won,'goal')} done! +${plural(R.goals.pay,'flake')}` : 'Goals and run notes'; $('oMore').open = false;
   $('oDist').textContent = R.dist.toLocaleString()+' m';
   $('oFlakes').textContent = R.flakes.toLocaleString();
   $('oBonus').textContent = R.bonus.toLocaleString();
@@ -4148,12 +4235,16 @@ function refreshResultSave(R){
   $('bOverMenu').disabled = R.saveState === 'saving';
   $('bOverMenu').textContent = R.saveState === 'failed' ? 'Leave without saving' : 'Menu';
   $('oSave').textContent = R.saveState === 'saving' ? 'Saving run…' : R.saveState === 'failed' ? 'Could not save this run. Retry to bank your flakes and score.' : '';
-  $('oBest').hidden = !readyToSpend;
-  const d = DIFFS[R.diff];
   $('oGoals').hidden = !!R.dare; $('bAgain').textContent = R.dare ? 'Try it again' : 'Run it back';
-  if(R.dare) $('oBest').textContent = R.dist > R.dare.target ? `Challenge beaten by ${(R.dist-R.dare.target).toLocaleString()} m!` : `${(R.dare.target-R.dist+1).toLocaleString()} m short of beating your friend.`;
-  else $('oBest').textContent = (R.isBest ? `New best score on ${d.label}.` : `Best score on ${d.label}: ${R.prev.toLocaleString()}.`) +
-    (R.dist > R.prevDist ? ' Your longest run yet.' : ` Longest run: ${Math.max(R.prevDist,R.dist).toLocaleString()} m.`);
+  const beat = R.dare && R.dist > R.dare.target, longest = R.dist > R.prevDist;
+  $('oBadge').hidden = !readyToSpend; $('oBadge').className = beat || (!R.dare && (R.isBest || longest)) ? 'new' : '';
+  if(R.dare){
+    $('oBest').textContent = beat ? `Challenge beaten by ${(R.dist-R.dare.target).toLocaleString()} m!` : `${(R.dare.target-R.dist+1).toLocaleString()} m short of beating your friend.`;
+    $('oLong').textContent = '';
+  } else {
+    $('oBest').textContent = R.isBest ? 'New best score!' : longest ? 'Longest run yet!' : `Best score: ${R.prev.toLocaleString()}`;
+    $('oLong').textContent = !R.isBest && longest ? `Best score: ${R.prev.toLocaleString()}` : longest ? 'Your longest run yet.' : `Longest run: ${Math.max(R.prevDist,R.dist).toLocaleString()} m`;
+  }
   refreshBoards();
   $('oWallet').innerHTML = `${FLAKE_SVG} Balance: ${plural(S.wallet,'flake')}` + (readyToSpend && R.flakes+R.goals.pay ? ` (+${(R.flakes+R.goals.pay).toLocaleString()})` : '');
   if(R.dare) $('oWallet').textContent = 'Challenge runs are for bragging rights only.';

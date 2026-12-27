@@ -37,9 +37,9 @@ const plain = o => JSON.parse(JSON.stringify(o));
 }
 { // Results sit under the aurora whatever section the run ended in, and the next run gets its own sky back.
   const game = load({storage:memoryStorage(), saved:{tutorialSeen:true}});
-  game.startRun(); game.G.dist = 842; game.render(0); assert.equal(game.VIEW.aurora,0);
-  game.pause(); game.endRun(); game.render(0); assert.equal(game.G.state,'over'); assert.equal(game.VIEW.aurora,1);
-  game.startRun(); game.render(0); assert.equal(game.VIEW.aurora,0);
+  game.startRun(); game.G.dist = 842; game.render(0); assert.equal(game.VIEW.stars,0);
+  game.pause(); game.endRun(); game.render(0); assert.equal(game.G.state,'over'); assert.equal(game.VIEW.stars,.85);
+  game.startRun(); game.render(0); assert.equal(game.VIEW.stars,0);
 }
 { // Free jackets hang over the hips, so their cloth follows the thighs as well as the torso and arms.
   const game = load({storage:memoryStorage()});
@@ -48,5 +48,18 @@ const plain = o => JSON.parse(JSON.stringify(o));
     const cloth = meshes(u.upper).find(o => o.isSkinnedMesh && thighs.every(t => o.skeleton.bones.includes(t)));
     assert.ok(cloth,jacketStyle); assert.ok(cloth.geometry.attributes.skinIndex.array.some(i => i >= 5),jacketStyle);
   }
+}
+{ // Getting caught says so, keeps the joke in the notes, and shows the numbers.
+  const game = load({storage:memoryStorage(), saved:{tutorialSeen:true}});
+  game.startRun(); for(let i=0;i<30;i++) game.step(1/60);
+  Object.assign(game.G,{dist:3223, flakes:175}); game.caught(); for(let i=0;i<200 && game.G.state !== 'over';i++) game.step(1/60);
+  assert.equal(game.G.state,'over'); game.render(0);
+  assert.equal(game.$('oTitle').textContent,'Caught.'); assert.equal(game.$('overStory').textContent,'Skill issue');
+  assert.ok(game.$('oQuote').textContent.length > 5); assert.equal(game.$('oBest').textContent,'New best score!'); assert.equal(game.$('oBadge').className,'new');
+  assert.equal(game.$('oFlakes').textContent,'175');
+}
+{ // The yeti is Frutiger unless the player named him. The old default moves over; a chosen name stays.
+  const name = yeti => load({storage:memoryStorage(), ...(yeti ? {saved:{tutorialSeen:true, yeti}} : {})}).S.yeti.name;
+  assert.equal(name(),'Frutiger'); assert.equal(name({name:'Mogul'}),'Frutiger'); assert.equal(name({name:'Steve'}),'Steve');
 }
 console.log('Look checks passed');
