@@ -1,0 +1,38 @@
+// Comic look: new outfits, old saves and the ink layer. Shader output still needs checking on a screen.
+const assert = require('node:assert/strict');
+const {load, memoryStorage} = require('./harness.cjs');
+const meshes = who => { const out = []; who.traverse(o => { if(o.isMesh) out.push(o); }); return out; };
+const plain = o => JSON.parse(JSON.stringify(o));
+
+{ // A new player starts in the shell and helmet.
+  const {S} = load({storage:memoryStorage()});
+  assert.equal(S.rider.jacketStyle,'shell'); assert.equal(S.rider.headgear,'helmet'); assert.equal(S.rider.boardStyle,'lines');
+}
+{ // A returning player keeps the look they had, including anything an old save never recorded.
+  const {S} = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:{name:'Sam', pants:'#6e5bc9'}}});
+  assert.equal(S.rider.pants,'#6e5bc9'); assert.equal(S.rider.jacket,'#e8562a'); assert.equal(S.rider.jacketStyle,'plain');
+  assert.equal(S.rider.board,'#edb65a'); assert.equal(S.rider.boardStyle,'solid'); assert.equal(S.rider.gaiter,'#3fb6b0');
+  const full = {name:'Ann', jacket:'#d94a7a', pants:'#d8d2e6', jacketStyle:'plain', headgear:'beanie', helmet:'#edb65a', lens:'#e0a030', gaiter:'#d94a7a', skin:'#6a4028', board:'#f1eef5', boardStyle:'split', trail:'none', extra:'pack', pet:'none'};
+  const again = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:full}});
+  const {panel, ...rest} = plain(again.S.rider);
+  assert.deepEqual(rest,full); assert.ok(panel);
+}
+{ // Every headgear goes with both outfits, inked, without leaking shapes.
+  const game = load({storage:memoryStorage()});
+  const round = () => { for(const jacketStyle of ['hoodie','shell']) for(const headgear of ['helmet','beanie','hood','summit','sweatband','cowboy','rocker','tricorn']) for(const extra of ['none','pack']){
+    const {rider} = game.looks({jacketStyle,headgear,extra},{}), all = meshes(rider), hulls = all.filter(o => o.userData.ink);
+    assert.ok(hulls.length > 8,'Outlined parts');
+    for(const h of hulls){
+      assert.equal(h.geometry,h.parent.geometry); assert.equal(h.castShadow,false); assert.equal(h.receiveShadow,false);
+      if(h.isSkinnedMesh) assert.equal(h.skeleton,h.parent.skeleton,'An outline bends with its part');
+    }
+    for(const o of all) for(const k of ['position','normal']) if(o.geometry.attributes[k]) assert.ok(o.geometry.attributes[k].array.every(Number.isFinite),`${jacketStyle} ${headgear} ${k}`);
+  } };
+  round(); const n = game.geoCount(); round(); assert.equal(game.geoCount(),n);
+}
+{ // The panel color is a real choice, and changes the material rather than the shape.
+  const game = load({storage:memoryStorage()});
+  game.looks({jacketStyle:'shell',panel:'#e8562a'},{}); const n = game.geoCount();
+  game.looks({panel:'#6e5bc9'},{}); assert.equal(game.geoCount(),n);
+}
+console.log('Look checks passed');

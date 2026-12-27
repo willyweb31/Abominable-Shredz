@@ -119,7 +119,7 @@ window.Sculpt = (() => {
       const v=1-ao*(1-open)*.85, t=paint ? paint(...p,...n) : 1, c=t.length ? t : [t,t,t];
       col.push(v*v*c[0],v*(.25+.75*v)*c[1],Math.pow(v,1.25)*c[2]);   // creases go cool, like the shade on snow
     }
-    return geometry(pos,nor,col,idx,bones ? binder(shapes,bones,soft) : null);
+    const g=geometry(pos,nor,col,idx,bones ? binder(shapes,bones,soft) : null); g.userData.solid=true; return g;   // closed, so it can be outlined
   }
   // A band lying on a sculpt: zips, seams, straps and stripes. path is a list of points near the surface.
   function band(shapes,path,half,{lift=.003,fold,bones=0,soft=.022,close=false,steps=0,across=4,thick=0,shade=1}={}) {
@@ -171,6 +171,21 @@ window.Sculpt = (() => {
     };
     return {S,fold};
   }
+  // The modern outfits: a boxy hoodie, gathered at a ribbed hem, or a straight, longer shell. Same skeleton, roomier cloth.
+  function boxy(hoodie) {
+    const S=[ell([0,.325,-.002],[.206,.138,.14],.05),box([0,.16,0],[.196,.21,.14],.1,.06),cap([-.155,.374,-.01],[.155,.374,-.01],.072,.072,.05)];
+    const arms=[-1,1].map(s => arm(s,.188,.361));
+    for(const q of arms) S.push(cap(q.a,q.e,.088,.077,.04,q.up),cap(q.e,q.w,.078,.066,.025,q.low),ell(lerp3(q.e,q.w,.72),[.05,.074,.074],.03,q.low));
+    S.push(ell([0,.43,-.095],[.165,.078,.095],.035,0,[.35,0,0]),ell([0,.448,.0],[.146,.062,.135],.04),cut(ell([0,.52,.02],[.112,.09,.112]),.025));
+    if(hoodie) S.push(keep(above(-.03),.03),box([0,-.045,0],[.172,.034,.124],.03,.014)); else S.push(box([0,.0,0],[.2,.1,.146],.08,.05),keep(above(-.082),.014));
+    // A few big folds: pulled across the elbows and sagging over the waist.
+    const fold=(x,y,z) => {
+      const s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1], d=Math.hypot(x-q.e[0],y-q.e[1],z-q.e[2]), sleeve=step(.15,.05,d)*step(.21,.28,Math.abs(x));
+      const waist=step(-.03,.03,y)*step(.2,.07,y)*step(.24,.18,Math.abs(x));
+      return .0085*sleeve*Math.sin((x*s-.3)*74+z*26)+.0062*waist*Math.sin(y*58+x*15*s+(z>0 ? 0 : 1.7));
+    };
+    return {S,fold};
+  }
   // Bare muscle for the Jacked Pack, over the same skeleton with wider shoulders.
   function muscle() {
     const S=[ell([0,.3,-.01],[.2,.15,.125],.05),ell([0,.13,0],[.15,.15,.112],.05),ell([0,.03,0],[.152,.07,.115],.05),cap([0,.4,-.02],[0,.5,.005],.083,.07,.05)];
@@ -189,5 +204,5 @@ window.Sculpt = (() => {
     S.push(cut(cap([0,.285,.17],[0,.375,.158],.009),.022),cut(cap([0,.1,-.142],[0,.4,-.158],.012),.03),cut(ell([0,.092,.13],[.007,.01,.02]),.01));
     return {S,fold:null};
   }
-  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,muscle};
+  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,boxy,muscle};
 })();

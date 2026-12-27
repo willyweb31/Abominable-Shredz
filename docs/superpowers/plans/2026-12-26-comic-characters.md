@@ -11,14 +11,14 @@
 - `CLASSIC` holds the old defaults. Existing saves fill gaps from it, and unowned pack pieces fall back to it.
 
 ## Tasks
-- [ ] 1. Saves and options (`web/index.html`, `tests/progression.cjs`): `panel` color, `hoodie` and `shell` jacket
+- [x] 1. Saves and options (`web/index.html`, `tests/look.cjs`): `panel` color, `hoodie` and `shell` jacket
       styles, light grey swatches, black board, `lines` graphic, new `DEF`, `CLASSIC`.
       Tests: a new player gets shell + helmet; an old save with missing keys keeps the old look; an old full save is unchanged.
-- [ ] 2. Ink look on the rider: flat material, outline hull. Tests: outlines exist, share geometry and skeleton,
+- [x] 2. Ink look on the rider: flat material, outline hull. Tests: outlines exist, share geometry and skeleton,
       cast no shadow, and changing outfits repeatedly does not grow the geometry cache.
-- [ ] 3. Shapes: hoodie, shell, baggy cargo pants, beanie, helmet, gloves, boots, board art.
+- [x] 3. Shapes: hoodie, shell, baggy cargo pants, beanie, helmet, gloves, boots, board art.
       Tests: both styles build with every headgear.
-- [ ] 4. Check: full tests, screenshots (customize and mid-run, both outfits, a bundle), build time, triangles, draw calls.
+- [x] 4. Check: full tests, screenshots (customize and mid-run, both outfits, a bundle), build time, triangles, draw calls.
 - [ ] **Stop: show Will.**
 - [ ] 5. After his OK: yeti, husky, other skiers; device check; README pictures.
 
