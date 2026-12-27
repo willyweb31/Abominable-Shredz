@@ -22,6 +22,14 @@ async function suite(){
     assert.equal(b.S.opts.contrast, true); assert.equal(b.S.opts.pad, true); assert.equal(b.S.opts.text, 2);
   }
   {
+    // The home screen's sound button and the one in a run always agree, and the choice is saved. The harness starts muted.
+    const storage = memoryStorage(), a = load({storage}), says = () => ['bHomeMute','bMute'].map(id => a.$(id).getAttribute('aria-pressed')).join();
+    const kept = () => JSON.parse([...storage.data.values()].at(-1)).muted;
+    a.$('bHomeMute').click(); assert.equal(a.S.muted,false); assert.equal(says(),'false,false'); assert.equal(kept(),false);
+    assert.equal(a.$('bHomeMute').getAttribute('aria-label'),'Mute sound');
+    a.$('bMute').click(); assert.equal(a.S.muted,true); assert.equal(says(),'true,true'); assert.equal(kept(),true);
+  }
+  {
     // Reduce motion: either the system setting or the game's own turns it on, and turning off one leaves the other.
     const game = load({native:nativeBridge()});
     assert.equal(game.RM, false); game.flipOpt('motion'); assert.equal(game.RM, true);
