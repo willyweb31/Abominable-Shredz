@@ -1112,6 +1112,7 @@ const SURF = {
   skin:   {rough:.5, fold:.05, foldAt:20, grain:.09, grainAt:520, sky:.4,  weave:0, thru:.2},
   hair:   {rough:.5,  fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:.35, weave:2},
   matte:  {rough:.4,  fold:0,   foldAt:1,  grain:.03, grainAt:600, sky:.6,  weave:0},
+  wet:    {rough:.07, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0},
   hide:   {rough:.58, fold:.5,  foldAt:11, grain:.3,  grainAt:44,  sky:.6,  weave:0},
   gloss:  {rough:.24, fold:0,   foldAt:1,  grain:.02, grainAt:240, sky:1,   weave:0},
   mirror: {rough:.06, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0, metal:.85},
@@ -1267,9 +1268,46 @@ function furTex(){
   FURTEX.anisotropy = 4;
   return FURTEX;
 }
+// The yeti's own hair: three long clumps that split into points, and one patch of short, dense underfur, side by side.
+let COATTEX = null;
+function coatTex(){
+  if(COATTEX) return COATTEX;
+  const r = seeded(29);
+  COATTEX = canvasTex(1024,512,(x,w,h) => {
+    x.clearRect(0,0,w,h); x.lineCap = 'round';
+    const hair = (x0,y0,x1,y1,bend,wide,v) => { let px = x0, py = y0; for(let k=1;k<=9;k++){ const t = k/9, nx = x0+(x1-x0)*t*t*(1.5-.5*t)+Math.sin(t*3.1)*bend, ny = y0+(y1-y0)*t; x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = wide*(1-t*.8); x.beginPath(); x.moveTo(px,py); x.lineTo(nx,ny); x.stroke(); px = nx; py = ny; } };
+    for(let c=0;c<3;c++){
+      const n = 3+c, tips = Array.from({length:n},(_,i) => ({at:.5+((i+.5)/n-.5)*.72+(r()-.5)*.1, len:.68+r()*.3, bend:(r()-.5)*26}));
+      for(let i=0;i<230;i++){
+        const p = tips[i%n], at = clamp(p.at+(r()+r()-1)*.62/n,.09,.91), side = Math.sin(Math.PI*at)**.35, stray = r() < .08;
+        hair(256*(c+at),h*.1*r(),256*(c+(stray ? clamp(at+(r()-.5)*.3,.05,.95) : p.at+(at-p.at)*.16)),h*.98*p.len*side*(stray ? .8 : .72+.28*r()),p.bend*.35+(r()-.5)*7,3.9,Math.round(128+127*Math.sqrt(r())));
+      }
+    }
+    for(let i=0;i<420;i++){ const at = .06+.88*r(), side = Math.sin(Math.PI*at)**.3; hair(256*(3+at),h*.16*r(),256*(3+clamp(at+(r()-.5)*.16,.03,.97)),h*(.5+.48*r())*side,(r()-.5)*12,5,Math.round(120+125*Math.sqrt(r()))); }
+  });
+  COATTEX.anisotropy = 4;
+  return COATTEX;
+}
+// Adds to a material's shader without touching the shared one.
+function extend(m,name,change){ const base = m.onBeforeCompile; m.onBeforeCompile = q => { base(q); change(q); }; m.customProgramCacheKey = () => 'real'+name; return m; }
+// Which way the yeti's fur is swinging. Tips move, roots stay. Zero with Reduce Motion.
+const SWAY = {value:new THREE.Vector3()};
 // Strands are cut out of the clump, so the coat has a real hairy edge. The skin underneath is the same color, in shade.
-const furMat = c => MAT['fur'+c] ||= real('fur',{color:c, map:furTex(), vertexColors:true, side:THREE.DoubleSide, alphaTest:.42, alphaToCoverage:true});
-const peltMat = c => MAT['pelt'+c] ||= real('pelt',{color:sh(c,.94), vertexColors:true});
+const furMat = c => MAT['fur'+c] ||= extend(real('fur',{color:c, map:coatTex(), vertexColors:true, skinning:true, side:THREE.DoubleSide, alphaTest:.4, alphaToCoverage:true}),'coat',q => {
+  q.uniforms.uSway = SWAY;
+  q.vertexShader = 'uniform vec3 uSway; attribute float aFrost; varying float vFrost;\n'+q.vertexShader.replace('#include <skinning_vertex>',`{ float tip = 1.-uv.y; tip *= tip*(uv.x > .75 ? .3 : 1.); vFrost = aFrost*(.35+.65*(1.-uv.y));
+    transformed += uSway*tip*(.8+.4*sin(position.x*7.+position.y*5.+position.z*6.)); }\n#include <skinning_vertex>`);
+  // Hair takes the light of the body it covers, so the back of a lock is not a dark stripe.
+  // Powder that settled on the shoulders, in patches and mostly on the tips.
+  q.fragmentShader = 'varying float vFrost;\n'+q.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal *= faceDirection;').replace('#include <lights_physical_fragment>',`{ float dust = vFrost > .01 ? smoothstep(.42,.8,vFrost*.6+bumps(vRest*8.).x*.44-.02) : 0.;
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.84,.88,.94)*mix(vec3(1.),kSnow,.4)*(.45+.62*tex.r/max(tex.a,.05)),dust*.85); }\n#include <lights_physical_fragment>`)
+    // Bright white rolls off gently, so strands still show in full sun and he stands out from the snow.
+    .replace('#include <fog_fragment>','{ gl_FragColor.rgb *= 1.05; vec3 hot = max(gl_FragColor.rgb-.8,0.); gl_FragColor.rgb = min(gl_FragColor.rgb,vec3(.8))+.2*(1.-exp(-hot*2.6)); }\n#include <fog_fragment>');
+});
+// The skin is streaked like short hair, so a parting in the coat still looks like fur.
+const peltMat = c => MAT['pelt'+c] ||= extend(real('pelt',{color:sh(c,.94), vertexColors:true, skinning:true}),'nap',q => {
+  q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>',`{ vec3 along = inverseTransformDirection(normal,viewMatrix).y > .6 ? vec3(90.,90.,8.) : vec3(90.,8.,90.); vec4 nap = bumps(vRest*along+bumps(vRest*7.).x*2.); vec3 to = normalMatrix*nap.yzw*.12; normal = normalize(normal-(to-dot(to,normal)*normal)); diffuseColor.rgb *= .7+.42*nap.x; }\n#include <lights_physical_fragment>`);
+});
 const helmMat = c => MAT['helm'+c] || (MAT['helm'+c] = real('gloss',{color:c}));
 // mirrored goggle lens: reflects the sunset sky (lens color at top, rose, then peach)
 const lensMat = c => MAT['lens'+c] || (MAT['lens'+c] = real('mirror',{map: canvasTex(64,64,(x,w,h) => {
@@ -2092,58 +2130,53 @@ function pose(u,cr,t,turn=0,air=0,grab=0,lag=turn){
   }
 }
 
-// Collects tapered, slightly curled locks of fur into one mesh: shaded at the root, bright at the tip.
-function locks(){
-  const pos=[], nor=[], col=[], uv=[], idx=[];
+// Collects locks of the yeti's fur into one mesh. Each lock is darker at the root, lit at the tip and follows one or more bones.
+// kind 0-2 is a long clump, 3 a tuft of underfur. thin is how much of it is drawn when a phone is hot or slow.
+function hairs(){
+  const pos=[], nor=[], col=[], uv=[], idx=[], si=[], sw=[], frost=[], side=V3(), v=V3(), m=V3(); let thin=0;
   return {
-    add(p,dir,out,len,wide,lift,light){
-      const side=V3().crossVectors(out,dir).normalize(), b=pos.length/3;
-      const tint=.93+.07*Math.sin(p.x*37+p.y*29+p.z*31);
-      for(const [t,w,h] of [[0,1,0],[.5,1.05,1],[1,1,.55]]) for(const q of [-1,1]){
-        const v=p.clone().addScaledVector(dir,len*t).addScaledVector(out,lift*h).addScaledVector(side,wide*w*q);
-        pos.push(v.x,v.y,v.z); const m=out.clone().addScaledVector(side,q*.2).addScaledVector(UP,.35).normalize(); nor.push(m.x,m.y,m.z);
-        // Roots sit in the shade of the coat; the tips catch the light and go a little warm.
-        const c=light*tint*(.84+.18*Math.min(1,t*1.4)); col.push(c*(1.05+.05*t),c*(1.045+.045*t),c*(1.05+.01*t)); uv.push(.5+q*.5,1-t);
+    add(p,dir,out,len,wide,lift,kind,tone,root,snow,bones,pull){
+      const under=kind===3, b=pos.length/3; side.crossVectors(out,dir).normalize();
+      for(const [t,w,h] of under ? [[0,1,-.1],[1,1,1]] : [[0,.9,-.25],[.5,1.05,1],[1,.9,.62]]) for(const q of [-1,1]){
+        v.copy(p).addScaledVector(dir,len*t).addScaledVector(out,lift*h).addScaledVector(side,wide*w*q); if(pull) v.addScaledVector(pull,t*t); if(!under) v.y-=len*.07*t*t;
+        m.copy(out).addScaledVector(side,q*.3).addScaledVector(dir,under ? 0 : .16*t).normalize(); pos.push(v.x,v.y,v.z); nor.push(m.x,m.y,m.z);
+        const c=tone*(root+(1.05-root)*Math.min(1,t*1.25)); col.push(c*(1+.03*t),c*(1+.022*t),c*(1.03-.03*t));   // cool roots, tips a little warm
+        uv.push((kind+.5+q*.485)/4,1-t); frost.push(snow); si.push(...bones[0]); sw.push(...bones[1]);
       }
-      for(const k of [0,2,1,1,2,3,2,4,3,3,4,5]) idx.push(b+k);
+      idx.push(b,b+2,b+1,b+1,b+2,b+3); if(!under) idx.push(b+2,b+4,b+3,b+3,b+4,b+5);
     },
+    half(){ thin=idx.length; },
     build(){
-      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g;
+      const g=new THREE.BufferGeometry(), put=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n)); put('position',pos,3); put('normal',nor,3); put('color',col,3); put('uv',uv,2); put('aFrost',frost,1); put('skinWeight',sw,4);
+      g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4)); g.setIndex(idx); g.computeBoundingBox(); g.boundingBox.expandByScalar(1.2); g.computeBoundingSphere(); g.userData.thin=thin; return g;
     }
   };
 }
-// A coat has one contoured core and one batch of tapered, overlapping locks.
-// The locks follow each ring of the body, so they read from the chase camera too.
-function coat(parent,key,rows,material,count){
-  const shape=geo(key+'Core',()=>{
-    const g=profile(key+'Shape',rows.map(([y,x,z,o]) => [y,x*.93,z*.93,o]),24);   // sits inside the coat, so no bald patch shows
-    const p=g.attributes.position, colors=[];
-    for(let i=0;i<p.count;i++){
-      const t=Math.floor(i/25)/(rows.length-1);
-      colors.push(.72+.06*t,.71+.06*t,.72+.05*t);
-    }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    return g;
-  });
-  mk(shape,peltMat('#'+material.color.getHexString()),0,0,0,parent);
-  // Locks are scattered evenly over the whole surface and lie downhill over each other, so no rows show.
-  const strands=geo(key+'Tufts',()=>{
-    const r=seeded(88+count), L=locks(), reach=[0];
-    for(let i=1;i<rows.length;i++){ const [y,x,z]=rows[i], [b,u,w]=rows[i-1]; reach.push(reach[i-1]+Math.hypot(y-b,(x+z-u-w)/2)*(x+z+u+w+.12)); }
-    const total=reach[reach.length-1], n=Math.round(total*count*5.2);
-    for(let i=0;i<n;i++){
-      const q=(i+r())/n*total; let k=1; while(k<rows.length-1 && reach[k]<q) k++;
-      const f=(q-reach[k-1])/(reach[k]-reach[k-1]||1), [y1,x1,z1,o1=0]=rows[k], [y0,x0,z0,o0=0]=rows[k-1];
-      const a=i*2.39996+r()*.5, y=y0+(y1-y0)*f, rx=x0+(x1-x0)*f, rz=z0+(z1-z0)*f, sin=Math.sin(a), cos=Math.cos(a), slant=(x0+z0-x1-z1)/2/((y1-y0)||1);
-      const size=clamp((rx+rz)*.62,.62,1), nor=V3(sin/(rx+.05),clamp((x0+z0-x1-z1)/((y1-y0)||1)*1.1,-1.4,2.5)/(rx+rz+.1),cos/(rz+.05)).normalize();
-      const dir=V3(sin*clamp(slant,-.3,1.6),-1,cos*clamp(slant,-.3,1.6)).normalize(), side=V3().crossVectors(nor,dir).normalize(); dir.addScaledVector(side,(r()-.5)*.42).normalize();
-      L.add(V3(sin*rx*.97,y,cos*rz*.97+o0+(o1-o0)*f),dir,nor,(.37+r()*.3)*size,(.066+r()*.04)*size,(.045+r()*.07)*size,.9+r()*.1);
-    }
-    return L.build();
-  });
-  mk(strands,material,0,0,0,parent);
+// Grows a coat out of a sculpted skin: short underfur first, then long hair that gathers into clumps. lay(x,y,z,n) gives the
+// length, the way it lies and how much snow it holds, or nothing where the skin is bare. Placement uses its own seed.
+function shag(skin,under,guard,lay,seed=88){
+  const P=skin.attributes.position, N=skin.attributes.normal, C=skin.attributes.color, I=skin.attributes.skinIndex, W=skin.attributes.skinWeight, T=skin.index.array, r=seeded(seed), L=hairs();
+  const a=V3(), b=V3(), c=V3(), p=V3(), n=V3(), d=V3(), e=V3(), pull=V3(), area=[0], CELL=.21;
+  for(let i=0;i<T.length;i+=3){ a.fromBufferAttribute(P,T[i]); b.fromBufferAttribute(P,T[i+1]).sub(a); c.fromBufferAttribute(P,T[i+2]).sub(a); area.push(area[i/3]+b.cross(c).length()); }
+  const grow=(count,short)=>{ let f=0; for(let i=0;i<count;i++){
+    const want=(i+r())/count*area[area.length-1]; while(area[f+1] < want) f++;   // spread evenly over the skin by area
+    let u=r(), v=r(); if(u+v > 1){ u=1-u; v=1-v; } const x=[T[f*3],T[f*3+1],T[f*3+2]], w=[1-u-v,u,v]; p.set(0,0,0); n.set(0,0,0); let shade=0;
+    for(let k=0;k<3;k++){ p.addScaledVector(a.fromBufferAttribute(P,x[k]),w[k]); n.addScaledVector(a.fromBufferAttribute(N,x[k]),w[k]); shade+=C.getY(x[k])*w[k]; } n.normalize();
+    const q=lay(p.x,p.y,p.z,n); if(!q) continue; let {len,flow,snow}=q; const near=x[w.indexOf(Math.max(...w))], bones=[[I.getX(near),I.getY(near),I.getZ(near),I.getW(near)],[W.getX(near),W.getY(near),W.getZ(near),W.getW(near)]];
+    d.set(...flow); d.x+=(r()-.5)*.36; d.y+=(r()-.5)*.24; d.z+=(r()-.5)*.36; d.addScaledVector(n,-n.dot(d)); if(d.lengthSq() < .01) d.set(0,-.2,-1).addScaledVector(n,n.z+.2*n.y); d.normalize();
+    shade=.55+.45*Math.min(1,shade/.7);
+    if(short){ L.add(p,e.copy(d).addScaledVector(n,.42).normalize(),n,len*.42*(.8+r()*.4),.062+r()*.026,.02,3,shade*(.84+r()*.12),.8,snow*.7,bones); continue; }
+    // Hair leans toward the middle of its clump, where it stands higher and catches more light.
+    let near2=9; for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) for(let k=-1;k<2;k++){ const X=Math.floor(p.x/CELL)+i, Y=Math.floor(p.y/CELL)+j, Z=Math.floor(p.z/CELL)+k, h=X*73+Y*179+Z*283; b.set((X+.15+.7*hash01(h,1))*CELL,(Y+.15+.7*hash01(h,2))*CELL,(Z+.15+.7*hash01(h,3))*CELL); const m=b.distanceTo(p); if(m < near2){ near2=m; c.copy(b); e.set(hash01(h,4),hash01(h,5),hash01(h,6)); } }
+    const rim=Math.min(1,near2/(CELL*.72)); pull.subVectors(c,p); pull.addScaledVector(n,-n.dot(pull)).multiplyScalar(.62).addScaledVector(d,len*(e.y-.5)*.24);
+    d.x+=(e.x-.5)*.34; d.z+=(e.z-.5)*.34; d.addScaledVector(n,.13-n.dot(d)).normalize();
+    L.add(p,d,n,len*(.82+r()*.36),(.05+r()*.024)*(len > .3 ? 1.12 : 1),.03+len*.2*(1.15-.8*rim)*(.7+r()*.5),Math.floor(r()*2.999),shade*(1.02-.14*rim*rim+(e.x-.5)*.1)*(.95+r()*.08),.66,snow,bones,pull);
+  } };
+  grow(Math.round(under*.7),true); grow(Math.round(guard*.6),false); L.half(); grow(Math.round(under*.3),true); grow(Math.round(guard*.4),false);
+  return L.build();
 }
+// Fewer locks at a serious thermal state or on a slow phone. The skin below them is always whole, so he is never bare.
+function thinFur(){ if(yeti) for(const g of yeti.userData.fur) g.setDrawRange(0,thermal >= 2 || quality > 1 ? g.userData.thin : Infinity); }
 // Grows short fur out of a sculpted coat. Each tuft copies the color and the bones of the skin it stands on.
 // flow(x,y,z) gives the way the hair lies, and long(x,y,z) its length (0 leaves bare skin).
 function pelt(skin,every,wide,flow,long,seed=5){
@@ -2168,73 +2201,124 @@ function pelt(skin,every,wide,flow,long,seed=5){
   g.setIndex(idx); return g;
 }
 const hairMat = () => MAT.hair ||= real('fur',{color:'#ffffff', map:furTex(), vertexColors:true, skinning:true, side:THREE.DoubleSide, alphaTest:.42, alphaToCoverage:true});
-const hideMat = c => cloth(lt(c,.1),false,13,0x2c3040);
+// Ape skin: the shared hide, with pores, fine wrinkles and uneven color.
+const hideMat = (c,skinned) => MAT['ape'+c+(skinned ? 's' : '')] ||= extend(real('hide',{color:lt(c,.1),vertexColors:true,skinning:!!skinned}),'ape',q => {
+  q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>',`{ vec4 po = bumps(vRest*150.), wr = bumps(vRest*vec3(20.,58.,20.)+bumps(vRest*9.).x*3.); float far = 1.-smoothstep(.3,.95,px*150.), pit = smoothstep(.34,.12,po.x)*far, line = smoothstep(.05,0.,abs(wr.x-.5))*(1.-smoothstep(.2,.7,px*58.));
+    vec3 to = normalMatrix*(po.yzw*far*(.1+.4*pit)+wr.yzw*sign(wr.x-.5)*line*.42); normal = normalize(normal-(to-dot(to,normal)*normal));
+    diffuseColor.rgb *= (1.-.13*pit)*(1.-.1*line)*(.84+.32*bumps(vRest*7.5+3.).x); open *= 1.-.4*max(pit,line*.6); }\n#include <lights_physical_fragment>`);
+});
+// A wet eye: iris fibers, a dark ring and rim, and a sharp reflection of the sky.
+const eyeMat = c => MAT['yetiEye'+c] ||= (() => { const map = canvasTex(512,256,(x,w,h) => {
+  const r = seeded(53), X = w*.25, Y = h*.5, R = 60; x.fillStyle = '#2a1d1a'; x.fillRect(0,0,w,h);
+  const g = x.createRadialGradient(X,Y,R*.2,X,Y,R); g.addColorStop(0,sh(c,.55)); g.addColorStop(.45,c); g.addColorStop(.8,sh(c,.72)); g.addColorStop(1,'#1a1010'); x.fillStyle = g; x.beginPath(); x.arc(X,Y,R,0,TAU); x.fill();
+  for(let i=0;i<150;i++){ const a = i/150*TAU+r()*.05, k = .4+r()*.3, e = .7+r()*.24; x.strokeStyle = i%2 ? lt(c,.45*r()) : sh(c,.45+.3*r()); x.globalAlpha = .5; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X+Math.cos(a)*R*k,Y+Math.sin(a)*R*k); x.lineTo(X+Math.cos(a+.05)*R*e,Y+Math.sin(a+.05)*R*e); x.stroke(); }
+  x.globalAlpha = 1; x.fillStyle = '#070509'; x.beginPath(); x.arc(X,Y,R*.42,0,TAU); x.fill();
+}); return real('wet',{color:'#ffffff',map,emissive:new THREE.Color('#ffffff'),emissiveMap:map,emissiveIntensity:.34}); })();
 const clawMat = (c=CLAW) => cloth(c,false,46,0x6a6458);
+const YFUR=[3600,4000];   // tufts of underfur, long locks
+// The yeti's build, standing at rest: hump, wide chest, narrow waist, haunches, and real elbows and knees.
+// Bones: 0 torso, 1 and 2 upper arms, 3 and 4 forearms, 5 and 6 thighs, 7 and 8 shins, 9 head.
+const HIP=[.34,1.24,-.03], ANKLE=[0,.25,-.05], YLEG=.53;   // thigh and shin are the same length
+function yetiShape(legs){
+  const S=[SC.ell([0,2.17,.0],[.75,.5,.5],.12),SC.ell([0,1.66,.05],[.56,.5,.45],.14),SC.ell([0,1.3,-.02],[.53,.36,.39],.16),SC.ell([0,2.62,-.1],[.62,.34,.4],.14),SC.cap([0,2.6,.05],[0,2.72,.42],.4,.38,.12)];
+  for(const s of [-1,1]){
+    S.push(SC.ell([s*.33,2.3,.38],[.37,.27,.21],.07,0,[-.12,s*.3,s*.16]),SC.ell([s*.62,2.04,-.16],[.25,.48,.3],.12,0,[0,0,-s*.2]),SC.ell([s*.4,2.5,-.28],[.36,.3,.22],.08,0,[0,0,s*.3]),SC.ell([s*.25,1.2,-.24],[.29,.27,.26],.08));
+    const up=s<0 ? 1 : 2, low=up+2, e=[s*1.003,1.669,.051], w=[s*1.122,.873,.069];
+    S.push(SC.ell([s*.95,2.42,.03],[.33,.35,.34],.1,up,[0,0,s*.25]),SC.cap([s*.93,2.35,.04],e,.26,.2,.1,up),SC.ell([s*.96,2.04,.16],[.17,.25,.15],.07,up),SC.ell([s*1.0,2.0,-.13],[.17,.29,.16],.07,up));
+    S.push(SC.ell([e[0],e[1]-.01,e[2]-.12],[.17,.17,.15],.06,low),SC.ell([s*1.05,1.42,.07],[.265,.33,.27],.09,low),SC.cap(e,w,.2,.185,.08,low));
+    const {hip,knee,ankle}=legs[up-1], h=hip.toArray(), k=knee.toArray(), a=ankle.toArray(), M=SC.lerp3(h,k,.42), F=SC.lerp3(k,a,.36), th=up+4, shin=up+6;
+    S.push(SC.cap(h,k,.31,.215,.12,th),SC.ell([M[0]+s*.03,M[1],M[2]+.09],[.26,.32,.22],.08,th),SC.ell([k[0],k[1]+.01,k[2]+.07],[.19,.17,.17],.07,shin),SC.cap(k,[a[0],a[1]-.1,a[2]-.02],.2,.19,.07,shin),SC.ell([F[0],F[1],F[2]-.11],[.195,.27,.18],.08,shin));
+  }
+  S.push(SC.ell([0,2.75,.62],[.46,.5,.37],.12,9),SC.ell([0,3.0,.52],[.35,.3,.34],.1,9));
+  return S;
+}
+// Hair length, the way it lies and the snow it holds, over the resting body.
+function yetiLay(x,y,z,n){
+  const X=Math.abs(x), s=x<0 ? -1 : 1, hy=y-2.715, hz=z-.63;
+  if((hz > .05 && (x/.36)**2+(hy/.39)**2 < 1) || (X > .84 && y < .92) || y < .21) return null;   // face, hands and feet stay bare
+  const arm=SC.step(-.38,-.28,X-(.882+(2.476-y)*.15))*SC.step(2.45,2.2,y), leg=SC.step(1.12,.9,y)*(1-arm), head=SC.step(.05,.25,hz+.25)*SC.step(2.5,2.75,y), back=SC.step(.2,-.5,n.z);
+  let len=.31+.07*back-.05*SC.step(.2,.8,n.z)*SC.step(1.9,2.2,y), flow=[x*.35,-1,-.1];
+  if(y > 2.3){ const up=SC.step(.2,.8,n.y); len+=.07*up; flow=[x*(.4+1.1*up),-1+.4*up,-.1-.75*up]; }            // over the shoulders and down the back
+  if(arm > .5){ const fore=SC.step(1.7,1.4,y); len=.25+.05*back+fore*(.05+.12*back+.05*(n.x*s > .3)); flow=[s*.16,-1,-.12-.5*fore*(n.z < .5)]; if(y > 1.55 && y < 1.8 && n.z < -.2) len=.2; len*=1-.4*SC.step(1.12,.95,y); }   // long hair sweeps back off the forearm
+  if(leg > .5){ len=.27+.05*back; flow=[s*.1,-1,-.1]; if(y > .62 && y < .86 && n.z > .3) len=.2; if(y < .5) len=.27; }
+  if(head > .5){ len=.27+.08*back; flow=[x*1.1,-.35-.5*SC.step(.1,-.3,hy),-1]; }
+  return {len,flow,snow:SC.step(.12,.6,n.y)*SC.step(2.15,2.5,y)*(head > .5 ? .8 : 1)};
+}
+// Bends each leg at the knee: the hip rides with the body and the ankle with the foot.
+const DOWN=V3(0,-1,0);
+function yetiLegs(u){
+  u.bodyG.updateMatrix();
+  for(const {s,foot,thigh,shin,hip,knee,ankle} of u.legs){
+    foot.updateMatrix(); hip.set(s*HIP[0],HIP[1],HIP[2]).applyMatrix4(u.bodyG.matrix); ankle.set(...ANKLE).applyMatrix4(foot.matrix);
+    boneDir.subVectors(hip,ankle); const half=boneDir.length()*.5; boneDir.normalize();
+    kneePole.set(s*.2,0,1); kneePole.addScaledVector(boneDir,-kneePole.dot(boneDir)).normalize();
+    knee.lerpVectors(ankle,hip,.5).addScaledVector(kneePole,Math.sqrt(Math.max(0,YLEG**2-half**2)));
+    for(const [bone,from,to] of [[thigh,hip,knee],[shin,knee,ankle]]){ boneDir.subVectors(to,from); bone.position.copy(from); bone.scale.y=boneDir.length()/YLEG; bone.quaternion.setFromUnitVectors(DOWN,boneDir.normalize()); }
+  }
+}
+// Drops the triangles behind z, which sit inside the head and are never seen.
+function front(g,z){ const P=g.attributes.position, T=g.index.array, keep=[]; for(let i=0;i<T.length;i+=3) if(Math.max(P.getZ(T[i]),P.getZ(T[i+1]),P.getZ(T[i+2])) > z) keep.push(T[i],T[i+1],T[i+2]); g.setIndex(keep); return g; }
+// Worn claws: dark at the root, chipped and scuffed toward a blunt tip.
+const worn = (list,cell,axis) => SC.mesh(list,{cell,ao:.3,paint:(x,y,z)=>{ const t=axis(x,y,z), g=.93+.07*Math.sin(x*190+y*60)*Math.sin(z*120+x*40), d=SC.step(.55,0,t), tip=SC.step(.8,1,t)*.16; return [(1.02-.52*d-tip)*g,(1-.58*d-tip*1.1)*g,(.96-.62*d-tip*1.3)*g]; }});
 function buildYeti(y){
-  const g=new THREE.Group(), fm=furMat(y.fur), hide=y.hide, dark=sh(hide,.57);
-  const arms=[], feet=[], elbows=[], hands=[], brows=[];
+  const g=new THREE.Group(), fm=furMat(y.fur), hide=y.hide;
+  const arms=[], feet=[], elbows=[], hands=[], brows=[], legs=[], fur=[];
   blob(1.75,g,1.38);
   const bodyG=group(g);
-  coat(bodyG,'mantle',[
-    [1,.23,.34],[1.26,.66,.55],[1.54,.75,.64],[1.87,.83,.69],
-    [2.17,.99,.77],[2.45,1.08,.79,.04],[2.68,.99,.71,.08],
-    [2.91,.72,.56,.15],[3.07,.43,.35,.22],[3.12,0,0,.26]
-  ],fm,24);
   for(const s of [-1,1]){
-    const foot=group(g,s*.412,0,0);
-    feet.push(foot);
-    const leg=group(foot,0,.165,0);
-    foot.userData.leg=leg;
-    coat(leg,'thigh',[[0,.193,.222],[.177,.327,.35],[.44,.353,.367],
-      [.712,.344,.371],[.91,.352,.329],[1.192,.303,.281],[1.35,0,0]],fm,27);
-    mk(geo('yetiFoot',()=>SC.mesh([SC.ell([0,.13,.06],[.3,.17,.36],.1),SC.ell([0,.1,.36],[.35,.12,.24],.12),SC.cap([0,.16,-.12],[0,.32,-.03],.23,.24,.1),
-      ...[-1.5,-.5,.5,1.5].map(j=>SC.ell([j*.165,.098,.585-Math.abs(j)*.05],[.092,.09,.135],.05)),SC.keep(SC.above(0),.03)],
-      {cell:.034,reach:.11,paint:(x,y,z)=>.8+.28*SC.step(.05,.3,y)})),hideMat(hide),0,0,0,foot);
-    mk(geo('yetiToeClaws',()=>SC.mesh([-1.5,-.5,.5,1.5].flatMap(j=>{ const x=j*.165, z=.67-Math.abs(j)*.05; return [SC.cap([x,.115,z],[x,.1,z+.09],.036,.028,.02),SC.cap([x,.1,z+.09],[x,.045,z+.165],.028,.006,.02)]; }),{cell:.017,ao:.3})),clawMat(),0,0,0,foot);
+    const foot=group(g,s*.412,0,0); feet.push(foot);
+    legs.push({s,foot,thigh:group(g),shin:group(g),hip:V3(),knee:V3(),ankle:V3()});
+    mk(geo('yetiFoot',()=>SC.mesh([SC.ell([0,.13,.12],[.25,.16,.3],.1),SC.ell([0,.1,.34],[.33,.12,.23],.12),SC.cap([0,.16,-.06],[0,.33,-.05],.16,.14,.1),SC.ell([0,.09,-.1],[.17,.1,.13],.08),
+      ...[-1.5,-.5,.5,1.5].flatMap(j=>{ const x=j*.165, z=.585-Math.abs(j)*.05; return [SC.ell([x,.098,z],[.09,.09,.135],.035),SC.cap([x*.7,.2,.2],[x,.16,z-.04],.03,.035,.045),SC.cut(SC.cap([x-.05,.165,z+.01],[x+.05,.165,z+.01],.006),.03)]; }),SC.keep(SC.above(0),.03)],
+      {cell:.038,reach:.11,paint:(x,y,z)=>.8+.28*SC.step(.05,.3,y)})),hideMat(hide),0,0,0,foot);
+    mk(geo('yetiToeClaws',()=>worn([-1.5,-.5,.5,1.5].flatMap((j,i)=>{ const x=j*.165, z=.67-Math.abs(j)*.05, l=[.0,.018,-.012,.01][i]; return [SC.cap([x,.112,z],[x+.006*j,.092,z+.09],.04,.031,.02),SC.cap([x+.006*j,.092,z+.09],[x+.014*j,.046,z+.142+l],.031,.013,.02)]; }),.022,(x,y,z)=>(z+Math.abs(x/.165)*.05-.7)/.14)),clawMat(),0,0,0,foot);
   }
 
   const head=group(bodyG,0,2.715,.63);
-  coat(head,'ruff',[[-.49,.19,.17],[-.345,.427,.34],[-.128,.544,.448],
-    [.096,.548,.432],[.298,.463,.347],[.478,.303,.227],[.562,0,0]],fm,32);
   // Hats and headbands press the top of the mane flat.
   const flat=['mohawk','goggles','sweat','pom','crown'].includes(y.acc);
-  mk(geo('yetiMane'+(flat ? 'Flat' : ''),()=>{
-    const L=locks(), r=seeded(41);
-    for(let ring=0;ring<3;ring++) for(let i=0;i<70;i++){
-      const a=(i+ring/3+r()*.6)*TAU/70, x=Math.sin(a), y=Math.cos(a), k=.335+ring*.035, len=.24+r()*.17, press=flat ? 1-.72*SC.step(.35,.75,y) : 1, dir=V3(x*.8,y*.62-.45,-.12-ring*.12+r()*.1).normalize();
-      const out=V3(x*.5,y*.4,.9).normalize(); out.addScaledVector(dir,-out.dot(dir)).normalize();
-      L.add(V3(x*k,-.005+y*k*1.04,.43-ring*.05),dir,out,len*press,.066+r()*.03,.045+r()*.04,.92+r()*.08);
+  const mane=()=>{
+    const L=hairs(), r=seeded(41), bones=[[0,0,0,0],[1,0,0,0]], n=460;
+    for(let i=0;i<n;i++){
+      if(i === Math.round(n*.6)) L.half();
+      // From the edge of the face back: a short fringe, then longer hair that sweeps out, back and down into the chest.
+      const ring=i%5, a=i*2.39996+r()*.3, x=Math.sin(a), y=Math.cos(a), k=[.3,.33,.365,.4,.42][ring], low=SC.step(.1,-.8,y), len=[.15,.24,.29,.32,.32][ring]*(.8+r()*.5)*(1+.35*low), press=flat ? 1-.72*SC.step(.35,.75,y) : 1;
+      const dir=V3(x*.85,y*.75-.3-.35*Math.abs(x),[-.3,-.5,-.75,-1,-1.2][ring]+r()*.2), out=V3(x*(.75+ring*.12),y*(.65+ring*.1),.7-ring*.14).normalize(); dir.x+=(r()-.5)*.42; dir.y+=(r()-.5)*.42; dir.normalize(); out.addScaledVector(dir,-out.dot(dir)).normalize();
+      if(ring < 2 && y < -.5) continue;   // the jaw moves here
+      L.add(V3(x*k,-.005+y*k*1.04,[.45,.42,.35,.25,.13][ring]),dir,out,len*press,.04+r()*.03,.03+r()*.055,Math.floor(r()*2.999),.88+r()*.14,.62,y > .5 ? .6 : 0,bones);
     }
     return L.build();
-  }),fm,0,0,0,head);
-  // One sculpted ape face: heavy brow, deep sockets, broad nose and a muzzle that opens at a hinged jaw.
-  mk(geo('yetiFace',()=>SC.mesh([SC.ell([0,.03,.3],[.37,.36,.26],.06),SC.ell([0,-.115,.45],[.255,.135,.19],.09),
-    SC.cap([-.215,.135,.485],[-.05,.118,.575],.062,.066,.05),SC.cap([.05,.118,.575],[.215,.135,.485],.066,.062,.05),
-    ...[-1,1].flatMap(q=>[SC.ell([q*.235,-.045,.455],[.09,.068,.08],.07),SC.ell([q*.1,-.13,.585],[.115,.075,.075],.05),SC.cap([q*.04,.09,.56],[q*.028,-.02,.6],.03,.045,.05)]),
-    SC.ell([0,-.045,.628],[.098,.052,.056],.035),
-    ...[-1,1].flatMap(q=>[SC.cut(SC.ell([q*.142,.034,.6],[.082,.052,.075]),.035),SC.cut(SC.ell([q*.046,-.056,.682],[.024,.017,.034]),.014),SC.cut(SC.cap([q*.11,-.02,.64],[q*.2,-.1,.6],.004),.03)]),
-    SC.cut(SC.cap([0,-.085,.665],[0,-.17,.66],.004),.02),SC.cut(SC.ell([0,-.29,.5],[.205,.105,.22]),.03),SC.cut(SC.cap([-.05,.2,.55],[.05,.2,.55],.005),.03)],
-    {cell:.0165,reach:.09,ao:1.1,paint:(x,y,z)=>{ const mask=SC.step(.02,.16,y)*.34, muzzle=Math.exp(-((x/.24)**2+((y+.14)/.1)**2))*.42, nose=Math.exp(-((x/.1)**4+((y+.05)/.05)**4))*(z>.58)*.62; return (1-mask+muzzle)*(1-nose); }})),hideMat(hide),0,0,0,head);
+  };
+  // One sculpted ape face: a shelf of a brow, deep sockets, a broad nose and a long muzzle that opens at a hinged jaw.
+  // Brows are bones in the same skin, so a frown pulls the forehead with it.
+  for(const s of [-1,1]) brows.push(group(head,s*.15,.128,.545));
+  SC.skin(geo('yetiFace',()=>front(SC.mesh([SC.ell([0,.03,.3],[.36,.36,.25],.06),SC.ell([0,-.105,.44],[.245,.13,.2],.09),SC.ell([0,.2,.38],[.22,.13,.15],.08),
+    ...[-1,1].flatMap(q=>[SC.cap([q*.03,.092,.6],[q*.15,.122,.6],.046,.056,.03,q<0 ? 1 : 2),SC.cap([q*.15,.122,.6],[q*.27,.088,.485],.056,.034,.04,q<0 ? 1 : 2),
+      SC.ell([q*.24,-.055,.455],[.085,.058,.08],.05),SC.ell([q*.095,-.12,.59],[.11,.066,.075],.045),SC.cap([q*.04,.08,.57],[q*.026,-.01,.625],.03,.036,.04),SC.ell([q*.058,-.052,.635],[.043,.032,.045],.02)]),
+    SC.ell([0,-.036,.655],[.05,.036,.045],.025),SC.cap([-.17,-.158,.57],[0,-.146,.655],.034,.036,.03),SC.cap([0,-.146,.655],[.17,-.158,.57],.036,.034,.03),
+    ...[-1,1].flatMap(q=>[SC.cut(SC.ell([q*.142,.022,.62],[.074,.05,.07]),.03),SC.ell([q*.139,.028,.53],[.07,.066,.062],.012),SC.cut(SC.ell([q*.139,.021,.6],[.055,.027,.065],.01,0,[0,0,q*.28]),.008),
+      SC.cut(SC.ell([q*.052,-.066,.695],[.023,.017,.036]),.01),SC.cut(SC.cap([q*.112,-.03,.65],[q*.215,-.13,.585],.006),.03),
+      SC.cut(SC.cap([q*.1,-.052,.605],[q*.2,-.045,.555],.004),.02),SC.cut(SC.cap([q*.026,.075,.665],[q*.02,.165,.62],.006),.025),SC.cut(SC.cap([q*.24,.02,.52],[q*.3,.045,.45],.004),.02),SC.cut(SC.cap([q*.24,-.005,.52],[q*.3,-.005,.45],.004),.02)]),
+    SC.cut(SC.cap([0,-.085,.7],[0,-.15,.7],.004),.018),SC.cut(SC.ell([0,-.29,.5],[.205,.112,.22]),.022),SC.cut(SC.cap([-.13,.2,.56],[.13,.2,.56],.007),.025),SC.cut(SC.cap([-.11,.25,.535],[.11,.25,.535],.007),.025)],
+    {cell:.0152,bones:3,soft:.03,reach:.075,ao:1.15,paint:(x,y,z)=>{ const X=Math.abs(x), mask=SC.step(.08,.22,y)*.22, muzzle=Math.exp(-((x/.24)**2+((y+.14)/.1)**2))*.36, nose=Math.exp(-((x/.11)**4+((y+.05)/.05)**4))*(z>.6)*.42, lip=SC.step(-.165,-.19,y)*.35, eye=.42*Math.exp(-(((X-.14)/.075)**2+((y-.026)/.05)**2)); return (1-mask+muzzle+.16*Math.exp(-(((X-.24)/.06)**2+((y+.05)/.05)**2)))*(1-nose)*(1-lip)*(1-eye); }}),.16)),hideMat(hide,true),head,[head,...brows]);
   oval(head,MOUTH,0,-.245,.42,.2,.1,.16);
-  const fangs=(key,list,p)=>mk(geo(key,()=>SC.mesh(list.map(([x,y,z,h,w])=>SC.cap([x,y,z],[x*.97,y+h,z+.012],w,w*.22,.008)),{cell:.0105,ao:.25,reach:.04})),clawMat('#fbf3df'),0,0,0,p);
-  fangs('yetiUpperTeeth',[[-.118,-.185,.6,-.115,.029],[.118,-.185,.6,-.115,.029],[-.064,-.185,.632,-.05,.021],[.064,-.185,.632,-.05,.021],[-.021,-.185,.64,-.045,.02],[.021,-.185,.64,-.045,.02]],head);
+  // Teeth: stained at the gum, uneven, set back under the lip. Each is x, y, z, length, width.
+  const fangs=(key,list,p)=>mk(geo(key,()=>SC.mesh(list.flatMap(([x,y,z,h,w])=>[SC.cap([x,y,z],[x*.98,y+h*.55,z+.012],w,w*.72,.012),SC.cap([x*.98,y+h*.55,z+.012],[x*.95,y+h,z+.002],w*.72,w*.2,.012)]),{cell:.0115,ao:.4,reach:.04,paint:(x,y,z)=>{ const [,b,,h]=list.reduce((m,c)=>Math.abs(c[0]-x) < Math.abs(m[0]-x) ? c : m), t=SC.step(0,.6,(y-b)/h); return [.8+.2*t,.66+.32*t,.46+.46*t]; }})),clawMat('#f7eed8'),0,0,0,p);
+  fangs('yetiUpperTeeth',[[-.114,-.17,.588,-.122,.028],[.116,-.17,.588,-.128,.029],[-.066,-.17,.622,-.062,.02],[.067,-.17,.622,-.056,.021],[-.022,-.17,.634,-.055,.021],[.022,-.17,.634,-.06,.02]],head);
   // The jaw hinges below the ears; the pose opens it for a roar.
   const jaw=group(head,0,-.13,.2);
-  mk(geo('yetiJaw',()=>SC.mesh([SC.ell([0,-.2,.24],[.215,.085,.2],.05),SC.ell([0,-.205,.375],[.13,.07,.075],.06),SC.cap([-.2,-.08,.1],[-.15,-.17,.25],.06,.05,.06),SC.cap([.2,-.08,.1],[.15,-.17,.25],.06,.05,.06),SC.cut(SC.ell([0,-.1,.24],[.155,.085,.185]),.03)],
-    {cell:.0165,reach:.08,paint:(x,y)=>1.18-.3*SC.step(-.18,-.3,y)})),hideMat(hide),0,0,0,jaw);
-  const tongue=oval(jaw,'#b4505f',0,-.165,.25,.1,.03,.15);
-  fangs('yetiLowerTeeth',[[-.108,-.15,.36,.088,.024],[.108,-.15,.36,.088,.024],[-.05,-.15,.4,.04,.018],[.05,-.15,.4,.04,.018],[0,-.15,.408,.038,.018]],jaw);
+  mk(geo('yetiJaw',()=>front(SC.mesh([SC.ell([0,-.2,.24],[.205,.08,.2],.05),SC.ell([0,-.215,.365],[.12,.065,.075],.06),SC.cap([-.2,-.08,.1],[-.15,-.17,.25],.06,.05,.06),SC.cap([.2,-.08,.1],[.15,-.17,.25],.06,.05,.06),SC.cut(SC.ell([0,-.1,.24],[.155,.085,.185]),.03),
+    SC.cap([-.135,-.155,.33],[0,-.158,.425],.024,.026,.03),SC.cap([0,-.158,.425],[.135,-.155,.33],.026,.024,.03)],
+    {cell:.019,reach:.08,paint:(x,y)=>(1.14-.3*SC.step(-.19,-.3,y))*(1-.25*SC.step(-.15,-.13,y))}),.02)),hideMat(hide),0,0,0,jaw);
+  const tongue=oval(jaw,'#a5485a',0,-.165,.25,.1,.03,.15);
+  fangs('yetiLowerTeeth',[[-.104,-.155,.345,.092,.023],[.104,-.155,.345,.086,.024],[-.05,-.155,.392,.044,.018],[.05,-.155,.392,.05,.018],[0,-.155,.402,.042,.019]],jaw);
   for(const s of [-1,1]){
-    oval(head,'#191522',s*.142,.034,.523,.078,.056,.036);
-    oval(head,MAT['eye'+y.eyes] ||= real('gloss',{color:y.eyes,emissive:new THREE.Color(y.eyes).multiplyScalar(.45)}),s*.139,.032,.537,.049,.046,.038);
-    oval(head,'#120d1c',s*.135,.031,.566,.02,.026,.014);
-    oval(head,glow('#fffbe3'),s*.135+.017,.049,.576,.01,.01,.006);
-    const brow=group(head,s*.15,.128,.545); brows.push(brow);
-    mk(geo('yetiBrow'+s,()=>SC.mesh([SC.cap([-s*.105,-.012,.052],[s*.115,.012,-.02],.044,.032,.03),SC.ell([-s*.05,.012,.03],[.075,.034,.04],.03)],{cell:.015,ao:.6})),hideMat(sh(hide,.62)),0,0,0,brow);
+    const eye=mk(sph(1,20,14),eyeMat(y.eyes),s*.139,.03,.533,head); eye.scale.set(.059,.057,.053); eye.rotation.set(.04,s*.1,0);
+    mk(sph(1,8,6),glow('#fffbe3'),s*.139+.016,.043,.5835,head).scale.set(.0065,.0065,.003);
   }
   // Accessories sit outside the mane: position and scale for each.
   const gear=group(head), [gy,gz,gw,gh,gd]={horns:[-.03,.3,1.15,1.15,1.15],mohawk:[-.05,.17,1.1,1.1,1.2],muffs:[0,.4,.98,1,1],goggles:[-.04,.16,1.24,1.05,1.2],
-    sweat:[-.06,.1,1.08,1,1.22],pom:[-.21,.15,1.42,1.25,1.4],crown:[-.2,.17,1.42,1.25,1.35]}[y.acc] || [0,0,1,1,1];
+    sweat:[-.06,.1,.99,1,1.18],pom:[-.21,.15,1.42,1.25,1.4],crown:[-.2,.17,1.42,1.25,1.35]}[y.acc] || [0,0,1,1,1];
   gear.position.set(0,gy,gz); gear.scale.set(gw,gh,gd);
   if(y.acc==='horns'){
     for(const s of [-1,1]){
@@ -2289,23 +2373,25 @@ function buildYeti(y){
     const a=group(bodyG,s*.882,2.476,.051);
     arms.push(a);
     a.rotation.z=s*.149;
-    coat(a,'upperArm',[[-.947,.205,.21],[-.731,.314,.313],[-.482,.368,.366],
-      [-.192,.41,.432],[.078,.38,.371],[.222,.221,.229],[.312,0,0]],fm,37);
     const elbow=group(a,0,-.816,0);
     elbows.push(elbow);
-    coat(elbow,'forearm',[[-.795,.166,.161],[-.661,.282,.287],[-.421,.325,.342],
-      [-.171,.303,.331],[.071,.253,.254],[.201,0,0]],fm,39);
     const hand=group(elbow,0,-.805,.018);
     hands.push(hand);
     // Palm, knuckles, four curled fingers and an opposing thumb, in one piece.
     const F=[-1.5,-.5,.5,1.5].map(j=>{ const x=j*.125, y=-.27+.026*Math.abs(j); return [[x,y,.03],[x*1.06,y-.12,.085],[x*1.02,y-.2,.045]]; });
     const T=[[-s*.19,-.06,.08],[-s*.3,-.17,.14],[-s*.29,-.27,.17]];
     mk(geo('yetiHand'+s,()=>SC.mesh([SC.ell([0,-.09,0],[.25,.23,.155],.08),SC.cap([0,.1,-.005],[0,-.02,0],.17,.2,.1),...F.flatMap(([a,b,c])=>[SC.cap(a,b,.078,.07,.045),SC.cap(b,c,.07,.056,.03),SC.ell([a[0],a[1]+.02,a[2]-.075],[.06,.05,.045],.04)]),
-      SC.cap(T[0],T[1],.092,.076,.07),SC.cap(T[1],T[2],.076,.058,.03)],{cell:.026,reach:.085,paint:(x,y,z)=>.92+.2*SC.step(.0,-.16,z)})),hideMat(hide),0,0,0,hand);
-    mk(geo('yetiClaws'+s,()=>SC.mesh([...F.map(q=>q[2]),T[2]].flatMap(([x,y,z])=>[SC.cap([x,y-.03,z+.02],[x,y-.095,z+.03],.031,.024,.015),SC.cap([x,y-.095,z+.03],[x,y-.165,z+.005],.024,.005,.015)]),{cell:.0155,ao:.3})),clawMat(),0,0,0,hand);
+      SC.cap(T[0],T[1],.092,.076,.07),SC.cap(T[1],T[2],.076,.058,.03)],{cell:.031,reach:.085,paint:(x,y,z)=>.92+.2*SC.step(.0,-.16,z)})),hideMat(hide),0,0,0,hand);
+    mk(geo('yetiClaws'+s,()=>worn([...F.map(q=>q[2]),T[2]].flatMap(([x,y,z],i)=>{ const l=[.012,-.014,.006,-.004,.01][i]; return [SC.cap([x,y-.03,z+.022],[x+.004,y-.092,z+.034],.036,.028,.015),SC.cap([x+.004,y-.092,z+.034],[x,y-.145+l,z+.014],.028,.012,.015)]; }),.0205,(x,y,z)=>{ const q=[...F.map(q=>q[2]),T[2]].reduce((m,c)=>Math.hypot(c[0]-x,c[2]-z) < Math.hypot(m[0]-x,m[2]-z) ? c : m); return (q[1]-.05-y)/.11; })),clawMat(),0,0,0,hand);
   }
   const grip=group(hands[1],0,-.16,-.10);
-  g.userData={arms,bodyG,feet,head,elbows,hands,grip,brows,jaw,tongue};
+  g.userData={arms,bodyG,feet,head,elbows,hands,grip,brows,jaw,tongue,legs,fur,sway:SWAY.value};
+  // One skin from ankles to crown, and one coat growing out of it. Both follow the bones, so shoulders, elbows and knees bend.
+  yetiLegs(g.userData);
+  const bones=[bodyG,...arms,...elbows,...legs.map(l=>l.thigh),...legs.map(l=>l.shin),head];
+  const skin=SC.skin(geo('yetiBody',()=>{ const b=SC.mesh(yetiShape(legs),{cell:.068,bones:10,soft:.055,reach:.2,ao:.4,paint:()=>.76}); b.computeBoundingBox(); b.boundingBox.expandByScalar(1.2); return b; }),peltMat(y.fur),g,bones);
+  const coat=geo('yetiFur',()=>shag(skin.geometry,YFUR[0],YFUR[1],yetiLay)), ruff=geo('yetiMane'+(flat ? 'Flat' : ''),mane);
+  SC.skin(coat,fm,g,bones); SC.skin(ruff,fm,head,[head]); fur.push(coat,ruff);
   return g;
 }
 
@@ -2317,10 +2403,12 @@ function yetiPose(u,state,t,phase=0,reach=0,raise=0){
   const bounce=running && !RM ? Math.abs(Math.cos(phase)) : 0;
   const breath=RM ? 0 : Math.sin(t*2.8);
   const roar=RM ? 0 : state==='caught' ? 1 : running ? reach : .5+.5*Math.sin(t*2.15);
-  u.bodyG.position.set(stride*.068,bounce*.101,0);
-  u.bodyG.rotation.set(running ? .073+(1-bounce)*.045 : 0,stride*.1,-stride*.052);
+  // Weight: he drops onto each foot as it lands, rolls over it, then pushes up off it. sink peaks just after the landing.
+  const push=running && !RM ? Math.cos(phase) : 0, sink=Math.max(0,-2*push*stride);
+  u.bodyG.position.set(stride*.05-push*.045,bounce*.101-sink*.055,0);
+  u.bodyG.rotation.set(running ? .073+(1-bounce)*.045+sink*.05 : 0,stride*.14,-stride*.045+push*.035);
   u.bodyG.scale.set(1,1+breath*.012,1);
-  u.head.rotation.set(running ? -.15 : -.058+breath*.04,-stride*.108,breath*.034+stride*.03);
+  u.head.rotation.set(running ? -.15-sink*.07 : -.058+breath*.04,-stride*.15,breath*.034+stride*.03-push*.03);
   u.jaw.rotation.x=.03+roar*.3;
   u.tongue.rotation.x=-roar*.12;
   for(let i=0;i<2;i++){
@@ -2329,18 +2417,17 @@ function yetiPose(u,state,t,phase=0,reach=0,raise=0){
     const step=s*stride;
     const lift=running && !RM ? Math.max(0,s*Math.cos(phase)) : 0;
     u.feet[i].position.set(s*.412,lift*.295,step*.407);
-    u.feet[i].rotation.x=lift*.225;
-    const leg=u.feet[i].userData.leg;
-    leg.rotation.x=-step*.336-lift*.225;
-    leg.scale.y=1-lift*.23+bounce*.052;
+    u.feet[i].rotation.x=lift*(.225-.3*step);   // toes push off last and come up before the heel lands
     u.elbows[i].rotation.x=running ? -.55+.42*reach+.13*step : -.226;
-    u.hands[i].rotation.x=running ? -.172*reach : .09;
+    u.hands[i].rotation.x=running ? -.172*reach+.1*push*s : .09;
     if(running) u.arms[i].rotation.x=-.42-reach*.98+step*.62*(1-reach*.76);
     else if(state==='menu') u.arms[i].rotation.x=i ? -1.069+breath*.041 : -.128-breath*.047;
     else if(state==='over' && i) u.arms[i].rotation.x=-2.36;
     else u.arms[i].rotation.x=-.116+s*breath*.093;
   }
   if(raise){ u.arms[1].rotation.x=lerp(u.arms[1].rotation.x,-2.7,raise); u.elbows[1].rotation.x=lerp(u.elbows[1].rotation.x,-.2,raise); }
+  yetiLegs(u);
+  if(RM) SWAY.value.set(0,0,0); else if(running) SWAY.value.set(-push*.042,-.02+sink*.05-bounce*.022,-.045+.02*stride); else SWAY.value.set(.012*Math.sin(t*1.3),0,.01*Math.sin(t*.9+1));
 }
 /* ---------- pets ---------- */
 // Pets are company only. They never collide, collect, block a view of the line or affect the chase.
@@ -2481,6 +2568,7 @@ function applyLooks(){
   pet = PETS[look.pet] ? PETS[look.pet](look) : null;
   if(pet) world.add(pet);
   for(const who of [rider,yeti,pet]) if(who) finish(who);
+  thinFur();
   trailFx = TRAILS[look.trail] || null;
 }
 
@@ -2764,6 +2852,7 @@ function resize(){
   const low = thermal >= 2 ? 2 : quality, map = [1536,1024,768][low];
   V.pr = Math.min(window.devicePixelRatio || 1,[2,1.6,1.25][low]);
   if(sun && sun.shadow.mapSize.x !== map){ sun.shadow.mapSize.set(map,map); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  thinFur();
   renderer.setPixelRatio(V.pr);
   renderer.setSize(V.W,V.H,false);
   if(!rafOn) render();

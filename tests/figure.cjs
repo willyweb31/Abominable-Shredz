@@ -109,4 +109,30 @@ const POSES = {rest:[.2,1,0,0,0], ride:[.6,1,0,0,0], deep:[1,1,0,0,0], left:[.6,
   const {rider} = dress('shell',{headgear:'helmet'}), kinds = {}; rider.traverse(o => { if(o.isMesh && o.name) kinds[o.name] = o.material.userData.kind; });
   assert.equal(kinds.helmet,'matte'); assert.equal(kinds.boot,'leather'); assert.equal(kinds.goggles,'mirror');
 }
+{ // The yeti sheds at least 30% of his fur when the phone is hot or slow, gets it back when it cools, and is never bare underneath.
+  const hot = load({storage:memoryStorage()});
+  const drawn = o => Math.min(o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count,o.geometry.drawRange.count)/3;
+  const parts = () => { const out = []; hot.yeti.visible = true; hot.yeti.traverseVisible(o => { if(o.isMesh) out.push(o); }); return out; };
+  const tufts = () => parts().filter(o => o.material.userData.kind === 'fur').reduce((n,o) => n+drawn(o),0);
+  const covered = why => { // One skin from the ankles to the crown, all of it drawn, in the fur's own color.
+    const want = new THREE.Color(hot.S.yeti.fur), skin = parts().filter(o => o.isSkinnedMesh && o.material.userData.kind === 'pelt');
+    assert.equal(skin.length,1,`${why}: body under the fur`); assert.ok(drawn(skin[0]) >= skin[0].geometry.index.count/3,why);
+    const c = skin[0].material.color, k = c.g/want.g; assert.ok(k > .7 && k <= 1 && Math.abs(c.r/want.r-k) < .03 && Math.abs(c.b/want.b-k) < .03,`${why}: skin color`);
+    skin[0].geometry.computeBoundingBox(); const b = skin[0].geometry.boundingBox; assert.ok(b.min.y < .35 && b.max.y > 2.9,why);
+  };
+  hot.looks({},{fur:'#9c93b8'}); const full = tufts(); covered('cool');
+  if(process.env.SHOW) console.log('yeti fur',full,'triangles');
+  hot.thermal(2); if(process.env.SHOW) console.log('hot',tufts()); assert.ok(tufts() <= full*.7,`Hot yeti keeps ${tufts()} of ${full}`); assert.ok(tufts() > full*.4); covered('hot');
+  for(const acc of ['pom','none']){ hot.looks({},{acc}); assert.ok(tufts() <= full*.72,`Hot yeti in ${acc}`); covered(acc); }   // a new look while hot stays thin
+  hot.thermal(1); assert.equal(tufts(),full,'Fur comes back');
+  for(let i=0;i<70;i++) hot.keepPace(40); assert.equal(hot.quality,1); assert.equal(tufts(),full);
+  for(let i=0;i<70;i++) hot.keepPace(40); assert.equal(hot.quality,2); assert.ok(tufts() <= full*.7,'Slow phone'); covered('slow');
+}
+{ // His fur sways as he runs, and hangs still with Reduce Motion.
+  for(const reduced of [false,true]){
+    const g = load({reduced,storage:memoryStorage(),saved:{tutorialSeen:true}}); let most = 0;
+    g.startRun(); for(let i=0;i<40;i++){ g.G.gap = .2; g.step(1/60); g.render(); most = Math.max(most,g.yeti.userData.sway.length()); }
+    if(reduced) assert.equal(most,0); else assert.ok(most > .01 && most < .2,`sway ${most}`);
+  }
+}
 console.log('Figure checks passed');
