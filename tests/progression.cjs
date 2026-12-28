@@ -244,7 +244,7 @@ async function suite(reduced){
     assert.equal(stored(storage).rider.headgear,'summit');
     assert.match(game.$('opt-rider-headgear-3').getAttribute('aria-label'),/owned/);
     game.$('bReset').click();
-    assert.equal(S.rider.headgear,'helmet');
+    assert.equal(S.rider.headgear,'beanie');
     assert.ok(S.owned.includes('summitBeanie'),'Reset keeps unlocks');
     // Owned items equip freely.
     game.$('opt-rider-headgear-3').click();

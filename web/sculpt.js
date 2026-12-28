@@ -82,7 +82,7 @@ window.Sculpt = (() => {
   }
   // Turns a sculpt into a smooth mesh (surface nets), then darkens creases and undersides.
   // paint(x,y,z,nx,ny,nz) may return a brightness or an [r,g,b] multiplier.
-  function mesh(shapes,{cell=.012,fold,paint,ao=1,reach=.05,bones=0,soft=.022}={}) {
+  function mesh(shapes,{cell=.012,fold,paint,ao=1,reach=.05,bones=0,soft=.022,bind=shapes}={}) {
     cell *= DETAIL;
     const f = field(shapes,fold), solid = shapes.filter(s => !s.op), pad = cell*2.5;
     const lo=[0,1,2].map(i => Math.min(...solid.map(s => s.lo[i]))-pad), hi=[0,1,2].map(i => Math.max(...solid.map(s => s.hi[i]))+pad);
@@ -119,7 +119,12 @@ window.Sculpt = (() => {
       const v=1-ao*(1-open)*.85, t=paint ? paint(...p,...n) : 1, c=t.length ? t : [t,t,t];
       col.push(v*v*c[0],v*(.25+.75*v)*c[1],Math.pow(v,1.25)*c[2]);   // creases go cool, like the shade on snow
     }
-    return geometry(pos,nor,col,idx,bones ? binder(shapes,bones,soft) : null);
+    return geometry(pos,nor,col,idx,bones ? binder(bind,bones,soft) : null);
+  }
+  // A layer lying `proud` over another sculpt, inside one box: a patch pocket or its flap.
+  function patch(shapes,fold,proud,c,h,round,rot,bone=0) {
+    const f=field(shapes,fold), R=Math.hypot(...h);
+    return [{k:.001,bone,lo:c.map(v => v-R),hi:c.map(v => v+R),f:(x,y,z) => { const d=f(x,y,z); return Math.max(d-proud,-.009-d); }},keep(box(c,h,round,.01,bone,rot),.006)];
   }
   // A band lying on a sculpt: zips, seams, straps and stripes. path is a list of points near the surface.
   function band(shapes,path,half,{lift=.003,fold,bones=0,soft=.022,close=false,steps=0,across=4,thick=0,shade=1}={}) {
@@ -185,6 +190,24 @@ window.Sculpt = (() => {
     };
     return {S,fold};
   }
+  // The park hoodie: an easy, straight body that blouses over a narrow rib, slim sleeves and a real hood folded down behind.
+  function hoodie() {
+    const S=[ell([0,.32,-.002],[.186,.132,.126],.045),box([0,.17,0],[.172,.18,.126],.095,.05),cap([-.142,.37,-.01],[.142,.37,-.01],.064,.064,.045)];
+    const arms=[-1,1].map(s => arm(s,.188,.361));
+    for(const q of arms) S.push(cap(q.a,q.e,.073,.062,.035,q.up),cap(q.e,q.w,.063,.052,.02,q.low),ell(lerp3(q.e,q.w,.62),[.045,.061,.061],.03,q.low));
+    // The hood: a slumped bag behind the neck whose rim runs forward over the shoulders and meets at the throat.
+    S.push(ell([0,.424,-.138],[.112,.09,.058],.035,0,[.4,0,0]),cap([-.05,.492,-.138],[.05,.492,-.138],.026,.026,.03));
+    for(const s of [-1,1]) S.push(cap([s*.05,.492,-.138],[s*.108,.47,-.05],.026,.025,.022),cap([s*.112,.468,-.05],[s*.09,.43,.05],.026,.024,.016),cap([s*.09,.43,.05],[s*.028,.385,.112],.024,.019,.016));
+    for(const s of [-1,1]) S.push(cap([s*.108,.435,-.085],[s*.1,.425,.0],.034,.03,.025));   // closes the hood onto the shoulder
+    S.push(cut(ell([0,.515,-.066],[.078,.066,.058]),.018),cut(cap([0,.45,.01],[0,.6,.02],.083,.1),.015));
+    const fold=(x,y,z) => {
+      const s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1], d=Math.hypot(x-q.e[0],y-q.e[1],z-q.e[2]), out=Math.abs(x);
+      const elbow=step(.13,.04,d)*step(.21,.28,out), stack=step(.38,.44,out)*step(.485,.465,out), waist=step(-.03,.02,y)*step(.17,.05,y)*step(.24,.18,out);
+      const drag=step(.12,.2,y)*step(.36,.27,y)*step(.05,.13,out)*step(.22,.17,out);   // pulled from the armpit across the chest
+      return .0062*elbow*Math.sin((x*s-.3)*88+z*30)+.0042*stack*Math.sin(out*190+z*14)+.0068*waist*Math.sin(y*66+x*13*s+(z>0 ? 0 : 1.7))+.0036*drag*Math.sin((y-out*.8)*70+z*9);
+    };
+    return {S,fold};
+  }
   // Lets a jacket hang over the hips. legs gives each hip and knee in the torso's space; the cloth runs on over the top of
   // both thighs, follows them (bones 5 and 6) and ends in one hem that crosses each thigh squarely, `long` metres
   // below the hip, and hangs no lower than `drop` behind, so the seat stays flat. `wide` is half its width there.
@@ -193,11 +216,11 @@ window.Sculpt = (() => {
     const past=(x,y,z) => { const t=step(-.07,.07,across[0]*x+across[1]*y+across[2]*z+across[3]);   // how far past the hem a point is
       return Math.max(-drop-y,(A.d[0]*x+A.d[1]*y+A.d[2]*z+A.w)*(1-t)+(B.d[0]*x+B.d[1]*y+B.d[2]*z+B.w)*t); };
     const S=[...torso.S,box([0,.0,.002],[wide,.14,.13],.085,.04)];
-    L.forEach(({h,d},i) => S.push(cap(h,h.map((v,j) => v+d[j]*(long+.12)),.094,.099,.035,5+i)));
+    L.forEach(({h,d},i) => S.push(cap(h,h.map((v,j) => v+d[j]*(long+.12)),wide*.536,wide*.571,.035,5+i)));
     S.push(keep({bone:0,f:(x,y,z) => past(x,y,z)-Math.max(0,y-.03)*4},.012));
     const base=torso.fold, fold=(x,y,z) => {
       const p=y < .12 ? past(x,y,z) : -1, low=step(.12,.03,y);
-      return base(x,y,z)*(1-low)+(rib ? .016*step(-.056,-.04,p)*low : 0);
+      return base(x,y,z)*(1-low)+(rib ? .016*step(-.044,-.03,p)*low : 0);
     };
     return {S,fold,hem:{a:[...A.d,A.w],b:[...B.d,B.w],across,drop}};
   }
@@ -219,5 +242,5 @@ window.Sculpt = (() => {
     S.push(cut(cap([0,.285,.17],[0,.375,.158],.009),.022),cut(cap([0,.1,-.142],[0,.4,-.158],.012),.03),cut(ell([0,.092,.13],[.007,.01,.02]),.01));
     return {S,fold:null};
   }
-  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,band,skin,settle,arm,lerp3,hem,jacket,boxy,drape,muscle};
+  return {V,clamp,step,ell,cap,box,cut,keep,above,below,field,mesh,patch,band,skin,settle,arm,lerp3,hem,jacket,boxy,hoodie,drape,muscle};
 })();

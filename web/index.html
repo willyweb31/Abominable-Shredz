@@ -870,11 +870,11 @@ const HIDE   = [['#5a6378','Slate'],['#3e4458','Night'],['#6b5a4e','Bark'],['#7d
 const EYES   = [['#e0a030','Amber'],['#c2483a','Ember'],['#5fb0c9','Ice'],['#8fbf5a','Moss'],['#2a1418','Black']];
 
 const DEF = {
-  rider: {name:'Will', jacket:'#f1eef5', panel:'#86c0cb', pants:'#b4b7c0', jacketStyle:'shell', headgear:'helmet', helmet:'#62666f', lens:'#5a6378', gaiter:'#86c0cb', skin:'#e8b48c', board:'#2a2c34', boardStyle:'lines', trail:'none', extra:'none', pet:'none'},
+  rider: {name:'Will', jacket:'#f1eef5', panel:'#86c0cb', pants:'#b4b7c0', jacketStyle:'hoodie', headgear:'beanie', helmet:'#62666f', lens:'#5a6378', gaiter:'#86c0cb', skin:'#e8b48c', board:'#2a2c34', boardStyle:'lines', trail:'none', extra:'none', pet:'none'},
   yeti:  {name:'Frutiger', fur:'#f7f3ee', hide:'#5a6378', eyes:'#e0a030', acc:'none'}
 };
 // The rider everyone started with before the hoodie and shell. Older saves fill any gap from it, so nobody's look changes.
-const CLASSIC = {...DEF.rider, jacket:'#e8562a', pants:'#2a8c93', jacketStyle:'plain', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', board:'#edb65a', boardStyle:'solid'};
+const CLASSIC = {...DEF.rider, jacket:'#e8562a', pants:'#2a8c93', jacketStyle:'plain', headgear:'helmet', helmet:'#3a4250', lens:'#6e5bc9', gaiter:'#3fb6b0', board:'#edb65a', boardStyle:'solid'};
 const SCHEMA = {
   rider: [
     ['name','text','Name'],
@@ -1189,17 +1189,16 @@ function real(kind,opt,zone,moving){
 const ZONES = {
   hoodie:`
     vec3 c = c0;
-    fillTo(c,c2,.4-y-.35*max(0.,-p.z-.02)); seam(c,(.4-y-.35*max(0.,-p.z-.02)),.0022);
-    float body = step(ax,.235);
-    if(body > .5) seam(c,y-.25,.0022);
-    float sleeve = ax-(.15+.4*clamp(.43-y,0.,.21));
-    if(y > .15 && y < .43){ fillTo(c,c2,-sleeve); seam(c,sleeve,.0022); }
-    if(ax > .24){ fillTo(c,c1,.315-ax); seam(c,ax-.315,.0022); fillTo(c,c2,.462-ax); seam(c,ax-.462,.0022); if(ax > .462) c *= 1.-.16*step(.2,sin(atan(p.y-.258,p.z-.1)*22.)); }
+    float sleeve = ax-(.15+.4*clamp(.43-y,0.,.21)), slant = front > .5 ? .055+.62*max(0.,ax-.045) : .14;
+    if(ax < .235 && y < .3){ fillTo(c,c1,y-slant); seam(c,y-slant,.002); }
+    if(y > .15 && (y < .43 || ax > .148)){ fillTo(c,c2,-sleeve); seam(c,sleeve,.0022); }
+    if(ax > .24){ fillTo(c,c1,.318-ax); seam(c,ax-.318,.0022); fillTo(c,c2,.479-ax); seam(c,ax-.479,.0022); if(ax > .479) c *= 1.-.16*step(.2,sin(atan(p.y-.258,p.z-.1)*24.)); }
     if(front > .5 && ax < .2){
-      float pouch = max(ax-(.128-.055*smoothstep(.115,.205,y)),max(y-.205,.052-y)); fillTo(c,c1,pouch); seam(c,pouch,.0028);
-      float cord = max(abs(ax-.036)-.0055,max(y-.405,.3-y)); fillTo(c,vec3(.97),cord); seam(c,cord,.0018);
+      float pouch = max(ax-(.12-.05*smoothstep(.115,.2,y)),max(y-.2,.05-y)); seam(c,pouch,.0026);
+      float cord = max(abs(ax-.034-.02*(.39-y))-.0036,max(y-.4,.27+.03*step(0.,p.x)-y)); fillTo(c,vec3(.36,.37,.41),cord); seam(c,cord,.0014);
+      seam(c,max(ax,.2-y),.0012);
     }
-    if(y < .12){ fillTo(c,c2*(1.-.16*step(.2,sin(atan(p.x,p.z)*46.))),-.046-hem); seam(c,hem+.046,.0025); }`,
+    if(y < .12){ fillTo(c,c2*(1.-.16*step(.2,sin(atan(p.x,p.z)*52.))),-.034-hem); seam(c,hem+.034,.0025); }`,
   plain:`
     vec3 c = c0; if(y < .12){ fillTo(c,c0*.66,-.034-hem); seam(c,hem+.034,.002); }`,
   shell:`
@@ -1722,11 +1721,15 @@ function boot(p,s,r){
     // A darker toe cap and rand, with the edges scuffed pale.
     paint:(x,y,z)=>{ const cap=Math.max(SC.step(.105,.112,z-(y-.1)*.5),SC.step(.1,.094,y)), scuff=.22*SC.step(.62,.9,Math.sin(x*61+z*37)*Math.sin(z*83+y*51))*SC.step(.13,.09,y); return 1-.3*cap+scuff; }})),cloth(BOOTS[r.jacketStyle] || NAVY,false,26,0x4a5068),0,0,0,p).name='boot';
   const modern=MODERN[r.jacketStyle];
-  mk(geo('bootSole',()=>SC.mesh([SC.box([0,.073,.01],[.08,.018,.158],.017),SC.cap([-.022,.09,-.128],[-.026,.225,-.146],.03,.022,.03),SC.cap([.022,.09,-.128],[.026,.225,-.146],.03,.022,.03),SC.cut(SC.cap([0,.05,-.045],[0,.3,-.062],.083,.088),.012)],{cell:.0095,ao:.6})),plastic(modern ? '#e4e2e4' : '#151a2c'),0,0,0,p);
+  // The binding: a tan footbed on a black base, and a highback curved around the calf, ribbed up its back.
+  mk(geo('footbed',()=>slab(.152,.017,.22,0,.083,.05)),cloth('#b48a5c',false,16),0,0,0,p);
+  mk(geo('binding',()=>SC.mesh([SC.box([0,.069,-.002],[.083,.0125,.142],.01),SC.box([-.083,.094,-.02],[.007,.02,.062],.005,.01),SC.box([.083,.094,-.02],[.007,.02,.062],.005,.01)],{cell:.0128,ao:.5})),cloth('#23262e',false,30),0,0,0,p);
+  mk(geo('highback',highback),cloth('#23262e',false,30),0,0,0,p);
   const shell=[SC.box([0,.098,.012],[.072,.03,.142],.028,.03),SC.ell([0,.118,.082],[.071,.05,.085],.04),SC.cap([0,.13,-.045],[0,.25,-.04],.077,.066,.045),SC.ell([0,.15,.02],[.066,.05,.09],.05)];
   const strap=(key,pts,half,c)=>mk(geo(key,()=>SC.band(shell,pts,half,{lift:.005,thick:.008,steps:22})),c,0,0,0,p);
-  strap('bootAnkle',[[-.09,.12,-.05],[-.08,.175,.01],[0,.2,.045],[.08,.175,.01],[.09,.12,-.05]],.019,plastic(modern ? '#7d7f88' : lt(r.board,.12)));
-  strap('bootToe',[[-.085,.085,.09],[-.055,.145,.1],[0,.165,.105],[.055,.145,.1],[.085,.085,.09]],.015,plastic(modern ? '#7d7f88' : lt(r.board,.12)));
+  strap('bootAnkle',[[-.09,.12,-.05],[-.08,.175,.01],[0,.2,.045],[.08,.175,.01],[.09,.12,-.05]],.019,cloth(modern ? '#3d4049' : lt(r.board,.12),false,16));
+  for(const [x,y,z,k] of [[s*.074,.168,.012,.6],[s*.058,.142,.1,.5]]){ const m=mk(geo('ratchet',()=>slab(.012,.03,.036,.003,0,0)),plastic('#8b8f99'),x,y,z,p); m.rotation.set(0,s>0 ? -.25 : Math.PI+.25,k*s); }
+  strap('bootToe',[[-.085,.085,.09],[-.055,.145,.1],[0,.165,.105],[.055,.145,.1],[.085,.085,.09]],.015,cloth(modern ? '#3d4049' : lt(r.board,.12),false,16));
 }
 function mitten(p,s,trim,c='#2f3447'){
   const g=group(p,s*.058,0,0); g.scale.setScalar(.88);
@@ -1897,7 +1900,23 @@ const COATS = {
   }
 };
 // The free modern outfits: glove and glove-cuff colors. Their panels are drawn by ZONES.
-const GREY = '#8f939f', MODERN = {hoodie:{glove:'#c9cad0',trim:() => GREY}, shell:{glove:'#343844',trim:r => r.panel}};
+// A plain block with its long edges eased, for small hard parts.
+function slab(w,h,d,x,y,z){
+  const e=Math.min(w,h)*.3, o=new THREE.Shape(); o.moveTo(-w/2+e,-h/2); for(const [X,Y] of [[w/2-e,-h/2],[w/2,-h/2+e],[w/2,h/2-e],[w/2-e,h/2],[-w/2+e,h/2],[-w/2,h/2-e],[-w/2,-h/2+e]]) o.lineTo(X,Y);
+  const g=new THREE.ExtrudeGeometry(o,{depth:d,bevelEnabled:false}); g.translate(x,y,z-d/2); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3)); return g;
+}
+// The panel behind the calf: one closed sheet, bent round the leg, leaning back, narrower and rounded at the top, with three ribs.
+function highback(){
+  const pos=[], idx=[], n=18, rows=9, loop=2*(n+1);
+  for(let j=0;j<=rows+1;j++){ const v=Math.min(j,rows)/rows;
+    for(let i=0;i<loop;i++){ const inner=i>n, u=(inner ? loop-1-i : i)/n*2-1, a=u*(1.16-.26*v), top=.262-.03*u*u*(1+u*u), y=.076+(top-.076)*v;
+      const rib=inner ? 0 : .005*(Math.exp(-(((u)/.1)**2))+.8*Math.exp(-(((Math.abs(u)-.42)/.09)**2)))*Math.sin(Math.min(1,v*1.15)*Math.PI)**.5;
+      const r=(j>rows ? .0905 : inner ? .084 : .097)+(j>rows ? 0 : rib);
+      pos.push(Math.sin(a)*r,y+(j>rows ? .003 : 0),-.05-.2616*(y-.09)-Math.cos(a)*r);
+      if(j<=rows){ const c=j*loop+i, d=j*loop+(i+1)%loop; idx.push(c,c+loop,d, d,c+loop,d+loop); } } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(pos.map(()=>1),3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const GREY = '#8f939f', MODERN = {hoodie:{glove:'#33363f',trim:() => GREY}, shell:{glove:'#343844',trim:r => r.panel}};
 const BOOTS = {outlaw:'#6d4023', rockstar:'#1b1922', pirate:'#33211c'};
 // Hats for the bundles. Returning true means the face is done too, so no goggles.
 const HATS = {
@@ -1979,7 +1998,11 @@ function buildHead(head,r){
       : [SC.ell([0,.085,-.018],[.153,.14,.156],.03),SC.ell([0,.175,-.05],[.118,.088,.115],.07),SC.keep(SC.above(.05),.02)];
     const low=summit ? 0 : -.026;   // pulled down to the goggles
     mk(geo('beanieHat'+(summit ? 'S' : ''),()=>SC.mesh(hat,{cell:.0095,fold:knit})),cloth(r.helmet,false,5),0,low,0,head);
-    mk(geo('beanieCuff',()=>SC.mesh([SC.ell([0,.075,-.012],[.166,.12,.166]),SC.keep(SC.above(.056),.02),SC.keep(SC.below(.118),.02)],{cell:.0095,fold:(x,y,z)=>1.5*knit(x,y,z),ao:.7})),cloth(lt(r.helmet,.14),false,5),0,low,0,head);
+    mk(geo('beanieCuff'+(summit ? 'S' : ''),()=>SC.mesh([SC.ell([0,.075,-.012],[.166,.12,.166]),SC.keep(SC.above(.05),.02),SC.keep(SC.below(summit ? .118 : .134),.02)],{cell:.0095,fold:(x,y,z)=>1.7*knit(x,y,z),ao:.7})),cloth(lt(r.helmet,.1),false,5),0,low,0,head);
+    mk(geo('templeHair',()=>{ const S=[];
+      for(const s of [-1,1]) for(let i=0;i<9;i++){ const a=1.02+i*.135, x=Math.sin(a)*s, z=Math.cos(a); S.push(SC.cap([x*.128,.05,z*.128-.006],[x*.133,-.012-.03*i/8-.012*((i*5)%3),z*.133-.012],.02,.0105,.016)); }
+      for(let i=0;i<9;i++){ const a=Math.PI+(i-4)*.2; S.push(SC.cap([Math.sin(a)*.126,.03,Math.cos(a)*.126-.008],[Math.sin(a)*.128,-.062-.011*((i*5)%3),Math.cos(a)*.128-.012],.022,.012,.018)); }
+      return SC.mesh(S,{cell:.0088,reach:.03,ao:.6,fold:(x,y,z)=>.0016*Math.sin(Math.atan2(x,z)*46+y*22)}); }),cloth('#4f3524',false,31),0,0,0,head);
     if(summit) for(const [y,c] of [[.142,bandA],[.178,bandB]]) mk(geo('beanieBand'+y,()=>SC.band(hat,Array.from({length:14},(_,i)=>[Math.sin(i*TAU/14)*.15,y,Math.cos(i*TAU/14)*.15-.02]),.0115,{close:true,steps:60,lift:.004})),cloth(c,false,5),0,0,0,head);
     if(summit) mk(geo('pom',()=>SC.mesh([SC.ell([0,0,0],[.056,.053,.056])],{cell:.0085,ao:.6,fold:(x,y,z)=>.0052*Math.sin(x*190)*Math.sin(y*190)*Math.sin(z*190+1)})),cloth('#f7c948',false,4),0,.25,-.034,head);
   } else if(r.headgear==='sweatband'){
@@ -2025,13 +2048,13 @@ function buildRider(r){
   }
   // One skin runs from the hem to both wrists. Seams, zips and stripes lie on it and bend with it.
   const style=jacked ? 'muscle' : modern ? r.jacketStyle : 'jacket', coat=COATS[r.jacketStyle], loose=!jacked && !coat, bones=[upper,arms[0].a,arms[0].elbow,arms[1].a,arms[1].elbow];
-  let torso=jacked ? SC.muscle() : modern ? SC.boxy(style==='hoodie') : SC.jacket(!coat,loose);
+  let torso=jacked ? SC.muscle() : style==='hoodie' ? SC.hoodie() : modern ? SC.boxy(false) : SC.jacket(!coat,loose);
   if(loose){
     // Crouch the hips first, with the arms at rest, so the jacket is cut to hang over the thighs and is bound to them too.
     pose({upper,legs,arms,head:{rotation:new THREE.Euler()}},.3,0); for(const {a,elbow} of arms){ a.rotation.set(0,0,0); elbow.rotation.set(0,0,0); }
     root.updateMatrixWorld(true);
     const into=new THREE.Matrix4().copy(upper.matrixWorld).invert().multiply(body.matrixWorld), at=v=>v.clone().applyMatrix4(into).toArray(), e=new THREE.Matrix4().copy(into).invert().elements;
-    torso=SC.drape(torso,legs.map(({hip,knee})=>({h:at(hip),k:at(knee)})),[e[0],e[4],e[8],e[12]],...(style==='hoodie' ? [.05,.075,.172] : style==='shell' ? [.08,.1,.174] : [.05,.085,.16]),style==='hoodie');
+    torso=SC.drape(torso,legs.map(({hip,knee})=>({h:at(hip),k:at(knee)})),[e[0],e[4],e[8],e[12]],...(style==='hoodie' ? [.056,.08,.168] : style==='shell' ? [.08,.1,.174] : [.05,.085,.16]),style==='hoodie');
     bones.push(legs[0].thigh,legs[1].thigh);
   }
   const wear=(key,path,half,c,opt={})=>SC.skin(geo(style+key,()=>SC.band(torso.S,path,half,{fold:torso.fold,bones:bones.length,...opt})),cloth(c,true,opt.shine || 9),upper,bones);
@@ -2053,7 +2076,8 @@ function buildRider(r){
       for(const s of [-1,1]) wear('Racing'+s,[[s*.058,.045,.15],[s*.062,.2,.14],[s*.066,.36,.12],[s*.075,.43,.05]],.0135,stripe,{steps:30}),wear('RacingBack'+s,[[s*.058,.045,-.15],[s*.062,.2,-.14],[s*.066,.33,-.13]],.0135,stripe,{steps:24});
     } else wear('Chest',Array.from({length:19},(_,i)=>{ const a=i*TAU/19; return [Math.sin(a)*.2,.292-.012*Math.cos(a),Math.cos(a)*.14]; }),.0115,lt(r.jacket,.7),{steps:76,lift:.0028,close:true});
   }
-  if(!spots) mk(geo('gaiterWrap',()=>SC.mesh([SC.cap([0,.462,.006],[0,.51,.022],.1,.096,.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
+  const snug=style==='hoodie' ? .8 : 1;   // tucked into the hood
+  if(!spots) mk(geo('gaiterWrap'+snug,()=>SC.mesh([SC.cap([0,.462-.03*(1-snug)/.2,.006],[0,.51,.022],.1*snug,.096*snug,.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
     {cell:.0105,fold:(x,y,z)=>.0048*Math.sin(y*105+2.2*Math.sin(Math.atan2(x,z)*1.5)+x*14)})),cloth(r.gaiter,false,6),0,0,0,upper);
   if(r.extra==='pack' || r.extra==='patrol'){
     const patrol=r.extra==='patrol', main=patrol ? '#c8322b' : '#333a52';
@@ -2075,7 +2099,14 @@ function buildRider(r){
   for(let i=0;i<7;i++){ const a=i*.9, m=mk(cone(.035,.2,5),i%2 ? '#2f9a5c' : '#1f7a4c',Math.sin(a)*.12,.12+(i%3)*.03,Math.cos(a)*.1,twigs); m.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9); }
   tape.visible=twigs.visible=false;
   if(tails) tails.pack=r.extra==='pack' || r.extra==='patrol';
-  root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs,tails};
+  // A lift pass clipped at the hip of the free outfits. pose() keeps it outside the leg.
+  const pass=loose ? group(body) : null;
+  if(pass){
+    pass.rotation.order='ZYX';   // turned to face out first, then leaned with the thigh
+    mk(geo('passCard',()=>{ const g=new THREE.BoxGeometry(.044,.066,.003); g.translate(0,-.062,0); return g; }),MAT.pass ||= real('matte',{map:canvasTex(44,66,(x,w,h)=>{ x.fillStyle='#f4f7fa'; x.fillRect(0,0,w,h); x.fillStyle='#2f9ac4'; x.fillRect(0,0,w,16); x.fillStyle='#39414f'; x.fillRect(7,24,30,14); x.fillRect(7,44,30,3); x.fillRect(7,50,20,3); x.fillStyle='#fff'; x.fillRect(17,5,10,5); })}),0,0,0,pass);
+    limb(V3(0,.004,0),V3(0,-.03,0),.0024,.0024,'#23262e',pass); mk(geo('passClip',()=>new THREE.TorusGeometry(.0075,.0022,6,14)),helmMat('#9aa0ab'),0,.006,0,pass);
+  }
+  root.userData={tilt,deck,deckGrip,upper,legs,arms,head,tape,twigs,tails,pass};
   // The pants are sculpted in a relaxed crouch, then bound there: hips follow the torso, thighs and shins follow the knees.
   pose(root.userData,.3,0); root.updateMatrixWorld(true);
   const baggy=loose;
@@ -2098,27 +2129,41 @@ function buildRider(r){
   };
   const legBones=[upper,legs[0].thigh,legs[0].shin,legs[1].thigh,legs[1].shin], cut=pants();
   SC.skin(geo(baggy ? 'pantsBaggy' : 'pantsSkin',()=>SC.mesh(cut.S,{cell:.0122,fold:cut.fold,bones:5,soft:.03})),cloth(r.pants,true,spots ? 70 : 9),body,legBones);
-  // Cargo pockets sit on the outside of each thigh and ride with it.
-  if(baggy) legs.forEach(({s,knee,hip},i)=>{
-    const along=V3().subVectors(hip,knee).normalize(), e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,along)), rot=[e.x,e.y,e.z];
-    const c=knee.clone().lerp(hip,.3); c.x+=s*.074; const top=c.clone().addScaledVector(along,.052); top.x+=s*.006;
-    SC.skin(geo('cargo'+s,()=>SC.mesh([SC.box(c.toArray(),[.02,.066,.056],.012,.012,1+i*2,rot)],{cell:.0105,bones:5,ao:.3})),cloth(lt(r.pants,new THREE.Color(r.pants).getHSL({}).l>.5 ? .45 : .14),true),body,legBones);
-    SC.skin(geo('cargoFlap'+s,()=>SC.mesh([SC.box(top.toArray(),[.0235,.022,.061],.008,.012,1+i*2,rot)],{cell:.0085,bones:5,ao:.3})),cloth(modern ? r.panel : lt(r.pants,.42),true),body,legBones);
+  // Cargo pockets are a second layer of the same cloth: cut from the thigh itself, a little proud of it, with a flap over the top.
+  if(baggy) legs.forEach(({s,knee,hip,ankle},i)=>{
+    const along=V3().subVectors(hip,knee).normalize(), out=V3(s,0,.38); out.addScaledVector(along,-out.dot(along)).normalize();
+    const e=new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out,along,V3().crossVectors(out,along))), rot=[e.x,e.y,e.z];
+    const patch=(key,t,high,wide,proud,c)=>{ const m=knee.clone().lerp(hip,t).addScaledVector(out,.09);
+      SC.skin(geo(key+s,()=>SC.mesh(SC.patch(cut.S,cut.fold,proud,m.toArray(),[.06,high,wide],.014,rot,1+i*2),{cell:.0085,bones:5,soft:.03,bind:cut.S,ao:.5,reach:.02})),cloth(c,true),body,legBones).name='pocket'; };
+    patch('cargo',.29,.06,.062,.013,sh(r.pants,.88)); patch('cargoFlap',.47,.022,.067,.0185,sh(r.pants,.74));
+    // The side seam and two darts that shape the knee.
+    const seam=(key,path,half)=>SC.skin(geo(key+s,()=>SC.band(cut.S,path,half,{fold:cut.fold,bones:5,soft:.03,steps:24,across:2,lift:.0015})),cloth(sh(r.pants,.74),true),body,legBones), L=(p,q,t,d)=>p.clone().lerp(q,t).addScaledVector(out,d).toArray();
+    seam('pantSeam',[L(knee,hip,.12,.1),L(knee,ankle,.12,.1),L(knee,ankle,.45,.1),L(knee,ankle,.8,.1)],.0022);
+    for(const [n,y] of [['A',.035],['B',-.05]]) seam('kneeDart'+n,[[knee.x-.06,knee.y+y,knee.z+.06],[knee.x,knee.y+y*1.25,knee.z+.09],[knee.x+.06,knee.y+y,knee.z+.06]],.0019);
   });
   if(jacked) legs.forEach(({s,ankle,knee,hip})=>SC.skin(geo('pantsStripe'+s,()=>SC.band(cut.S,[[hip.x+s*.12,hip.y-.03,hip.z+.02],[(hip.x+knee.x)/2+s*.12,(hip.y+knee.y)/2,(hip.z+knee.z)/2],[knee.x+s*.11,knee.y,knee.z],[(ankle.x+knee.x)/2+s*.11,(ankle.y+knee.y)/2,(ankle.z+knee.z)/2],[ankle.x+s*.11,ankle.y+.03,ankle.z]],.0085,{fold:cut.fold,bones:5,soft:.03,steps:30})),cloth(lt(r.pants,.42),true),body,legBones));
   pose(root.userData,.2,0);
   return root;
 }
+// The pass hangs from the hem over the near hip, slid straight out until it clears the thigh, and swings a little.
+const passAt=V3(), passOut=V3(), passOn=V3(), passLine=new THREE.Line3(), PASS={side:0, clear:.114, lean:.38};
+function hangPass(u,t,air,sway){
+  const l=u.legs[PASS.side], s=l.s; u.upper.updateMatrix();
+  passAt.copy(l.hip).lerp(l.knee,.12); passAt.x+=s*.05; passAt.y+=.06; passAt.z+=.075; passLine.set(l.hip,l.knee);
+  for(let i=0;i<8;i++){ passOn.copy(passAt); passOn.y-=.056; passOn.x+=s*.022; passLine.closestPointToPoint(passOn,true,passOut); const d=passOn.distanceTo(passOut); if(d>=PASS.clear) break; passAt.x+=s*(PASS.clear-d+.002); }
+  u.pass.position.copy(passAt); u.pass.rotation.set(RM ? 0 : .06*Math.sin(t*7),s*1.25,s*(PASS.lean+air*.2)+(RM ? 0 : .05*Math.sin(t*5.3)+clamp(sway,-1,1)*.3));
+}
 function pose(u,cr,t,turn=0,air=0,grab=0,lag=turn){
-  const swing=RM?0:Math.sin(t*5)*.04;
+  const swing=RM?0:Math.sin(t*5)*.04, easy=(1-grab)*(1-.75*air)*(1-clamp((cr-.4)/.3,0,1));   // arms hang loose on the snow, open in the air, and a grab reaches as it always has
   u.upper.position.set(.023+turn*.025,.7-.2*cr-.125*grab,-.058-.084*cr+turn*.052);
   u.upper.rotation.set(.125+cr*.53-turn*.1+grab*.32,-.57+turn*.22+lag*.08,-.13-turn*.12-(lag-turn)*.16);
   for(const leg of u.legs) bendKnee(leg,u.upper.position);
   if(u.tails) drapeTails(u,t,air,RM ? 0 : lag-turn);
+  if(u.pass) hangPass(u,t,air,RM ? 0 : lag-turn);
   u.head.rotation.set(-.11-cr*.37,.99-turn*.24,.11+turn*.1);
   for(const {a,elbow,s} of u.arms){
-    a.rotation.set(.06,-s*(cr*.67-air*.16),s*(.2-cr*.48+air*.47)+lag*.34+(lag-turn)*.5+swing);
-    elbow.rotation.set(-.09-Math.abs(lag)*.12,-s*(.25+cr*.55),s*(.11+cr*.3+air*.29));
+    a.rotation.set(.06,-s*(cr*.67-air*.16),s*(.2-cr*.48+air*.47-easy*(.56-cr*.25))+lag*.34+(lag-turn)*.5+swing);
+    elbow.rotation.set(-.09-Math.abs(lag)*.12,-s*(.25+cr*.55-easy*.12),s*(.11+cr*.3+air*.29-easy*(.42+cr*.2)));
     if(s===1){
       a.rotation.x+=grab*1.84;
       a.rotation.y+=grab*.37;

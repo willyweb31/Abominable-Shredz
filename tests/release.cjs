@@ -155,7 +155,7 @@ async function suite(){
     assert.equal(game.S.rider.boardStyle, 'sunrise', 'Preference kept');
     assert.deepEqual([...game.S.owned], [], 'Pack IDs never enter the flake-owned list');
     assert.equal(game.effective('rider').boardStyle, 'lines');
-    assert.equal(game.effective('rider').jacketStyle, 'shell');
+    assert.equal(game.effective('rider').jacketStyle, 'hoodie');
     assert.equal(game.effective('yeti').acc, 'none');
     assert.ok(!game.ITEMS.some(i => game.PACK.some(p => p.id === i.id)), 'No flake price for paid items');
 
@@ -260,7 +260,7 @@ async function suite(){
     // Malformed ownership never unlocks anything.
     for(const products of [null, 7, {husky:{owned:'true'}}, {husky:{owned:1}}, {huskies:{owned:true}}]){
       game.window.FLY.store({available:true, status:'idle', message:null, active:null, products});
-      assert.equal(game.effective('rider').pet, 'none'); assert.equal(game.effective('rider').jacketStyle, 'shell');
+      assert.equal(game.effective('rider').pet, 'none'); assert.equal(game.effective('rider').jacketStyle, 'hoodie');
     }
     game.window.FLY.store(shop('restored',own('jacked','husky'),null));
     assert.equal(game.$('shopStatus').textContent, 'Purchases restored.');
@@ -276,7 +276,7 @@ async function suite(){
       assert.notEqual(game.lookOf('rider').jacket,'#6e5bc9'); assert.equal(game.S.rider.jacket,'#6e5bc9');
     }
     game.$('bundle-captain').click();
-    assert.equal(game.lookOf('rider').jacket,'#6e5bc9'); assert.equal(game.S.rider.jacketStyle,'shell'); assert.equal(game.S.rider.trail,'none');
+    assert.equal(game.lookOf('rider').jacket,'#6e5bc9'); assert.equal(game.S.rider.jacketStyle,'hoodie'); assert.equal(game.S.rider.trail,'none');
     // Looks only: the same seed and inputs give the same run in every bundle, trails included.
     const ride = key => {
       const g = load({storage:memoryStorage(), saved:{tutorialSeen:true}}); g.openCustom(null); if(key) g.$('bundle-'+key).click();

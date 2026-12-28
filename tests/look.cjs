@@ -4,14 +4,19 @@ const {load, memoryStorage} = require('./harness.cjs');
 const meshes = who => { const out = []; who.traverse(o => { if(o.isMesh) out.push(o); }); return out; };
 const plain = o => JSON.parse(JSON.stringify(o));
 
-{ // A new player starts in the shell and helmet.
+{ // A new player starts in the park hoodie and beanie.
   const {S} = load({storage:memoryStorage()});
-  assert.equal(S.rider.jacketStyle,'shell'); assert.equal(S.rider.headgear,'helmet'); assert.equal(S.rider.boardStyle,'lines');
+  assert.equal(S.rider.jacketStyle,'hoodie'); assert.equal(S.rider.headgear,'beanie'); assert.equal(S.rider.boardStyle,'lines');
 }
 { // A returning player keeps the look they had, including anything an old save never recorded.
   const {S} = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:{name:'Sam', pants:'#6e5bc9'}}});
   assert.equal(S.rider.pants,'#6e5bc9'); assert.equal(S.rider.jacket,'#e8562a'); assert.equal(S.rider.jacketStyle,'plain');
   assert.equal(S.rider.board,'#edb65a'); assert.equal(S.rider.boardStyle,'solid'); assert.equal(S.rider.gaiter,'#3fb6b0');
+  assert.equal(S.rider.headgear,'helmet','A save from before headgear keeps its helmet');
+  const shell = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:{jacketStyle:'shell', headgear:'helmet', jacket:'#f1eef5', panel:'#86c0cb', pants:'#b4b7c0'}}}).S.rider;
+  assert.equal(shell.jacketStyle,'shell'); assert.equal(shell.headgear,'helmet'); assert.equal(shell.pants,'#b4b7c0');
+  const own = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:{jacketStyle:'hoodie', headgear:'hood', jacket:'#d94a7a', panel:'#edb65a'}}}).S.rider;
+  assert.equal(own.jacketStyle,'hoodie'); assert.equal(own.headgear,'hood'); assert.equal(own.jacket,'#d94a7a'); assert.equal(own.panel,'#edb65a');
   const full = {name:'Ann', jacket:'#d94a7a', pants:'#d8d2e6', jacketStyle:'plain', headgear:'beanie', helmet:'#edb65a', lens:'#e0a030', gaiter:'#d94a7a', skin:'#6a4028', board:'#f1eef5', boardStyle:'split', trail:'none', extra:'pack', pet:'none'};
   const again = load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:full}});
   const {panel, ...rest} = plain(again.S.rider);
