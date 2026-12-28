@@ -309,9 +309,9 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #menuPanel::-webkit-scrollbar{display:none}
 #menu .card{width:100%;grid-template-columns:minmax(0,1fr);margin:28px 0 0;gap:10px;padding:0 13px calc(12px + var(--sb));border-radius:24px 24px 0 0;
   background:linear-gradient(180deg,rgba(158,190,208,.86),rgba(134,168,192,.9));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 1.5px 0 0 rgba(255,255,255,.38),inset -1.5px 0 0 rgba(255,255,255,.38),0 0 13px rgba(20,48,80,.26)}
-:is(#menu,#pause,#over) .btn{font:600 1.02rem/1 'Josefin Sans',var(--body);letter-spacing:.03em;text-transform:uppercase;color:#fff;border-radius:99px;min-height:44px;padding:4px 8px 0;text-shadow:0 1px 3px rgba(18,42,70,.55);
+:is(#menu,#pause,#over,#custom,#settings,#reader,#lesson) .btn{font:600 1.02rem/1 'Josefin Sans',var(--body);letter-spacing:.03em;text-transform:uppercase;color:#fff;border-radius:99px;min-height:44px;padding:4px 8px 0;text-shadow:0 1px 3px rgba(18,42,70,.55);
   background:linear-gradient(180deg,#6289a3,#4a7089);box-shadow:inset 0 0 0 1.5px rgba(222,240,246,.6),inset 0 6px 8px -5px rgba(255,255,255,.55),0 3px 8px rgba(24,52,84,.3);transition:transform .12s,filter .12s}
-:is(#menu,#pause,#over) .btn:active{transform:scale(.97);filter:brightness(1.12)}
+:is(#menu,#pause,#over,#custom,#settings,#reader,#lesson) .btn:active{transform:scale(.97);filter:brightness(1.12)}
 #menu .btn.main{justify-self:center;width:59%;min-width:170px;min-height:56px;margin-top:-28px;font-size:1.72rem;padding-top:6px;
   background:radial-gradient(70% 90% at 72% 108%,rgba(118,222,190,.75),transparent),linear-gradient(180deg,#7da3b7,#5c87a0 55%,#527d97);box-shadow:inset 0 0 0 2px rgba(226,243,247,.75),inset 0 9px 12px -7px rgba(255,255,255,.7),0 5px 14px rgba(24,52,84,.38)}
 #menu .rates{display:flex;justify-content:space-between;gap:2px}
@@ -324,7 +324,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #menu #bBoards{grid-column:1/-1}
 :is(#menu,#pause,#over) button:focus-visible,#menu summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Best score, flakes, trail notes and goals: one quiet line that opens up. */
-.more summary{display:flex;align-items:center;justify-content:center;gap:4px 10px;min-height:32px;cursor:pointer;list-style:none;font-size:.83rem;line-height:1.15;color:var(--navy);text-align:center}
+.more summary{display:flex;align-items:center;justify-content:center;gap:4px 10px;min-height:44px;cursor:pointer;list-style:none;font-size:.83rem;line-height:1.15;color:var(--navy);text-align:center}
 .more summary::-webkit-details-marker{display:none}
 .more summary::after{content:'';flex:none;width:7px;height:7px;margin:-4px 2px 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
 .more[open] summary::after{transform:rotate(225deg);margin-top:4px}
@@ -361,17 +361,17 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 .big #menu header{display:none}
 .big #menuPanel{max-height:calc(100% - var(--st) - 60px);align-self:center;margin-right:0}
 .big #menu .actions,.big #menu .rates{display:grid;grid-template-columns:minmax(0,1fr)}
-.big :is(#menu,#pause,#over) .btn{font-size:1rem}.big #menu .btn.main{font-size:1.25rem;width:80%}
+.big :is(#menu,#pause,#over,#custom,#settings,#reader,#lesson) .btn{font-size:1rem}.big #menu .btn.main{font-size:1.25rem;width:80%}
 .big .corner{bottom:auto;top:calc(var(--st) + 8px)}
 .rm .aur,.rm .eyes{animation:none}
 @media (prefers-reduced-motion:reduce){.aur,.eyes{animation:none}}
 .hc #menu .card{background:#fff;box-shadow:0 0 0 2px #000}
-.hc :is(#menu,#pause,#over) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
+.hc :is(#menu,#pause,#over,#custom,#settings,#reader,#lesson) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
 .hc #menu .rate{box-shadow:inset 0 0 0 2px #000}
 .hc #menu .rate[aria-pressed="true"]{background:#000;color:#fff}.hc #menu .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}
 .hc .corner{background:#10203b;box-shadow:0 0 0 2px #fff}
 .hc #menu{--navy:#000;--soft:#000}
-@media (prefers-contrast:more){#menu{--navy:#000;--soft:#000}#menu .card{background:#fff;box-shadow:0 0 0 2px #000}:is(#menu,#pause,#over) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
+@media (prefers-contrast:more){#menu{--navy:#000;--soft:#000}#menu .card{background:#fff;box-shadow:0 0 0 2px #000}:is(#menu,#pause,#over,#custom,#settings,#reader,#lesson) .btn{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000;text-shadow:none}
   #menu .rate{box-shadow:inset 0 0 0 2px #000}#menu .rate[aria-pressed="true"]{background:#000;color:#fff}#menu .rate[aria-pressed="true"] svg [fill="#2a2848"]{fill:#fff}.corner{background:#10203b;box-shadow:0 0 0 2px #fff}}
 /* Pause: the home screen's glass, buttons and lettering, over the mountain. */
 #pause{--ink:#13264a;--ink-2:#13264a;--ink-soft:#1d3557;--teal:#0a4149;--violet:#352f8f;--display:'Josefin Sans',var(--body);color:var(--ink)}
@@ -389,6 +389,8 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #pause .goals .r{color:var(--violet)}
 #pause .goals li::after{background:linear-gradient(90deg,#23767f,#4fc4a2) 0 0/var(--p,0%) 100% no-repeat,rgba(29,53,87,.24)}
 #pause .goals li.done{background:#c9efe2}
+#pause .goals li{text-align:left}
+#pause button:focus-visible{outline-color:#13264a}
 .big #pause .btn.snowy{font-size:1.25rem}
 .hc #pause{--ink:#000;--ink-2:#000;--ink-soft:#000;--teal:#000;--violet:#000}
 .hc #pause .card.boxed,.hc #pause :is(.stats3>div,.goals li){background:#fff}
@@ -471,6 +473,96 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #over .stats3>div:last-child{background:none;box-shadow:inset 0 0 0 2px #000}
 #over .btn,#over .btn.snowy{background:#10203b;box-shadow:0 0 0 2px #fff,0 0 0 4px #000}
 #over button:focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+}
+
+/* ---------- Settings, Customize, the policy reader and practice cards: the same glass and lettering as Pause ---------- */
+:is(#custom,#settings,#reader,#lesson){--ink:#13264a;--ink-2:#13264a;--ink-soft:#1d3557;--violet:#352f8f;--teal:#17626c;--orange-deep:#7a2409;--line:rgba(19,38,74,.24);--display:'Josefin Sans',var(--body);--sheet:linear-gradient(180deg,#a9c7d7,#8fb0c6);color:var(--ink)}
+:is(#custom,#settings,#reader,#lesson) h2{font-weight:600;font-size:1.5rem;text-transform:uppercase;letter-spacing:.03em;padding-top:.16em}
+:is(#custom,#settings,#reader,#lesson) :is(.lab,.eyebrow){font-family:var(--display);font-weight:600;font-size:.86rem;letter-spacing:.06em}
+:is(#custom,#settings,#reader,#lesson) :is(button,input):focus-visible{outline:3px solid #13264a;outline-offset:2px}
+:is(#custom,#settings,#reader) .chead .btn{flex:none;margin-left:auto;padding:4px 20px 0;white-space:nowrap}
+:is(#custom,#lesson) .btn.small:not(.ghost):not(:disabled){background:radial-gradient(70% 90% at 72% 108%,rgba(118,222,190,.7),transparent),linear-gradient(180deg,#5f8aa3,#426a84)}
+#custom .price.pack{color:#13264a;background:rgba(255,255,255,.8)}
+:is(#custom,#settings,#lesson) .cap{margin-top:0}
+#lesson .card.boxed{background:var(--sheet);text-align:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),0 0 18px rgba(10,26,50,.4)}
+#lesson .how{color:var(--ink)}
+/* The title and Done stay in place; only what is under them scrolls. */
+#settings,#custom{overflow:hidden}
+:is(#settings,#custom) .card{display:flex;flex-direction:column;min-height:0;gap:0}
+.scroll{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+:is(#settings,#custom) .chead{flex:none;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#settings{background:linear-gradient(180deg,#10203b,#1f4a60 55%,#3c7082)}
+#settings .card.boxed{max-height:100%;margin:auto;padding:16px 0 0;overflow:hidden;background:var(--sheet);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),0 0 18px rgba(10,26,50,.4)}
+#settings .chead{padding-left:20px;padding-right:20px}
+#settings .scroll{padding:16px 20px 12px}
+#textSizes{display:grid;grid-template-columns:1fr 1fr}
+#switches .switch:first-child{border-top:0}
+#settings .switch i{background:#4c6580}#settings .switch[aria-checked="true"] i{background:var(--teal)}
+#custom{padding:0;background:var(--sheet);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 -6px 22px rgba(10,26,50,.35)}
+#custom .card.boxed{width:100%;height:100%;overflow:hidden;background:none}
+#custom .chead{flex-wrap:wrap;padding-top:14px;padding-left:calc(var(--sl) + 16px);padding-right:calc(var(--sr) + 16px)}
+#custom .chead h2{margin-right:auto}#custom .chead .purse{margin:0}
+#custom .chead .purse [stroke]{stroke:currentColor}
+#custom .tabs{flex:1 0 100%}
+#custom .scroll{flex:1;padding:14px calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px)}
+#custom .tabs{background:rgba(240,250,252,.4);border:0;border-radius:99px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+#custom .tabs button{min-height:44px;padding:4px 8px 0;border-radius:99px;font:600 1rem/1 var(--display);letter-spacing:.04em;color:var(--ink)}
+:is(#custom,#settings) .chipb{min-height:44px;color:var(--ink);background:rgba(240,250,252,.62);border:1.5px solid rgba(255,255,255,.75);font-weight:700;font-size:.96rem}
+:is(#custom,#settings) :is(.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]){color:#fff;background:#13264a;border-color:#13264a}
+#custom .chipb.locked{background:rgba(240,250,252,.28);border:1.5px dashed #1d3557}
+#custom .chipb.previewing{border-style:solid;border-color:var(--violet)}
+#custom .price [stroke]{stroke:currentColor}
+#custom .sw{width:44px;height:44px;border-color:#fff}
+#custom .sw[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 5px #13264a;transform:none}
+#custom .opts{gap:10px}
+#custom .buy{background:rgba(240,250,252,.6);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}
+#custom input[type="text"]{min-height:46px;background:rgba(246,252,253,.9);border-color:rgba(255,255,255,.9)}
+#custom .btn:disabled{opacity:1;color:#13264a;text-shadow:none;background:rgba(240,250,252,.45);box-shadow:inset 0 0 0 1.5px #4c6580}
+#reader{background:#a9c7d7}
+#reader .chead{border-bottom:1px solid var(--line)}
+#reader iframe{background:#e8f1f5}
+@media (min-width:480px){#textSizes{grid-template-columns:repeat(4,1fr)}}
+/* Sideways phones have little height, so the tabs share the title's row. */
+@media (max-height:520px) and (min-width:560px){#custom .chead{flex-wrap:nowrap;padding-top:8px;padding-bottom:8px}#custom .tabs{order:-1;flex:0 1 220px}#custom .chead h2{order:-2}}
+@media (max-width:374px){html:not(.big) #custom h2{font-size:1.2rem}#custom .chead{gap:10px 8px}html:not(.big) #custom .chead .btn{padding:4px 14px 0}}
+/* Short screens and larger text: the buttons come before the reading, so Keep riding is never below the fold. */
+@media (max-height:600px){#pause .card.boxed{gap:10px;padding:14px 16px}#pause h2.big{font-size:2rem}#pause .actions{order:1}#pause .goals{order:2}#pause .how{order:3}
+  #oGap{flex-basis:120px}#over h2.big{font-size:2.3rem}#over .card.boxed{gap:8px}}
+.big #pause .actions{order:1}.big #pause .goals{order:2}.big #pause .how{order:3}
+@media (min-aspect-ratio:1/1) and (max-height:520px){#menuPanel{max-height:calc(100% - var(--st) - 78px)}#menu .rate{padding:3px 7px 0;gap:5px;font-size:.86rem}#menu .rate svg{height:15px}
+  #over h2.big{font-size:1.9rem}#over .card.boxed{gap:6px}}
+.big #textSizes{grid-template-columns:minmax(0,1fr)}
+.big #custom .sw{width:56px;height:56px}
+.big :is(#custom,#settings,#reader,#lesson) h2{font-size:.9rem;min-width:0}
+.big :is(#custom,#settings,#reader) .chead .btn{font-size:.8rem;padding:4px 16px 0}
+.big :is(#custom,#settings,#reader) .chead{flex-wrap:nowrap;gap:8px}.big #custom .chead{flex-wrap:wrap}
+.hc :is(#custom,#settings,#reader,#lesson){--ink:#000;--ink-2:#000;--ink-soft:#000;--violet:#000;--teal:#0d565b;--line:#000;--sheet:#fff}
+.hc :is(#settings,#lesson) .card.boxed{box-shadow:0 0 0 2px #000}
+.hc #custom{box-shadow:0 -2px 0 #000}
+.hc :is(#custom,#settings) .chipb,.hc #custom .chipb.locked{background:#fff;border-color:#000;box-shadow:none}
+.hc #custom .chipb.previewing{box-shadow:0 0 0 3px #000}
+.hc :is(#custom,#settings) :is(.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]){background:#000;color:#fff;border-color:#000}
+.hc #custom .tabs{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc #custom .buy{background:#fff;box-shadow:inset 0 0 0 2px #000}
+.hc #custom :is(.sw,input[type="text"]){border-color:#000}
+.hc #custom .btn:disabled{background:#fff;color:#000;box-shadow:inset 0 0 0 2px #000}
+.hc :is(#custom,#lesson) .btn.small:not(.ghost):not(:disabled){background:#10203b}
+.hc #reader,.hc #reader iframe{background:#fff}
+.hc :is(#custom,#settings,#reader,#lesson) :is(button,input):focus-visible{outline:4px solid #b8401c;outline-offset:4px}
+@media (prefers-contrast:more){
+:is(#custom,#settings,#reader,#lesson){--ink:#000;--ink-2:#000;--ink-soft:#000;--violet:#000;--teal:#0d565b;--line:#000;--sheet:#fff}
+:is(#settings,#lesson) .card.boxed{box-shadow:0 0 0 2px #000}
+#custom{box-shadow:0 -2px 0 #000}
+:is(#custom,#settings) .chipb,#custom .chipb.locked{background:#fff;border-color:#000;box-shadow:none}
+#custom .chipb.previewing{box-shadow:0 0 0 3px #000}
+:is(#custom,#settings) :is(.chipb[aria-pressed="true"],.tabs button[aria-selected="true"]){background:#000;color:#fff;border-color:#000}
+#custom .tabs{background:#fff;box-shadow:inset 0 0 0 2px #000}
+#custom .buy{background:#fff;box-shadow:inset 0 0 0 2px #000}
+#custom :is(.sw,input[type="text"]){border-color:#000}
+#custom .btn:disabled{background:#fff;color:#000;box-shadow:inset 0 0 0 2px #000}
+:is(#custom,#lesson) .btn.small:not(.ghost):not(:disabled){background:#10203b}
+#reader,#reader iframe{background:#fff}
+:is(#custom,#settings,#reader,#lesson) :is(button,input):focus-visible{outline:4px solid #b8401c;outline-offset:4px}
 }
 </style>
 </head>
@@ -603,11 +695,13 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 
   <section class="screen" id="custom" aria-label="Customize characters" hidden>
     <div class="card boxed">
-      <div class="chead"><h2>Customize</h2><span class="purse" id="cWallet"></span><button class="btn small" id="bDone" type="button">Done</button></div>
-      <div class="tabs" role="tablist" aria-label="Character">
-        <button role="tab" id="tab-rider" type="button" aria-selected="true">Rider</button>
-        <button role="tab" id="tab-yeti" type="button" aria-selected="false">Yeti</button>
+      <div class="chead"><h2>Customize</h2><span class="purse" id="cWallet"></span><button class="btn small" id="bDone" type="button">Done</button>
+        <div class="tabs" role="tablist" aria-label="Character">
+          <button role="tab" id="tab-rider" type="button" aria-selected="true">Rider</button>
+          <button role="tab" id="tab-yeti" type="button" aria-selected="false">Yeti</button>
+        </div>
       </div>
+      <div class="scroll" id="customScroll">
       <p class="cap" id="previewCap">Changes show on the model above as you pick them.</p>
       <div id="fields"></div>
       <div class="buy" id="buy" role="group" aria-labelledby="buyName" hidden>
@@ -623,6 +717,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         <button class="btn ghost small" id="bRandom" type="button">Randomize</button>
         <button class="btn ghost small" id="bReset" type="button">Reset</button>
       </div></div>
+      </div>
     </div>
   </section>
 
@@ -697,6 +792,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
   <section class="screen" id="settings" aria-labelledby="setTitle" hidden>
     <div class="card boxed">
       <div class="chead"><h2 id="setTitle" tabindex="-1">Settings</h2><button class="btn small" id="bSetDone" type="button">Done</button></div>
+      <div class="scroll">
       <div class="field">
         <div class="lab" id="textLab">Text size</div>
         <div class="opts" id="textSizes" role="group" aria-labelledby="textLab"></div>
@@ -710,6 +806,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
           <button id="bAccess" type="button">Accessibility</button>
           <button id="bSupport" type="button">Support</button>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -984,7 +1081,7 @@ const PUSH = {time:.8, speed:1.2};
 const ease = (rate,dt) => 1-(1-rate/60)**(dt*60);
 const COMBO_MAX = 3;
 const stage = $('stage'), cv = $('game');
-const V = {W:300, H:500, pr:1, panel:0};
+const V = {W:300, H:500, pr:1, panel:0, sheet:.4};   // sheet: how much of the height the Customize preview gets
 let sun, hemi, fill, strip, bulbMat, cast, castMat;
 const LANDMARKS = [], NUMS = [];
 let renderer, scene, camera, world, mountain, dotTex, rider, yeti, bubble, rShadow, trail, trailAttr, pts, ptsAttr, snow, snowAttr, shadowMat, ringMat;
@@ -2647,8 +2744,10 @@ function setView(frac){
   // Wide windows float their panels, so the same framing carries on down behind them.
   if(frac < 1 && V.W >= 760){ renderer.setViewport(0,0,V.W,V.H); camera.setViewOffset(V.W,h,0,0,V.W,V.H); return; }
   camera.clearViewOffset();
-  renderer.setViewport(0,V.H-h,V.W,h); renderer.setScissor(0,V.H-h,V.W,h); renderer.setScissorTest(frac < 1);
+  const drawn = frac < 1 ? Math.min(V.H,h+28) : h;   // a little further down, to fill the sheet's rounded corners
+  renderer.setViewport(0,V.H-drawn,V.W,drawn); renderer.setScissor(0,V.H-drawn,V.W,drawn); renderer.setScissorTest(frac < 1);
   camera.aspect = V.W/h; camera.updateProjectionMatrix();
+  if(drawn > h) camera.setViewOffset(V.W,h,0,0,V.W,drawn);
 }
 
 /* ---------- game state ---------- */
@@ -3854,10 +3953,10 @@ function render(){
   // A front three-quarter view of the player's own gear against the ridgeline.
   // The menu and a voluntary "Run ended" results screen share it.
   // Results fill the screen. Fit a box w by h metres, centred on (cx,cy), into the gap between the title and the numbers.
-  const stage = (cx,cy,w,h) => {
+  const stage = (cx,cy,w,h,near=0) => {
     const wide = V.W >= V.H, gap = $('oGap'), top = wide ? V.H*.07 : (gap.offsetTop || V.H*.2)+4, tall = wide ? V.H*.86 : (gap.offsetTop && gap.offsetHeight) || V.H*.34;
     const room = wide ? V.W-Math.min(430,V.W*.48)-Math.min(64,Math.max(16,V.W*.04)) : V.W, px = V.H/2/Math.tan(33*Math.PI/180);
-    const d = Math.max(px*h/tall,px*w/(room*.96));
+    const d = Math.max(near,px*h/tall,px*w/(room*.96));
     camera.fov = 66; camera.position.set(cx,cy+d*.03,d); camera.lookAt(cx,cy,0); setView(1);
     camera.setViewOffset(V.W,V.H,V.W/2-room/2,V.H/2-(top+tall/2),V.W,V.H);
   };
@@ -3866,7 +3965,7 @@ function render(){
     const aspect=V.W/(h || V.H);
     const z=Math.max(5.65,1.58+3.57/aspect);
     camera.position.set(0,1.14,z); camera.lookAt(0,G.state==='menu' ? 1.5 : 1.38,0);   // the logo needs sky above the yeti
-    camera.fov=46; if(h) setView(Math.min(1,h/V.H)); else stage(-.35,1.62,4.3,3.7);
+    camera.fov=46; if(h) setView(Math.min(1,h/V.H)); else stage(-.35,1.62,4.3,3.7,5.2);   // no closer, or the rider in front swells and slides behind the panels
     rider.visible=yeti.visible=rShadow.visible=true;
     rider.position.set(.62,0,1.43); rider.rotation.set(0,-1.24,0);
     u.tilt.rotation.set(0,0,0); u.tilt.scale.setScalar(1);
@@ -3978,7 +4077,7 @@ function render(){
       yetiPose(beast,st,uiT);
       camera.position.set(0,1.95,6.47); camera.lookAt(0,1.72,0);
     }
-    camera.fov = 42; setView(.4);
+    camera.fov = 42; setView(V.sheet);
   } else {
     // game over: the yeti holds the rider up by the board
     yeti.visible = rider.visible = true;
@@ -3999,7 +4098,7 @@ function render(){
   const extent = Math.max(1, camera.aspect*Math.tan(camera.fov*Math.PI/360)*1.13);
   mountain.backdrop.scale.set(extent,extent,1);
   mountain.backdrop.position.y=.18*242*extent;
-  INK.px.value = 2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,V.H*V.pr*(st === 'custom' ? .4 : 1));
+  INK.px.value = 2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,V.H*V.pr*(st === 'custom' ? V.sheet : 1));
   renderer.render(scene,camera);
 }
 
@@ -4014,7 +4113,7 @@ function setState(st){
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
   if(st !== 'run'){ $('send').hidden = $('call0').hidden = $('call1').hidden = true; hudC.cs = false; }
   if(st === 'menu' || st === 'over' || st === 'custom'){ $('vignette').style.opacity = $('rush').style.opacity = 0; hudC.v = 0; }
-  $('themeColor').setAttribute('content', st === 'menu' || st === 'pause' || st === 'over' ? '#10203b' : '#f1eef5');   // the browser's own bars follow the screen
+  $('themeColor').setAttribute('content', st === 'run' || st === 'caught' ? '#f1eef5' : '#10203b');   // the browser's own bars follow the screen
   if(st === 'menu') homeFrames = 3;
   native({type:'state', state:st});   // the shell hides the home indicator and defers edge gestures during a run
   refreshLesson();
@@ -4631,6 +4730,7 @@ function applyOpts(){
   root.style.setProperty('--fs',String(scale));
   for(const [name,on] of [['rm',RM],['hc',o.contrast],['big',scale >= 1.3],['padded',o.pad]]) root.classList.toggle(name,on);
   $('pad').hidden = !(o.pad && G.state === 'run');
+  V.sheet = scale >= 1.3 ? .24 : .4;   // matches .big #custom
   if(!snow) return;
   updateSnowCount();
   if(RM){ G.fov = V.W<V.H ? 72 : 60; clearSpray(); }
@@ -4820,9 +4920,10 @@ function wire(){
       else if(k === 'q' || k === 'Q' || k === 'e' || k === 'E'){ if(!e.repeat) startTrick('spin',k.toLowerCase()==='q'?-1:1); e.preventDefault(); }
       else if(k === 'f' || k === 'F' || k === 'Enter'){ if(!e.repeat) sendIt(); e.preventDefault(); }
       else if(k === 'p' || k === 'P' || k === 'Escape'){ pause(); e.preventDefault(); }
-    } else if(k === 'Enter' && !e.repeat && !e.target?.closest?.('button,input') && (G.state === 'menu' || G.state === 'over')){
+    } else if(k === 'Enter' && !e.repeat && !e.target?.closest?.('button,input,summary') && (G.state === 'menu' || G.state === 'over')){
       $(G.state === 'over' ? 'bAgain' : dare ? (dare.stale ? 'bNoDare' : 'bDare') : $('menuOffer').hidden ? 'bPlay' : 'bLearn').click(); e.preventDefault();
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
+    else if(G.state === 'custom' && k === 'Escape'){ $('bDone').click(); e.preventDefault(); }
   });
   // leaving the foreground pauses a run; coming back stays on the pause screen
   document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else { applyOpts(); kick(); } });   // the iPhone's text size may have changed
