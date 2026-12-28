@@ -64,7 +64,8 @@ The tests need only Node, with nothing to install. They run the real game code w
 | `node tests/progression.cjs` | Saves, unlocks, combos and practice |
 | `node tests/challenge.cjs` | Challenge links |
 | `node tests/settings.cjs` | Settings, accessibility options and policy pages |
-| `node tests/look.cjs` | Outfits, older saves and the comic outlines |
+| `node tests/look.cjs` | Outfits, older saves and character materials |
+| `node tests/figure.cjs` | Rider proportions, and coats staying clear of the legs |
 | `node tests/release.cjs` | Game Center reporting and cosmetic pack ownership |
 | `node tests/mountain.cjs` | Replays seeded courses through every section and yeti move (slow) |
 

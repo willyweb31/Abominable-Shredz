@@ -160,7 +160,7 @@ window.Sculpt = (() => {
     const arms=[-1,1].map(s => arm(s,.188,.361));
     for(const q of arms) S.push(cap(q.a,q.e,.07,.057,.045,q.up),cap(q.e,q.w,.058,.046,.02,q.low),ell(lerp3(q.e,q.w,.92),[.04,.052,.052],.025,q.low));
     if(hood) S.push(ell([0,.418,-.105],[.142,.062,.075],.035,0,[.35,0,0]),cut(ell([0,.47,-.09],[.085,.05,.05]),.03));   // the hood, folded down
-    if(open) S.push(ell([0,.02,-.01],[.163,.09,.128],.05)); else if(hood) S.push(ell([0,.0,-.024],[.163,.088,.124],.05),keep({bone:0,f:(x,y,z) => hem(z)-y},.018)); else S.push(keep(above(.006),.018));
+    if(open) S.push(ell([0,.02,-.01],[.163,.09,.128],.05),ell([0,.15,0],[.178,.17,.128],.05)); else if(hood) S.push(ell([0,.0,-.024],[.163,.088,.124],.05),keep({bone:0,f:(x,y,z) => hem(z)-y},.018)); else S.push(keep(above(.006),.018));
     // Cloth gathers at the elbows and the waist, and nowhere else.
     const fold=(x,y,z) => {
       const waist=step(.02,.06,y)*step(.24,.12,y)*.0042*Math.sin(y*88+1.6*Math.sin(x*17)+(z>0 ? 0 : 1.4)), s=x<0 ? -1 : 1, q=arms[s<0 ? 0 : 1];
@@ -187,13 +187,13 @@ window.Sculpt = (() => {
   }
   // Lets a jacket hang over the hips. legs gives each hip and knee in the torso's space; the cloth runs on over the top of
   // both thighs, follows them (bones 5 and 6) and ends in one hem that crosses each thigh squarely, `long` metres
-  // below the hip, and hangs no lower than `drop` behind, so the seat stays flat.
-  function drape(torso,legs,across,long,drop,rib) {
+  // below the hip, and hangs no lower than `drop` behind, so the seat stays flat. `wide` is half its width there.
+  function drape(torso,legs,across,long,drop,wide,rib) {
     const L=legs.map(({h,k}) => { const d=V(k[0]-h[0],k[1]-h[1],k[2]-h[2]).normalize().toArray(); return {h,d,w:-(d[0]*h[0]+d[1]*h[1]+d[2]*h[2])-long}; }), [A,B]=L;
     const past=(x,y,z) => { const t=step(-.07,.07,across[0]*x+across[1]*y+across[2]*z+across[3]);   // how far past the hem a point is
       return Math.max(-drop-y,(A.d[0]*x+A.d[1]*y+A.d[2]*z+A.w)*(1-t)+(B.d[0]*x+B.d[1]*y+B.d[2]*z+B.w)*t); };
-    const S=[...torso.S,box([0,.0,.004],[.186,.14,.13],.085,.05)];
-    L.forEach(({h,d},i) => S.push(cap(h,h.map((v,j) => v+d[j]*(long+.12)),.112,.118,.045,5+i)));
+    const S=[...torso.S,box([0,.0,.002],[wide,.14,.13],.085,.04)];
+    L.forEach(({h,d},i) => S.push(cap(h,h.map((v,j) => v+d[j]*(long+.12)),.094,.099,.035,5+i)));
     S.push(keep({bone:0,f:(x,y,z) => past(x,y,z)-Math.max(0,y-.03)*4},.012));
     const base=torso.fold, fold=(x,y,z) => {
       const p=y < .12 ? past(x,y,z) : -1, low=step(.12,.03,y);
