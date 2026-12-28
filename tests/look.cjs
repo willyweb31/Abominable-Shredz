@@ -1,4 +1,4 @@
-// Comic look: new outfits, old saves and the ink layer. Shader output still needs checking on a screen.
+// Characters: outfits, old saves and materials. Shader output still needs checking on a screen.
 const assert = require('node:assert/strict');
 const {load, memoryStorage} = require('./harness.cjs');
 const meshes = who => { const out = []; who.traverse(o => { if(o.isMesh) out.push(o); }); return out; };
@@ -17,18 +17,16 @@ const plain = o => JSON.parse(JSON.stringify(o));
   const {panel, ...rest} = plain(again.S.rider);
   assert.deepEqual(rest,full); assert.ok(panel);
 }
-{ // Every headgear goes with both outfits, inked, without leaking shapes.
+{ // Every headgear goes with both outfits, in real materials with no outline layer, and switching outfits leaks no shapes or materials.
   const game = load({storage:memoryStorage()});
   const round = () => { for(const jacketStyle of ['hoodie','shell']) for(const headgear of ['helmet','beanie','hood','summit','sweatband','cowboy','rocker','tricorn']) for(const extra of ['none','pack']){
-    const {rider} = game.looks({jacketStyle,headgear,extra},{}), all = meshes(rider), hulls = all.filter(o => o.userData.ink);
-    assert.ok(hulls.length > 8,'Outlined parts');
-    for(const h of hulls){
-      assert.equal(h.geometry,h.parent.geometry); assert.equal(h.castShadow,false); assert.equal(h.receiveShadow,false);
-      if(h.isSkinnedMesh) assert.equal(h.skeleton,h.parent.skeleton,'An outline bends with its part');
-    }
+    const {rider,yeti} = game.looks({jacketStyle,headgear,extra},{}), all = meshes(rider);
+    for(const o of [...all,...meshes(yeti)]){ assert.ok(!o.userData.ink,'No outlines'); assert.ok(!o.material.isMeshToonMaterial,'No flat comic color'); }
+    const {thigh} = rider.userData.legs[0], jacket = all.find(o => o.isSkinnedMesh && o.parent === rider.userData.upper && o.skeleton.bones.includes(thigh));
+    assert.ok(jacket.material.isMeshStandardMaterial); assert.equal(jacket.material.userData.zone,jacketStyle); assert.equal(jacket.receiveShadow,true); assert.equal(jacket.castShadow,true);
     for(const o of all) for(const k of ['position','normal']) if(o.geometry.attributes[k]) assert.ok(o.geometry.attributes[k].array.every(Number.isFinite),`${jacketStyle} ${headgear} ${k}`);
   } };
-  round(); const n = game.geoCount(); round(); assert.equal(game.geoCount(),n);
+  round(); const n = game.geoCount(), m = game.matCount(); round(); assert.equal(game.geoCount(),n); assert.equal(game.matCount(),m);
 }
 { // The panel color is a real choice, and changes the material rather than the shape.
   const game = load({storage:memoryStorage()});

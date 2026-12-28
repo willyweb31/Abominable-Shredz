@@ -84,7 +84,7 @@ function load({reduced = false, saved, storage, native, search = '', navigator} 
       startPractice,retryStep,continueLesson,skipLesson,previewItem,dismissPreview,buy,openCustom,buildFields,nextItem,persist,
       sendIt,addFlow,goalAt,GOALS,settleGoals,readGoals,FLOW,SEND,CLOSE,ease,STORE,GC,PACK,PACKS,PET,get pet(){ return pet; },effective,lookOf,frameStats,recordFrame,keepPace,get quality(){ return quality; },finishTrick,frame,get packPreview(){ return packPreview; },
       sectionOf,sectionAt,secIndex,planAttack,launchAttack,startAttack,findEscape,MOVES,LANDMARKS,NUMS,VIEW,PALETTES,HALF,LANE_W,
-      get mountain(){ return mountain; }, get world(){ return world; }, geoCount:() => Object.keys(GEO).length, get strip(){ return strip; }, get ringMat(){ return ringMat; },
+      get mountain(){ return mountain; }, get world(){ return world; }, geoCount:() => Object.keys(GEO).length, matCount:() => Object.keys(MAT).length, get strip(){ return strip; }, get ringMat(){ return ringMat; },
       looks(r,y){
         Object.assign(S.rider,r); Object.assign(S.yeti,y); applyLooks();
         return {rider,yeti};

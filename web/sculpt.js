@@ -119,7 +119,7 @@ window.Sculpt = (() => {
       const v=1-ao*(1-open)*.85, t=paint ? paint(...p,...n) : 1, c=t.length ? t : [t,t,t];
       col.push(v*v*c[0],v*(.25+.75*v)*c[1],Math.pow(v,1.25)*c[2]);   // creases go cool, like the shade on snow
     }
-    const g=geometry(pos,nor,col,idx,bones ? binder(shapes,bones,soft) : null); g.userData.solid=true; return g;   // closed, so it can be outlined
+    return geometry(pos,nor,col,idx,bones ? binder(shapes,bones,soft) : null);
   }
   // A band lying on a sculpt: zips, seams, straps and stripes. path is a list of points near the surface.
   function band(shapes,path,half,{lift=.003,fold,bones=0,soft=.022,close=false,steps=0,across=4,thick=0,shade=1}={}) {
