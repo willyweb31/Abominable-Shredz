@@ -66,6 +66,7 @@ The tests need only Node, with nothing to install. They run the real game code w
 | `node tests/settings.cjs` | Settings, accessibility options and policy pages |
 | `node tests/look.cjs` | Outfits, older saves and character materials |
 | `node tests/figure.cjs` | Rider proportions, and coats staying clear of the legs |
+| `node tests/twirl.cjs` | Customize: turning, tilting and zooming the character |
 | `node tests/park.cjs` | Park rider: sleeves, hood, pockets, lift pass, stance and grab reach |
 | `node tests/release.cjs` | Game Center reporting and cosmetic pack ownership |
 | `node tests/mountain.cjs` | Replays seeded courses through every section and yeti move (slow) |

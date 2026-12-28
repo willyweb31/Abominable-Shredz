@@ -499,6 +499,12 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 #switches .switch:first-child{border-top:0}
 #settings .switch i{background:#4c6580}#settings .switch[aria-checked="true"] i{background:var(--teal)}
 #custom{padding:0;background:var(--sheet);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 -6px 22px rgba(10,26,50,.35)}
+#twirl{position:absolute;bottom:calc(60% + 10px);left:max(calc(var(--sl) + 12px),calc(50% - 310px));right:max(calc(var(--sr) + 12px),calc(50% - 310px));display:flex;gap:8px;pointer-events:none}
+#twirl[hidden]{display:none}.big #twirl{bottom:calc(76% + 8px)}
+#twirl button{pointer-events:auto;min-width:44px;height:44px;padding:0;border:0;border-radius:99px;display:grid;place-items:center;color:#fff;background:rgba(19,38,74,.72);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);font:600 .95rem/1 'Josefin Sans',var(--body)}
+#twirl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#twirl #bView{margin-left:auto;padding:4px 16px 0}#twirl button:active{background:#13264a}
+#twirl button:focus-visible{outline:3px solid #fff;outline-offset:2px}.hc #twirl button{background:#000;box-shadow:0 0 0 2px #fff}
 #custom .card.boxed{width:100%;height:100%;overflow:hidden;background:none}
 #custom .chead{flex-wrap:wrap;padding-top:14px;padding-left:calc(var(--sl) + 16px);padding-right:calc(var(--sr) + 16px)}
 #custom .chead h2{margin-right:auto}#custom .chead .purse{margin:0}
@@ -693,6 +699,11 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
     </div></div>
   </section>
 
+  <div id="twirl" role="group" aria-label="Turn the character" hidden>
+    <button type="button" id="bTurnL" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.6 10A7.5 7.5 0 1 1 5 15"/></svg></button>
+    <button type="button" id="bTurnR" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.4 10A7.5 7.5 0 1 0 19 15"/></svg></button>
+    <button type="button" id="bView" aria-label="View: full body. Show the head">Full body</button>
+  </div>
   <section class="screen" id="custom" aria-label="Customize characters" hidden>
     <div class="card boxed">
       <div class="chead"><h2>Customize</h2><span class="purse" id="cWallet"></span><button class="btn small" id="bDone" type="button">Done</button>
@@ -702,7 +713,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
         </div>
       </div>
       <div class="scroll" id="customScroll">
-      <p class="cap" id="previewCap">Changes show on the model above as you pick them.</p>
+      <p class="cap" id="previewCap">Drag the model to turn it. Pinch or scroll to zoom.</p>
       <div id="fields"></div>
       <div class="buy" id="buy" role="group" aria-labelledby="buyName" hidden>
         <p class="buy-name" id="buyName"></p>
@@ -1112,7 +1123,6 @@ const SURF = {
   skin:   {rough:.5, fold:.05, foldAt:20, grain:.09, grainAt:520, sky:.4,  weave:0, thru:.2},
   hair:   {rough:.5,  fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:.35, weave:2},
   matte:  {rough:.4,  fold:0,   foldAt:1,  grain:.03, grainAt:600, sky:.6,  weave:0},
-  wet:    {rough:.07, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0},
   hide:   {rough:.58, fold:.5,  foldAt:11, grain:.3,  grainAt:44,  sky:.6,  weave:0},
   gloss:  {rough:.24, fold:0,   foldAt:1,  grain:.02, grainAt:240, sky:1,   weave:0},
   mirror: {rough:.06, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0, metal:.85},
@@ -2246,19 +2256,13 @@ function pelt(skin,every,wide,flow,long,seed=5){
   g.setIndex(idx); return g;
 }
 const hairMat = () => MAT.hair ||= real('fur',{color:'#ffffff', map:furTex(), vertexColors:true, skinning:true, side:THREE.DoubleSide, alphaTest:.42, alphaToCoverage:true});
+const faceMat = c => cloth(lt(c,.1),false,13,0x2c3040);   // the face is smoother than the hands and feet
 // Ape skin: the shared hide, with pores, fine wrinkles and uneven color.
 const hideMat = (c,skinned) => MAT['ape'+c+(skinned ? 's' : '')] ||= extend(real('hide',{color:lt(c,.1),vertexColors:true,skinning:!!skinned}),'ape',q => {
   q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>',`{ vec4 po = bumps(vRest*150.), wr = bumps(vRest*vec3(20.,58.,20.)+bumps(vRest*9.).x*3.); float far = 1.-smoothstep(.3,.95,px*150.), pit = smoothstep(.34,.12,po.x)*far, line = smoothstep(.05,0.,abs(wr.x-.5))*(1.-smoothstep(.2,.7,px*58.));
     vec3 to = normalMatrix*(po.yzw*far*(.1+.4*pit)+wr.yzw*sign(wr.x-.5)*line*.42); normal = normalize(normal-(to-dot(to,normal)*normal));
     diffuseColor.rgb *= (1.-.13*pit)*(1.-.1*line)*(.84+.32*bumps(vRest*7.5+3.).x); open *= 1.-.4*max(pit,line*.6); }\n#include <lights_physical_fragment>`);
 });
-// A wet eye: iris fibers, a dark ring and rim, and a sharp reflection of the sky.
-const eyeMat = c => MAT['yetiEye'+c] ||= (() => { const map = canvasTex(512,256,(x,w,h) => {
-  const r = seeded(53), X = w*.25, Y = h*.5, R = 60; x.fillStyle = '#2a1d1a'; x.fillRect(0,0,w,h);
-  const g = x.createRadialGradient(X,Y,R*.2,X,Y,R); g.addColorStop(0,sh(c,.55)); g.addColorStop(.45,c); g.addColorStop(.8,sh(c,.72)); g.addColorStop(1,'#1a1010'); x.fillStyle = g; x.beginPath(); x.arc(X,Y,R,0,TAU); x.fill();
-  for(let i=0;i<150;i++){ const a = i/150*TAU+r()*.05, k = .4+r()*.3, e = .7+r()*.24; x.strokeStyle = i%2 ? lt(c,.45*r()) : sh(c,.45+.3*r()); x.globalAlpha = .5; x.lineWidth = 1.4; x.beginPath(); x.moveTo(X+Math.cos(a)*R*k,Y+Math.sin(a)*R*k); x.lineTo(X+Math.cos(a+.05)*R*e,Y+Math.sin(a+.05)*R*e); x.stroke(); }
-  x.globalAlpha = 1; x.fillStyle = '#070509'; x.beginPath(); x.arc(X,Y,R*.42,0,TAU); x.fill();
-}); return real('wet',{color:'#ffffff',map,emissive:new THREE.Color('#ffffff'),emissiveMap:map,emissiveIntensity:.34}); })();
 const clawMat = (c=CLAW) => cloth(c,false,46,0x6a6458);
 const YFUR=[3600,4000];   // tufts of underfur, long locks
 // The yeti's build, standing at rest: hump, wide chest, narrow waist, haunches, and real elbows and knees.
@@ -2301,8 +2305,6 @@ function yetiLegs(u){
     for(const [bone,from,to] of [[thigh,hip,knee],[shin,knee,ankle]]){ boneDir.subVectors(to,from); bone.position.copy(from); bone.scale.y=boneDir.length()/YLEG; bone.quaternion.setFromUnitVectors(DOWN,boneDir.normalize()); }
   }
 }
-// Drops the triangles behind z, which sit inside the head and are never seen.
-function front(g,z){ const P=g.attributes.position, T=g.index.array, keep=[]; for(let i=0;i<T.length;i+=3) if(Math.max(P.getZ(T[i]),P.getZ(T[i+1]),P.getZ(T[i+2])) > z) keep.push(T[i],T[i+1],T[i+2]); g.setIndex(keep); return g; }
 // Worn claws: dark at the root, chipped and scuffed toward a blunt tip.
 const worn = (list,cell,axis) => SC.mesh(list,{cell,ao:.3,paint:(x,y,z)=>{ const t=axis(x,y,z), g=.93+.07*Math.sin(x*190+y*60)*Math.sin(z*120+x*40), d=SC.step(.55,0,t), tip=SC.step(.8,1,t)*.16; return [(1.02-.52*d-tip)*g,(1-.58*d-tip*1.1)*g,(.96-.62*d-tip*1.3)*g]; }});
 function buildYeti(y){
@@ -2334,32 +2336,30 @@ function buildYeti(y){
     }
     return L.build();
   };
-  // One sculpted ape face: a shelf of a brow, deep sockets, a broad nose and a long muzzle that opens at a hinged jaw.
-  // Brows are bones in the same skin, so a frown pulls the forehead with it.
-  for(const s of [-1,1]) brows.push(group(head,s*.15,.128,.545));
-  SC.skin(geo('yetiFace',()=>front(SC.mesh([SC.ell([0,.03,.3],[.36,.36,.25],.06),SC.ell([0,-.105,.44],[.245,.13,.2],.09),SC.ell([0,.2,.38],[.22,.13,.15],.08),
-    ...[-1,1].flatMap(q=>[SC.cap([q*.03,.092,.6],[q*.15,.122,.6],.046,.056,.03,q<0 ? 1 : 2),SC.cap([q*.15,.122,.6],[q*.27,.088,.485],.056,.034,.04,q<0 ? 1 : 2),
-      SC.ell([q*.24,-.055,.455],[.085,.058,.08],.05),SC.ell([q*.095,-.12,.59],[.11,.066,.075],.045),SC.cap([q*.04,.08,.57],[q*.026,-.01,.625],.03,.036,.04),SC.ell([q*.058,-.052,.635],[.043,.032,.045],.02)]),
-    SC.ell([0,-.036,.655],[.05,.036,.045],.025),SC.cap([-.17,-.158,.57],[0,-.146,.655],.034,.036,.03),SC.cap([0,-.146,.655],[.17,-.158,.57],.036,.034,.03),
-    ...[-1,1].flatMap(q=>[SC.cut(SC.ell([q*.142,.022,.62],[.074,.05,.07]),.03),SC.ell([q*.139,.028,.53],[.07,.066,.062],.012),SC.cut(SC.ell([q*.139,.021,.6],[.055,.027,.065],.01,0,[0,0,q*.28]),.008),
-      SC.cut(SC.ell([q*.052,-.066,.695],[.023,.017,.036]),.01),SC.cut(SC.cap([q*.112,-.03,.65],[q*.215,-.13,.585],.006),.03),
-      SC.cut(SC.cap([q*.1,-.052,.605],[q*.2,-.045,.555],.004),.02),SC.cut(SC.cap([q*.026,.075,.665],[q*.02,.165,.62],.006),.025),SC.cut(SC.cap([q*.24,.02,.52],[q*.3,.045,.45],.004),.02),SC.cut(SC.cap([q*.24,-.005,.52],[q*.3,-.005,.45],.004),.02)]),
-    SC.cut(SC.cap([0,-.085,.7],[0,-.15,.7],.004),.018),SC.cut(SC.ell([0,-.29,.5],[.205,.112,.22]),.022),SC.cut(SC.cap([-.13,.2,.56],[.13,.2,.56],.007),.025),SC.cut(SC.cap([-.11,.25,.535],[.11,.25,.535],.007),.025)],
-    {cell:.0152,bones:3,soft:.03,reach:.075,ao:1.15,paint:(x,y,z)=>{ const X=Math.abs(x), mask=SC.step(.08,.22,y)*.22, muzzle=Math.exp(-((x/.24)**2+((y+.14)/.1)**2))*.36, nose=Math.exp(-((x/.11)**4+((y+.05)/.05)**4))*(z>.6)*.42, lip=SC.step(-.165,-.19,y)*.35, eye=.42*Math.exp(-(((X-.14)/.075)**2+((y-.026)/.05)**2)); return (1-mask+muzzle+.16*Math.exp(-(((X-.24)/.06)**2+((y+.05)/.05)**2)))*(1-nose)*(1-lip)*(1-eye); }}),.16)),hideMat(hide,true),head,[head,...brows]);
+  // One sculpted ape face: heavy brow, deep sockets, broad nose and a muzzle that opens at a hinged jaw.
+  mk(geo('yetiFace',()=>SC.mesh([SC.ell([0,.03,.3],[.37,.36,.26],.06),SC.ell([0,-.115,.45],[.255,.135,.19],.09),
+    SC.cap([-.215,.135,.485],[-.05,.118,.575],.062,.066,.05),SC.cap([.05,.118,.575],[.215,.135,.485],.066,.062,.05),
+    ...[-1,1].flatMap(q=>[SC.ell([q*.235,-.045,.455],[.09,.068,.08],.07),SC.ell([q*.1,-.13,.585],[.115,.075,.075],.05),SC.cap([q*.04,.09,.56],[q*.028,-.02,.6],.03,.045,.05)]),
+    SC.ell([0,-.045,.628],[.098,.052,.056],.035),
+    ...[-1,1].flatMap(q=>[SC.cut(SC.ell([q*.142,.034,.6],[.082,.052,.075]),.035),SC.cut(SC.ell([q*.046,-.056,.682],[.024,.017,.034]),.014),SC.cut(SC.cap([q*.11,-.02,.64],[q*.2,-.1,.6],.004),.03)]),
+    SC.cut(SC.cap([0,-.085,.665],[0,-.17,.66],.004),.02),SC.cut(SC.ell([0,-.29,.5],[.205,.105,.22]),.03),SC.cut(SC.cap([-.05,.2,.55],[.05,.2,.55],.005),.03)],
+    {cell:.0165,reach:.09,ao:1.1,paint:(x,y,z)=>{ const mask=SC.step(.02,.16,y)*.34, muzzle=Math.exp(-((x/.24)**2+((y+.14)/.1)**2))*.42, nose=Math.exp(-((x/.1)**4+((y+.05)/.05)**4))*(z>.58)*.62; return (1-mask+muzzle)*(1-nose); }})),faceMat(hide),0,0,0,head);
   oval(head,MOUTH,0,-.245,.42,.2,.1,.16);
-  // Teeth: stained at the gum, uneven, set back under the lip. Each is x, y, z, length, width.
-  const fangs=(key,list,p)=>mk(geo(key,()=>SC.mesh(list.flatMap(([x,y,z,h,w])=>[SC.cap([x,y,z],[x*.98,y+h*.55,z+.012],w,w*.72,.012),SC.cap([x*.98,y+h*.55,z+.012],[x*.95,y+h,z+.002],w*.72,w*.2,.012)]),{cell:.0115,ao:.4,reach:.04,paint:(x,y,z)=>{ const [,b,,h]=list.reduce((m,c)=>Math.abs(c[0]-x) < Math.abs(m[0]-x) ? c : m), t=SC.step(0,.6,(y-b)/h); return [.8+.2*t,.66+.32*t,.46+.46*t]; }})),clawMat('#f7eed8'),0,0,0,p);
-  fangs('yetiUpperTeeth',[[-.114,-.17,.588,-.122,.028],[.116,-.17,.588,-.128,.029],[-.066,-.17,.622,-.062,.02],[.067,-.17,.622,-.056,.021],[-.022,-.17,.634,-.055,.021],[.022,-.17,.634,-.06,.02]],head);
+  const fangs=(key,list,p)=>mk(geo(key,()=>SC.mesh(list.map(([x,y,z,h,w])=>SC.cap([x,y,z],[x*.97,y+h,z+.012],w,w*.22,.008)),{cell:.0105,ao:.25,reach:.04})),clawMat('#fbf3df'),0,0,0,p);
+  fangs('yetiUpperTeeth',[[-.118,-.185,.6,-.115,.029],[.118,-.185,.6,-.115,.029],[-.064,-.185,.632,-.05,.021],[.064,-.185,.632,-.05,.021],[-.021,-.185,.64,-.045,.02],[.021,-.185,.64,-.045,.02]],head);
   // The jaw hinges below the ears; the pose opens it for a roar.
   const jaw=group(head,0,-.13,.2);
-  mk(geo('yetiJaw',()=>front(SC.mesh([SC.ell([0,-.2,.24],[.205,.08,.2],.05),SC.ell([0,-.215,.365],[.12,.065,.075],.06),SC.cap([-.2,-.08,.1],[-.15,-.17,.25],.06,.05,.06),SC.cap([.2,-.08,.1],[.15,-.17,.25],.06,.05,.06),SC.cut(SC.ell([0,-.1,.24],[.155,.085,.185]),.03),
-    SC.cap([-.135,-.155,.33],[0,-.158,.425],.024,.026,.03),SC.cap([0,-.158,.425],[.135,-.155,.33],.026,.024,.03)],
-    {cell:.019,reach:.08,paint:(x,y)=>(1.14-.3*SC.step(-.19,-.3,y))*(1-.25*SC.step(-.15,-.13,y))}),.02)),hideMat(hide),0,0,0,jaw);
-  const tongue=oval(jaw,'#a5485a',0,-.165,.25,.1,.03,.15);
-  fangs('yetiLowerTeeth',[[-.104,-.155,.345,.092,.023],[.104,-.155,.345,.086,.024],[-.05,-.155,.392,.044,.018],[.05,-.155,.392,.05,.018],[0,-.155,.402,.042,.019]],jaw);
+  mk(geo('yetiJaw',()=>SC.mesh([SC.ell([0,-.2,.24],[.215,.085,.2],.05),SC.ell([0,-.205,.375],[.13,.07,.075],.06),SC.cap([-.2,-.08,.1],[-.15,-.17,.25],.06,.05,.06),SC.cap([.2,-.08,.1],[.15,-.17,.25],.06,.05,.06),SC.cut(SC.ell([0,-.1,.24],[.155,.085,.185]),.03)],
+    {cell:.0165,reach:.08,paint:(x,y)=>1.18-.3*SC.step(-.18,-.3,y)})),faceMat(hide),0,0,0,jaw);
+  const tongue=oval(jaw,'#b4505f',0,-.165,.25,.1,.03,.15);
+  fangs('yetiLowerTeeth',[[-.108,-.15,.36,.088,.024],[.108,-.15,.36,.088,.024],[-.05,-.15,.4,.04,.018],[.05,-.15,.4,.04,.018],[0,-.15,.408,.038,.018]],jaw);
   for(const s of [-1,1]){
-    const eye=mk(sph(1,20,14),eyeMat(y.eyes),s*.139,.03,.533,head); eye.scale.set(.059,.057,.053); eye.rotation.set(.04,s*.1,0);
-    mk(sph(1,8,6),glow('#fffbe3'),s*.139+.016,.043,.5835,head).scale.set(.0065,.0065,.003);
+    oval(head,'#191522',s*.142,.034,.523,.078,.056,.036);
+    oval(head,MAT['eye'+y.eyes] ||= real('gloss',{color:y.eyes,emissive:new THREE.Color(y.eyes).multiplyScalar(.45)}),s*.139,.032,.537,.049,.046,.038);
+    oval(head,'#120d1c',s*.135,.031,.566,.02,.026,.014);
+    oval(head,glow('#fffbe3'),s*.135+.017,.049,.576,.01,.01,.006);
+    const brow=group(head,s*.15,.128,.545); brows.push(brow);
+    mk(geo('yetiBrow'+s,()=>SC.mesh([SC.cap([-s*.105,-.012,.052],[s*.115,.012,-.02],.044,.032,.03),SC.ell([-s*.05,.012,.03],[.075,.034,.04],.03)],{cell:.015,ao:.6})),faceMat(sh(hide,.62)),0,0,0,brow);
   }
   // Accessories sit outside the mane: position and scale for each.
   const gear=group(head), [gy,gz,gw,gh,gd]={horns:[-.03,.3,1.15,1.15,1.15],mohawk:[-.05,.17,1.1,1.1,1.2],muffs:[0,.4,.98,1,1],goggles:[-.04,.16,1.24,1.05,1.2],
@@ -2901,6 +2901,51 @@ function resize(){
   renderer.setPixelRatio(V.pr);
   renderer.setSize(V.W,V.H,false);
   if(!rafOn) render();
+}
+/* ---------- Customize: turning the character by hand ---------- */
+// It turns by itself until the player takes hold. yaw is its angle, look runs from the boots (-1) to the head (1), zoom from the
+// whole body (0) to a close-up (1). Each eases toward its goal (the T values); glide is what is left of a flick, in radians a second.
+const TWIRL = {auto:true, yaw:0, yawT:0, look:0, lookT:0, zoom:0, zoomT:0, glide:0, part:0, held:new Map(), track:[]};
+const TWIRL_VIEW = {rider:{y:.67, up:.5, down:.47, far:2.657, near:.98, lean:.113}, yeti:{y:1.72, up:.98, down:1.3, far:6.474, near:2.6, lean:.0355}};
+const TWIRL_PARTS = [['Full body',0,0],['Head',1,1],['Boots',-1,.86]];
+const idleYaw = () => tab === 'rider' ? (RM ? -1.45 : -1.45+uiT*.7) : RM ? 0 : Math.sin(uiT*.7)*.53;
+function twirlReset(){ Object.assign(TWIRL,{auto:true, look:0, lookT:0, zoom:0, zoomT:0, glide:0}); TWIRL.held.clear(); showPart(0); }
+function showPart(i){
+  TWIRL.part = i; const name = k => k === 2 && tab === 'yeti' ? 'Feet' : TWIRL_PARTS[k%3][0];
+  $('bView').textContent = name(i); $('bView').setAttribute('aria-label',`View: ${name(i).toLowerCase()}. Show the ${name((i+1)%3).toLowerCase()}`);
+}
+function twirlGrab(){ if(TWIRL.auto){ TWIRL.auto = false; TWIRL.yaw = TWIRL.yawT = idleYaw(); } TWIRL.glide = 0; }
+function twirlBy(turn,look=0,zoom=0){
+  twirlGrab(); TWIRL.yawT += turn; TWIRL.lookT = clamp(TWIRL.lookT+look,-1,1); TWIRL.zoomT = clamp(TWIRL.zoomT+zoom,0,1);
+}
+function twirlPart(){ const i = (TWIRL.part+1)%3; twirlGrab(); TWIRL.lookT = TWIRL_PARTS[i][1]; TWIRL.zoomT = TWIRL_PARTS[i][2]; showPart(i); }
+function twirlDown(e){
+  if(TWIRL.held.size > 1) return;
+  twirlGrab(); TWIRL.yawT = TWIRL.yaw; TWIRL.held.set(e.pointerId,{x:e.clientX,y:e.clientY}); TWIRL.track = [{x:e.clientX,t:e.timeStamp}];
+}
+function twirlMove(e){
+  const p = TWIRL.held.get(e.pointerId); if(!p) return;
+  const dx = e.clientX-p.x, dy = e.clientY-p.y, apart = () => { const [a,b] = [...TWIRL.held.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+  if(TWIRL.held.size === 2){ const was = apart(); p.x = e.clientX; p.y = e.clientY; twirlBy(0,0,(apart()-was)/170); TWIRL.track = []; return; }
+  p.x = e.clientX; p.y = e.clientY; twirlBy(dx*.0125,dy/130);
+  TWIRL.track.push({x:e.clientX,t:e.timeStamp}); while(TWIRL.track.length > 1 && e.timeStamp-TWIRL.track[0].t > 90) TWIRL.track.shift();
+}
+function twirlUp(e,flick=true){
+  if(!TWIRL.held.delete(e.pointerId)) return;
+  const a = TWIRL.track[0], b = TWIRL.track[TWIRL.track.length-1]; TWIRL.track = [];
+  if(flick && !RM && !TWIRL.held.size && a && b.t-a.t > 8 && e.timeStamp-b.t < 60) TWIRL.glide = clamp((b.x-a.x)/(b.t-a.t)*12.5,-14,14);
+}
+function stepTwirl(dt){
+  if(TWIRL.auto) return;
+  TWIRL.yawT += TWIRL.glide*dt; TWIRL.glide *= Math.exp(-dt*4); if(Math.abs(TWIRL.glide) < .04) TWIRL.glide = 0;
+  const k = RM ? 1 : 1-Math.exp(-dt*(TWIRL.held.size ? 28 : 11));
+  for(const q of ['yaw','look','zoom']) TWIRL[q] += (TWIRL[q+'T']-TWIRL[q])*k;
+}
+function twirlCamera(){
+  const v = TWIRL_VIEW[tab], z = TWIRL.zoom, l = TWIRL.look, y = v.y+(l > 0 ? v.up : v.down)*l*z, d = lerp(v.far,v.near,z);
+  // From low down the camera still looks slightly onto the snow, so its underside never shows.
+  const a = v.lean+(l > 0 ? l*lerp(.62,.1,z) : -l*lerp(-.07,.2,z));
+  camera.position.set(0,y+Math.sin(a)*d,Math.cos(a)*d); camera.lookAt(0,y,0);
 }
 function setView(frac){
   const h = Math.round(V.H*frac);
@@ -3972,6 +4017,7 @@ function step(dt){
   const st = G.state;
   G.shake = Math.max(0,G.shake-dt*2.2); G.flash = Math.max(0,G.flash-dt*2);
   flashEl.style.opacity = (G.flash*.35).toFixed(3);
+  if(st === 'custom') stepTwirl(dt);
   if(st === 'pause' || st === 'over' || st === 'custom') return;
   // A teaching hold or lesson card freezes the simulation and trick timers but keeps drawing.
   if(st === 'run' && G.hold) return;
@@ -4234,15 +4280,13 @@ function render(){
     const isR = tab === 'rider';
     rider.visible = isR; yeti.visible = !isR;
     if(isR){
-      rider.position.set(0,0,0); rider.rotation.set(0,RM ? -1.45 : -1.45+uiT*.7,0); u.tilt.rotation.set(0,0,0); levelDeck(u); pose(u,.23,uiT);
+      rider.position.set(0,0,0); rider.rotation.set(0,TWIRL.auto ? idleYaw() : TWIRL.yaw,0); u.tilt.rotation.set(0,0,0); levelDeck(u); pose(u,.23,uiT);
       const b = RM ? 0 : Math.sin(uiT*4)*.03; u.tilt.scale.set(1+b*.5,1-b,1+b*.5);
-      camera.position.set(0,.97,2.64); camera.lookAt(0,.67,0);
     } else {
-      yeti.position.set(0,0,0); yeti.rotation.set(0,RM ? 0 : Math.sin(uiT*.7)*.53,0);
+      yeti.position.set(0,0,0); yeti.rotation.set(0,TWIRL.auto ? idleYaw() : TWIRL.yaw,0);
       yetiPose(beast,st,uiT);
-      camera.position.set(0,1.95,6.47); camera.lookAt(0,1.72,0);
     }
-    camera.fov = 42; setView(V.sheet);
+    twirlCamera(); camera.fov = 42; setView(V.sheet);
   } else {
     // game over: the yeti holds the rider up by the board
     yeti.visible = rider.visible = true;
@@ -4274,6 +4318,7 @@ function setState(st){
   for(const id of ['menu','custom','pause','over']) $(id).hidden = id !== st;
   $('settings').hidden = $('reader').hidden = true;
   $('pad').hidden = !(st === 'run' && S.opts.pad);
+  $('twirl').hidden = st !== 'custom'; TWIRL.held.clear();
   $('hud').hidden = !(st === 'run' || st === 'pause' || st === 'caught');
   if(st !== 'run'){ $('send').hidden = $('call0').hidden = $('call1').hidden = true; hudC.cs = false; }
   if(st === 'menu' || st === 'over' || st === 'custom'){ $('vignette').style.opacity = $('rush').style.opacity = 0; hudC.v = 0; }
@@ -4703,7 +4748,7 @@ function openCustom(item){
   dismissPreview(); resetWorld();
   storeAction('refresh');
   if(item) tab = item.who;
-  buildFields(); setState('custom');
+  twirlReset(); buildFields(); setState('custom');
   if(item && item.price <= S.wallet) previewItem(item);
 }
 
@@ -5000,7 +5045,7 @@ function wire(){
   BUY.go.addEventListener('click', buy);
   BUY.cancel.addEventListener('click', () => { dismissPreview(); buildFields(); });
   // Switching tabs keeps a pack preview, so the player can see both characters in it.
-  const showTab = t => { if(buying) return; if(preview){ preview = null; buyFailed = false; applyLooks(); } tab = t; buildFields(); };
+  const showTab = t => { if(buying) return; if(preview){ preview = null; buyFailed = false; applyLooks(); } if(t !== tab){ tab = t; twirlReset(); } buildFields(); };
   $('tab-rider').addEventListener('click', () => showTab('rider'));
   $('tab-yeti').addEventListener('click', () => showTab('yeti'));
   // Randomize only draws from free and owned choices. Reset restores the default outfit and keeps unlocks and flakes.
@@ -5024,6 +5069,7 @@ function wire(){
   const FLICK_PX = 30, SPIN_PX = 50, FLICK_MS = 150, EDGE_PX = 20, TAP_PX = 9, TAP_MS = 260, DOUBLE_MS = 300;
   let airTap = -Infinity;
   cv.addEventListener('pointerdown', e => {
+    if(G.state === 'custom'){ twirlDown(e); try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; }
     if(G.state !== 'run' || swipe || frozen()) return;
     if(e.pointerType !== 'mouse' && e.clientY > stage.clientHeight - EDGE_PX) return;
     swipe = {id:e.pointerId, x0:e.clientX, tx0:G.tx, k:(TX_MAX*2)/Math.max(200, cv.clientWidth*.6), y0:e.clientY, t0:e.timeStamp, still:true,
@@ -5031,6 +5077,7 @@ function wire(){
     try{ cv.setPointerCapture(e.pointerId); }catch(err){}
   });
   cv.addEventListener('pointermove', e => {
+    if(G.state === 'custom') return twirlMove(e);
     if(!swipe || e.pointerId !== swipe.id) return;
     if(swipe.still && Math.hypot(e.clientX-swipe.x0,e.clientY-swipe.y0) > TAP_PX) swipe.still = false;
     G.tx = clamp(swipe.tx0 + (e.clientX-swipe.x0)*swipe.k, -TX_MAX, TX_MAX);
@@ -5056,6 +5103,7 @@ function wire(){
   });
   const end = e => { if(swipe && e.pointerId === swipe.id) swipe = null; };
   cv.addEventListener('pointerup', e => {
+    if(G.state === 'custom') return twirlUp(e);
     // A quick touch that never moved is a tap. On the snow it spends a full Flow bar; two in the air spin a 360,
     // toward the side of the screen that was tapped.
     const tap = swipe && e.pointerId === swipe.id && swipe.still && e.timeStamp-swipe.t0 < TAP_MS;
@@ -5067,7 +5115,11 @@ function wire(){
       if(twice) startTrick('spin',e.clientX < cv.clientWidth/2 ? -1 : 1); else airTap = e.timeStamp;
     } else if(!twice) sendIt();   // a double tap that ends just after landing never sends by accident
   });
-  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointercancel', e => { twirlUp(e,false); end(e); });
+  cv.addEventListener('wheel', e => { if(G.state !== 'custom') return; twirlBy(0,0,-e.deltaY*(e.ctrlKey ? .012 : .0022)); e.preventDefault(); }, {passive:false});
+  $('bTurnL').addEventListener('click', () => twirlBy(-Math.PI/4));
+  $('bTurnR').addEventListener('click', () => twirlBy(Math.PI/4));
+  $('bView').addEventListener('click', twirlPart);
   cv.addEventListener('contextmenu', e => e.preventDefault());
 
   // debug keyboard (Simulator and hardware keyboards)
@@ -5088,6 +5140,7 @@ function wire(){
       $(G.state === 'over' ? 'bAgain' : dare ? (dare.stale ? 'bNoDare' : 'bDare') : $('menuOffer').hidden ? 'bPlay' : 'bLearn').click(); e.preventDefault();
     } else if(G.state === 'pause' && (k === 'p' || k === 'P' || k === 'Escape')){ resume(); e.preventDefault(); }
     else if(G.state === 'custom' && k === 'Escape'){ $('bDone').click(); e.preventDefault(); }
+    else if(G.state === 'custom' && (k === 'ArrowLeft' || k === 'ArrowRight') && !e.target?.closest?.('input,textarea')){ twirlBy(k === 'ArrowLeft' ? -Math.PI/8 : Math.PI/8); e.preventDefault(); }
   });
   // leaving the foreground pauses a run; coming back stays on the pause screen
   document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); else { applyOpts(); kick(); } });   // the iPhone's text size may have changed
