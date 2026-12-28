@@ -1106,10 +1106,12 @@ function rim(m){
 // shape, so they need no textures and stay put while a joint bends. The sky they reflect is the section's own.
 const SKY = {top:{value:new THREE.Color()}, mid:{value:new THREE.Color()}, low:{value:new THREE.Color()}, snow:{value:new THREE.Color()}, sunC:{value:new THREE.Color()}, sun:{value:new THREE.Vector3(8,9,-6).normalize()}, dark:{value:0}};
 const SURF = {
-  shell:  {rough:.58, fold:.95, foldAt:13, grain:.10, grainAt:210, sky:.5,  weave:1},
-  knit:   {rough:.95, fold:.22, foldAt:12, grain:.42, grainAt:120, sky:.12, weave:1},
-  leather:{rough:.46, fold:.55,  foldAt:24, grain:.22, grainAt:150, sky:.7,  weave:0},
-  skin:   {rough:.52, fold:.05, foldAt:20, grain:.12, grainAt:170, sky:.4,  weave:0},
+  shell:  {rough:.6, fold:.7, foldAt:13, grain:.12, grainAt:640, sky:.5,  weave:1},
+  knit:   {rough:.95, fold:.22, foldAt:12, grain:.5, grainAt:340, sky:.12, weave:1},
+  leather:{rough:.5, fold:.26,  foldAt:32, grain:.26, grainAt:430, sky:.7,  weave:0},
+  skin:   {rough:.5, fold:.05, foldAt:20, grain:.09, grainAt:520, sky:.4,  weave:0, thru:.2},
+  hair:   {rough:.5,  fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:.35, weave:2},
+  matte:  {rough:.4,  fold:0,   foldAt:1,  grain:.03, grainAt:600, sky:.6,  weave:0},
   hide:   {rough:.58, fold:.5,  foldAt:11, grain:.3,  grainAt:44,  sky:.6,  weave:0},
   gloss:  {rough:.24, fold:0,   foldAt:1,  grain:.02, grainAt:240, sky:1,   weave:0},
   mirror: {rough:.06, fold:0,   foldAt:1,  grain:0,   grainAt:1,   sky:1,   weave:0, metal:.85},
@@ -1147,13 +1149,16 @@ function real(kind,opt,zone,moving){
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         vec3 lean = vec3(0.); float px = length(fwidth(vRest));
         if(uFold.x > 0.){ vec3 at = vRest*uFold.y; vec4 a = bumps(at*vec3(1.,1.7,1.)+7.); vec4 b = bumps(at*2.3+a.x*1.6); float ra = (.5-a.x)/sqrt((.5-a.x)*(.5-a.x)+.02), rb = (.5-b.x)/sqrt((.5-b.x)*(.5-b.x)+.03);
-          lean += uFold.x*(ra*a.yzw*vec3(1.,1.7,1.)*.55+rb*b.yzw*.32); open *= 1.-uFold.x*.3*smoothstep(.12,0.,abs(a.x-.5));
+          float soft = uSky.y > .5 ? .62 : 1.; lean += uFold.x*soft*(ra*a.yzw*vec3(1.,1.7,1.)*.55+rb*b.yzw*.32); open *= 1.-uFold.x*.3*smoothstep(.12,0.,abs(a.x-.5));
           // Pulled cloth: long tight creases that run across the soft folds, with a shaded valley beside each.
-          if(uSky.y > .5){ vec3 w = vRest*uFold.y*vec3(1.3,2.9,1.3)+(a.yzw-.5)*.5+vec3(vRest.y,vRest.x*.8,0.)*uFold.y; vec4 c = bumps(w+31.); float rc = (.5-c.x)/sqrt((.5-c.x)*(.5-c.x)+.004), on = smoothstep(.34,.62,b.x*.5+a.x*.6)*(1.-smoothstep(.02,.05,px*1.6)*.6);
-            lean += uFold.x*on*rc*c.yzw*vec3(1.3,2.9,1.3)*.2; open *= 1.-uFold.x*on*.34*smoothstep(.07,0.,abs(c.x-.47)); } }
+          if(uSky.y > .5 && uSky.y < 1.5){ vec3 w = vRest*uFold.y*vec3(1.3,2.9,1.3)+(a.yzw-.5)*.5+vec3(vRest.y,vRest.x*.8,0.)*uFold.y; vec4 c = bumps(w+31.); float rc = (.5-c.x)/sqrt((.5-c.x)*(.5-c.x)+.004), on = smoothstep(.34,.62,b.x*.5+a.x*.6)*(1.-smoothstep(.02,.05,px*1.6)*.6);
+            lean += uFold.x*on*rc*c.yzw*vec3(1.3,2.9,1.3)*.3; open *= 1.-uFold.x*on*.34*smoothstep(.07,0.,abs(c.x-.47)); } }
         if(uFold.z > 0.){ float fade = uFold.z*(1.-smoothstep(.25,.9,px*uFold.w)); if(fade > .002){
           if(uSky.y > .5){ vec3 g = vRest*uFold.w*3.14159; lean += fade*vec3(cos(g.x)*sin(g.y),sin(g.x)*cos(g.y),cos(g.z)*sin(g.y))*1.3; }
           else lean += fade*bumps(vRest*uFold.w).yzw*1.6; } }
+        // Hair: fine strands running down from the crown, gathered into uneven locks.
+        if(uSky.y > 1.5){ float turn = atan(vRest.x,vRest.z), lock = bumps(vec3(turn*5.,vRest.y*9.,2.)).x, s = turn*58.+lock*11.+vRest.y*6., fine = 1.-smoothstep(.01,.035,px*4.);
+          lean += normalize(vec3(vRest.z,.0001,-vRest.x))*(cos(s)*.34*fine+(lock-.5)*.7); open *= .82+.18*mix(1.,sin(s),fine*.8)-.22*smoothstep(.5,.2,lock); }
         lean = normalMatrix*lean; normal = normalize(normal-(lean-dot(lean,normal)*normal));
         ${zone ? `{ vec3 px3 = dFdx(-vViewPosition), py3 = dFdy(-vViewPosition), r1 = cross(py3,normal), r2 = cross(normal,px3); float det = dot(px3,r1);   // the cloth rolls into each seam
           vec3 g = sign(det)*(dFdx(dip)*r1+dFdy(dip)*r2)*-.0016; normal = normalize(abs(det)*normal-g); }` : ''}`)
@@ -1651,7 +1656,7 @@ function bendKnee(leg,waist){
 // Sculpted cloth, skin and gear. Vertex colors carry the baked creases, so every outfit color shares one shape.
 const SC = window.Sculpt;
 // The shine a caller asks for picks the surface.
-const kindOf = shine => shine >= 60 ? 'gloss' : shine >= 40 ? 'bone' : shine === 13 ? 'hide' : shine === 12 || shine === 24 ? 'skin' : shine >= 14 ? 'leather' : shine === 8 ? 'pelt' : shine <= 6 ? 'knit' : 'shell';
+const kindOf = shine => shine === 30 ? 'matte' : shine === 31 ? 'hair' : shine >= 60 ? 'gloss' : shine >= 40 ? 'bone' : shine === 13 ? 'hide' : shine === 12 || shine === 24 ? 'skin' : shine >= 14 ? 'leather' : shine === 8 ? 'pelt' : shine <= 6 ? 'knit' : 'shell';
 function cloth(c,skinned,shine=9){
   const kind=kindOf(shine), k='cloth'+c+(skinned ? 's' : '')+kind;
   return MAT[k] ||= real(kind,{color:c,vertexColors:true,skinning:!!skinned});
@@ -1671,11 +1676,13 @@ function goggles(head,lens,strap,bare){
     for(let i=0;i<=rings;i++) for(let j=0;j<=n;j++){ const k=i/rings, p=visorPoint(j*TAU/n,k,.012+.016*(1-k*k)); pos.push(p.x,p.y,p.z); uv.push(.5+p.x/.31,.5+p.y/.115);
       if(i && j){ const c=i*(n+1)+j; idx.push(c-n-2,c,c-n-1,c-n-2,c-1,c); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }),lensMat(lens),0,.018,0,head);
+  }),lensMat(lens),0,.018,0,head).name='goggles';
 }
 function boot(p,s,r){
   mk(geo('bootShell',()=>SC.mesh([SC.box([0,.098,.012],[.072,.03,.142],.028,.03),SC.ell([0,.118,.082],[.071,.05,.085],.04),SC.cap([0,.13,-.045],[0,.25,-.04],.077,.066,.045),SC.ell([0,.15,.02],[.066,.05,.09],.05),SC.keep(SC.below(.25),.02)],
-    {cell:.0105,fold:(x,y,z)=>.0032*Math.sin(y*120)*SC.step(.16,.19,y)*SC.step(.255,.235,y)*SC.step(-.05,.02,z)})),cloth(BOOTS[r.jacketStyle] || NAVY,false,26,0x4a5068),0,0,0,p);
+    {cell:.0105,fold:(x,y,z)=>.0032*Math.sin(y*120)*SC.step(.16,.19,y)*SC.step(.255,.235,y)*SC.step(-.05,.02,z),
+    // A darker toe cap and rand, with the edges scuffed pale.
+    paint:(x,y,z)=>{ const cap=Math.max(SC.step(.105,.112,z-(y-.1)*.5),SC.step(.1,.094,y)), scuff=.22*SC.step(.62,.9,Math.sin(x*61+z*37)*Math.sin(z*83+y*51))*SC.step(.13,.09,y); return 1-.3*cap+scuff; }})),cloth(BOOTS[r.jacketStyle] || NAVY,false,26,0x4a5068),0,0,0,p).name='boot';
   const modern=MODERN[r.jacketStyle];
   mk(geo('bootSole',()=>SC.mesh([SC.box([0,.073,.01],[.08,.018,.158],.017),SC.cap([-.022,.09,-.128],[-.026,.225,-.146],.03,.022,.03),SC.cap([.022,.09,-.128],[.026,.225,-.146],.03,.022,.03),SC.cut(SC.cap([0,.05,-.045],[0,.3,-.062],.083,.088),.012)],{cell:.0095,ao:.6})),plastic(modern ? '#e4e2e4' : '#151a2c'),0,0,0,p);
   const shell=[SC.box([0,.098,.012],[.072,.03,.142],.028,.03),SC.ell([0,.118,.082],[.071,.05,.085],.04),SC.cap([0,.13,-.045],[0,.25,-.04],.077,.066,.045),SC.ell([0,.15,.02],[.066,.05,.09],.05)];
@@ -1685,8 +1692,12 @@ function boot(p,s,r){
 }
 function mitten(p,s,trim,c='#2f3447'){
   const g=group(p,s*.058,0,0); g.scale.setScalar(.88);
-  mk(geo('mitten'+s,()=>SC.mesh([SC.ell([0,0,0],[.056,.05,.042],.03),SC.cap([s*.012,-.004,.004],[s*.05,-.014,.024],.047,.036,.03),SC.cap([-s*.022,.026,.034],[s*.03,.044,.058],.021,.017,.018),SC.cap([-s*.066,0,0],[-s*.035,0,0],.05,.044,.025)],
-    {cell:.009,reach:.03})),cloth(c,false,16,0x3a3f55),0,0,0,g);
+  // A padded glove, fingers loosely curled.
+  mk(geo('glove'+s,()=>{
+    const S=[SC.ell([s*.002,-.002,0],[.054,.047,.037],.02),SC.cap([-s*.066,0,0],[-s*.035,0,0],.05,.044,.025),SC.cap([-s*.02,.024,.03],[s*.012,.042,.048],.019,.017,.014),SC.cap([s*.012,.042,.048],[s*.036,.04,.062],.0165,.014,.006)];
+    for(let i=0;i<4;i++){ const y=.03-.0205*i, l=[.9,1,.95,.78][i], q=[s*(.04+.032*l),y-.003,.012], t=[s*(.043+.036*l),y-.005,.012+.034*l]; S.push(SC.cap([s*.03,y,-.004],q,.0155,.0145,.007),SC.cap(q,t,.0145,.0125,.004)); }
+    return SC.mesh(S,{cell:.0062,reach:.022,ao:1.1});
+  }),cloth(c,false,16,0x3a3f55),0,0,0,g);
   mk(geo('mittCuff'+s,()=>SC.mesh([SC.cap([-s*.078,0,0],[-s*.05,0,0],.057,.054)],{cell:.012,ao:.3})),cloth(trim),0,0,0,g);
   return g;
 }
@@ -1860,7 +1871,7 @@ const HATS = {
     mk(geo('cowboyBand',()=>SC.band(crown,Array.from({length:14},(_,i)=>[Math.sin(i*TAU/14)*.14,.128,Math.cos(i*TAU/14)*.155-.014]),.014,{close:true,steps:60,lift:.003,thick:.006})),cloth('#2f1b12',false,14),0,0,0,head);
     for(let i=0;i<6;i++){ const a=i*TAU/6+.5; oval(head,helmMat('#ffcf4a'),Math.sin(a)*.137,.128,Math.cos(a)*.154-.014,.011,.011,.011); }
     mk(geo('hatHair',()=>SC.mesh([SC.ell([0,.0,-.022],[.137,.13,.138],.03),...Array.from({length:7},(_,i)=>{ const a=Math.PI+(i-3)*.42; return SC.cap([Math.sin(a)*.12,-.04,Math.cos(a)*.12-.02],[Math.sin(a)*.128,-.125-.02*(i%2),Math.cos(a)*.128-.025],.03,.008,.02); }),SC.cut(SC.box([0,-.05,.115],[.2,.2,.1],.02),.02)],
-      {cell:.0098,paint:(x,y,z)=>.8+.3*Math.sin(Math.atan2(x,z)*26)})),cloth('#5b3520',false,20),0,0,0,head);
+      {cell:.0098,paint:(x,y,z)=>.8+.3*Math.sin(Math.atan2(x,z)*26)})),cloth('#5b3520',false,31),0,0,0,head);
     // The bandana's knot, tied behind.
     oval(head,r.gaiter,0,-.095,-.155,.026,.021,.02); limb(V3(0,-.1,-.155),V3(-.045,-.18,-.18),.014,.024,sh(r.gaiter,.9),head); limb(V3(0,-.1,-.155),V3(.04,-.19,-.175),.014,.022,sh(r.gaiter,.8),head);
   },
@@ -1871,7 +1882,7 @@ const HATS = {
         S.push(SC.cap([x*.1,.12,z*.1-.02],[x*out,.0,z*out-.02],.03,.034,.012),SC.cap([x*out,.0,z*out-.02],[Math.sin(a+bend)*(out+.012),-.12,Math.cos(a+bend)*(out+.012)-.025],.034,.027,.008),SC.cap([Math.sin(a+bend)*(out+.012),-.12,Math.cos(a+bend)*(out+.012)-.025],[Math.sin(a-bend*3)*(out+.035*q),low,Math.cos(a-bend*3)*(out+.02)-.035],.027,.005,.008)); }
       for(let i=0;i<15;i++){ const a=i*2.4, d=.025+.09*hash01(i,13), t=a+.9; S.push(SC.cap([Math.sin(a)*d,.165-.35*d,Math.cos(a)*d-.02],[Math.sin(t)*(d+.075),.2-.45*d+.03*hash01(i,14),Math.cos(t)*(d+.075)-.02],.03,.006,.012)); }
       return SC.mesh(S,{cell:.0095,reach:.04,paint:(x,y,z)=>.72+.42*(.5+.5*Math.sin(Math.atan2(x,z)*21+y*14))});
-    }),cloth(r.helmet,false,26,0x5a3a28),0,0,0,head);
+    }),cloth(r.helmet,false,31),0,0,0,head);
     const frame='#ffcf4a';
     for(const s of [-1,1]){
       oval(head,helmMat(frame),s*.056,.012,.117,.05,.041,.014); oval(head,helmMat(r.lens),s*.056,.012,.123,.044,.035,.014); oval(head,glow('#ffffff'),s*.056-.014,.027,.1345,.009,.005,.003);
@@ -1888,31 +1899,35 @@ const HATS = {
         return .8*Math.max(Math.abs(o)-.0165,v-.232-.2*(y-.09),y-top,.078-y); }}; });
     const crown=[SC.ell([0,.115,-.012],[.137,.115,.142],.03),SC.keep(SC.above(.072),.012)];
     const hat=rgb(r.helmet), gold=rgb('#f2bd45');
-    mk(geo('tricorn',()=>SC.mesh([...crown,...sides],{cell:.0098,reach:.045,paint:(x,y,z)=>{ return sides.some(q=>q.edge(x,y,z)) ? gold : hat; }})),cloth('#ffffff',false,10),0,0,0,head);
+    mk(geo('tricorn',()=>SC.mesh([...crown,...sides],{cell:.0076,reach:.045,paint:(x,y,z)=>{ return sides.some(q=>q.edge(x,y,z)) ? gold : hat; }})),cloth('#ffffff',false,10),0,0,0,head);
     // The skull faces back, where the player can see it.
     const skull=group(head,0,.138,-.176); skull.rotation.set(.36,Math.PI,0); const bone=mat('#f8f4ea');
     oval(skull,bone,0,.008,0,.03,.027,.012); oval(skull,bone,0,-.018,0,.018,.014,.01); for(const s of [-1,1]){ oval(skull,'#23212f',s*.011,.006,.01,.0075,.0085,.004); limb(V3(s*-.05,-.032,-.002),V3(s*.05,.03,-.002),.005,.005,'#f8f4ea',skull); }
     // Eyepatch, one good eye, and a beard.
-    mk(geo('patchStrap',()=>new THREE.TorusGeometry(.131,.006,6,40)),mat('#17151f'),0,.03,-.004,head).rotation.set(Math.PI/2,.16,0);
+    mk(geo('patchStrap',()=>new THREE.TorusGeometry(.131,.006,6,40)),mat('#17151f'),0,.052,-.004,head).rotation.set(Math.PI/2,.3,0);
     oval(head,helmMat('#17151f'),.05,.012,.118,.036,.034,.014);
-    oval(head,glow('#fdfaf5'),-.05,.01,.113,.021,.018,.01); oval(head,'#231a18',-.048,.01,.1215,.01,.011,.006); limb(V3(-.08,.044,.108),V3(-.026,.036,.124),.007,.009,'#2b1a14',head);
-    mk(geo('beard',()=>{ const S=[SC.ell([0,-.1,.05],[.092,.055,.075],.03),SC.cap([-.05,-.052,.125],[.05,-.052,.125],.014,.014,.02)];
+oval(head,helmMat('#e9e2d8'),-.05,.01,.1,.0195,.0175,.0195); oval(head,helmMat('#4a2f1c'),-.048,.009,.1125,.0088,.0088,.0085); oval(head,helmMat('#0d0a0c'),-.0475,.009,.1165,.0046,.0046,.0055);
+    mk(geo('eyelids',()=>SC.mesh([SC.ell([-.05,.0215,.1015],[.0245,.0105,.0205],.004,0,[0,0,-.12]),SC.ell([-.05,-.0055,.1],[.0225,.008,.0195],.004)],{cell:.0042,ao:.2})),cloth(r.skin,false,12),0,0,0,head);
+    mk(geo('beard',()=>{ const S=[SC.ell([0,-.1,.05],[.092,.055,.075],.03),SC.cap([-.05,-.052,.125],[.05,-.052,.125],.014,.014,.02),SC.cap([-.084,.04,.104],[-.054,.047,.125],.0085,.0095,.004),SC.cap([-.054,.047,.125],[-.026,.038,.131],.0095,.0095,.004)];   // beard, moustache and brow
       for(let i=0;i<9;i++){ const x=(i-4)*.021; S.push(SC.cap([x,-.11,.09-Math.abs(x)*.4],[x*1.05,-.19-.035*Math.cos(x*14)-.02*(i%2),.1-Math.abs(x)*.5],.024,.006,.018)); }
-      S.push(SC.cut(SC.ell([0,-.075,.135],[.026,.007,.02]),.006)); return SC.mesh(S,{cell:.0092,reach:.035,paint:(x,y)=>.8+.3*Math.sin(x*150)}); }),cloth('#3a231a',false,12),0,0,0,head);
-    mk(geo('ponytail',()=>SC.mesh([SC.ell([0,.0,-.024],[.137,.128,.136],.03),SC.cut(SC.box([0,-.04,.11],[.2,.2,.1],.02),.02),SC.cap([0,-.08,-.13],[0,-.26,-.17],.04,.01,.03)],{cell:.0105,paint:(x)=>.8+.3*Math.sin(x*130)})),cloth('#3a231a',false,12),0,0,0,head);
+      S.push(SC.cut(SC.ell([0,-.075,.135],[.026,.007,.02]),.006)); return SC.mesh(S,{cell:.0092,reach:.035,paint:(x,y)=>.8+.3*Math.sin(x*150)}); }),cloth('#3a231a',false,31),0,0,0,head);
+    mk(geo('ponytail',()=>SC.mesh([SC.ell([0,.0,-.024],[.137,.128,.136],.03),SC.cut(SC.box([0,-.04,.11],[.2,.2,.1],.02),.02),SC.cap([0,-.08,-.13],[0,-.26,-.17],.04,.01,.03)],{cell:.0105,paint:(x)=>.8+.3*Math.sin(x*130)})),cloth('#3a231a',false,31),0,0,0,head);
     return true;
   }
 };
 function buildHead(head,r){
-  mk(geo('riderHead',()=>SC.mesh([SC.ell([0,.012,-.006],[.124,.138,.128],.04),SC.ell([0,-.078,.036],[.083,.066,.078],.06),SC.ell([0,-.112,.082],[.034,.026,.026],.035),
-    SC.cap([0,-.012,.122],[0,-.046,.142],.013,.019,.022),SC.ell([-.066,-.05,.086],[.035,.03,.03],.03),SC.ell([.066,-.05,.086],[.035,.03,.03],.03),
-    SC.ell([-.124,-.026,-.008],[.016,.036,.026],.012),SC.ell([.124,-.026,-.008],[.016,.036,.026],.012),SC.cap([0,-.09,-.02],[0,-.19,-.03],.07,.07,.04),
-    SC.cut(SC.cap([-.026,-.082,.124],[.026,-.082,.124],.004),.012)],{cell:.0095,reach:.035,ao:.9,
-    paint:(x,y,z)=>{ const cheek=Math.exp(-(((Math.abs(x)-.066)/.03)**2+((y+.05)/.026)**2))*(z>0), mouth=Math.exp(-((x/.034)**4+((y+.083)/.0065)**2))*(z>.08); return [1-mouth*.45,1-cheek*.09-mouth*.62,1-cheek*.1-mouth*.6]; }})),cloth(r.skin,false,12,0x3a2a24),0,0,0,head);
-  // Riders pull the gaiter up under the goggles.
   const bareFace=r.headgear==='rocker' || r.headgear==='tricorn';
-  if(!bareFace) mk(geo('faceMask',()=>SC.mesh([SC.ell([0,-.03,-.004],[.13,.13,.134],.04),SC.ell([0,-.078,.04],[.09,.07,.084],.05),SC.cap([0,-.03,.128],[0,-.052,.15],.016,.02,.045),SC.cap([0,-.1,.0],[0,-.21,-.03],.088,.1,.05),
-    SC.keep({bone:0,f:(x,y,z)=>y-.012+.02*SC.step(.05,-.1,z)},.012)],{cell:.0085,reach:.04,fold:(x,y,z)=>.0032*Math.sin(y*95+z*26+1.5*Math.sin(x*16))*SC.step(-.045,-.09,y)})),cloth(r.gaiter,false,6),0,0,0,head);
+  mk(geo('riderHead'+(bareFace ? 'Bare' : ''),()=>SC.mesh([SC.ell([0,.012,-.006],[.123,.138,.128],.04),SC.ell([0,-.078,.034],[.08,.066,.076],.05),SC.ell([0,-.116,.08],[.032,.022,.024],.03),
+    SC.cap([-.058,.038,.1],[.058,.038,.1],.017,.017,.025),SC.cut(SC.ell([-.05,.01,.134],[.029,.018,.022]),.022),SC.cut(SC.ell([.05,.01,.134],[.029,.018,.022]),.022),   // brow and eye sockets
+    SC.cap([0,.02,.117],[0,-.036,.139],.0085,.0135,.014),SC.ell([-.0135,-.044,.13],[.01,.009,.012],.008),SC.ell([.0135,-.044,.13],[.01,.009,.012],.008),   // nose
+    SC.ell([-.07,-.034,.082],[.034,.022,.028],.03),SC.ell([.07,-.034,.082],[.034,.022,.028],.03),
+    SC.cap([-.02,-.0765,.111],[.02,-.0765,.111],.0068,.0068,.009),SC.cap([-.016,-.0895,.109],[.016,-.0895,.109],.0076,.0076,.009),   // lips
+    ...(bareFace ? [-1,1].map(s=>SC.ell([s*.124,-.02,-.008],[.014,.034,.024],.01)) : []),SC.cap([0,-.09,-.02],[0,-.19,-.03],.07,.07,.04),
+    SC.cut(SC.cap([-.024,-.083,.121],[.024,-.083,.121],.0022),.006)],{cell:bareFace ? .0072 : .0105,reach:.03,ao:.6,   // finer when the face shows
+    paint:(x,y,z)=>{ const cheek=Math.exp(-(((Math.abs(x)-.066)/.03)**2+((y+.05)/.026)**2))*(z>0), mouth=Math.exp(-((x/.026)**4+((y+.083)/.0105)**4))*(z>.08); return [1-mouth*.12,1-cheek*.09-mouth*.3,1-cheek*.1-mouth*.28]; }})),cloth(r.skin,false,12,0x3a2a24),0,0,0,head);
+  // Riders pull the gaiter up under the goggles.
+  if(!bareFace) mk(geo('faceMask',()=>SC.mesh([SC.ell([0,-.03,-.004],[.13,.13,.134],.04),SC.ell([0,-.078,.04],[.09,.07,.084],.05),SC.cap([0,-.03,.128],[0,-.052,.15],.016,.02,.045),SC.ell([-.068,-.032,.084],[.044,.034,.038],.03),SC.ell([.068,-.032,.084],[.044,.034,.038],.03),SC.cap([0,-.1,.0],[0,-.2,-.03],.086,.086,.05),
+    SC.keep({bone:0,f:(x,y,z)=>y-.026+.03*SC.step(.05,-.1,z)},.012)],{cell:.0085,reach:.04,fold:(x,y,z)=>.0032*Math.sin(y*95+z*26+1.5*Math.sin(x*16))*SC.step(-.045,-.09,y)})),cloth(r.gaiter,false,6),0,0,0,head);
   if(HATS[r.headgear]){
     if(HATS[r.headgear](head,r)) return;
   } else if(r.headgear==='hood'){
@@ -1937,7 +1952,7 @@ function buildHead(head,r){
         const a=i*TAU/n+rad*9, d=V3(Math.sin(a)*tilt,1,Math.cos(a)*tilt+.12).normalize().multiplyScalar(h), b=[Math.sin(a)*rad,y,Math.cos(a)*rad-.02];
         S.push(SC.cap(b,[b[0]+d.x,b[1]+d.y,b[2]+d.z],.032,.004,.018)); }
       return SC.mesh(S,{cell:.0095,reach:.04,paint:(x,y)=>.78+.5*SC.step(.12,.25,y)});
-    }),cloth(hair,false,22,0x4a3628),0,0,0,head);
+    }),cloth(hair,false,31),0,0,0,head);
     const wrap=[SC.ell([0,.07,-.006],[.15,.2,.154])];
     const ring=y=>Array.from({length:14},(_,i)=>[Math.sin(i*TAU/14)*.16,y,Math.cos(i*TAU/14)*.16]);
     mk(geo('sweatBand',()=>SC.band(wrap,ring(.092),.027,{close:true,steps:64,lift:.002,thick:.012,across:8})),cloth(band,false,4),0,0,0,head);
@@ -1947,7 +1962,7 @@ function buildHead(head,r){
     const vents=[]; for(const [x,z,l] of [[0,.05,.06],[-.055,.03,.055],[.055,.03,.055],[-.05,-.09,.04],[.05,-.09,.04]]) vents.push(SC.cut(SC.cap([x,.215-Math.abs(x)*.42-Math.abs(z)*.25,z-l/2],[x,.215-Math.abs(x)*.42-Math.abs(z)*.25,z+l/2],.0115),.01));
     mk(geo('helmetShell',()=>SC.mesh([SC.ell([0,.052,-.016],[.174,.164,.182],.03),SC.ell([0,-.005,-.05],[.166,.11,.138],.05),SC.cap([-.075,.09,.142],[.075,.09,.142],.014,.014,.03),
       SC.cut(SC.ell([0,-.075,.12],[.15,.14,.155]),.022),SC.keep(SC.above(-.062),.02),...vents],{cell:.0092,reach:.03,paint:(x,y,z)=>vents.some(v=>v.f(x,y,z)<.0015) ? .35 : 1})),
-      cloth(r.helmet,false,9),0,0,0,head);
+      cloth(r.helmet,false,30),0,0,0,head).name='helmet';
     for(const s of [-1,1]) mk(geo('earPad'+s,()=>SC.mesh([SC.ell([s*.13,-.055,-.012],[.028,.062,.052])],{cell:.0105,ao:.4})),cloth('#24293d',false,8),0,0,0,head);
   }
   goggles(head,r.lens,r.headgear==='sweatband' || r.headgear==='beanie' ? lt(r.lens,.1) : '#191e33',r.headgear==='sweatband' || r.headgear==='cowboy');
@@ -1984,7 +1999,7 @@ function buildRider(r){
   const wear=(key,path,half,c,opt={})=>SC.skin(geo(style+key,()=>SC.band(torso.S,path,half,{fold:torso.fold,bones:bones.length,...opt})),cloth(c,true,opt.shine || 9),upper,bones);
   const ring=(y,rad)=>Array.from({length:16},(_,i)=>[Math.sin(i*TAU/16)*rad,y,Math.cos(i*TAU/16)*rad*.8]);
   const spots=r.jacketStyle==='rockstar'; let tails=null;
-  if(spots) SC.skin(geo('leopardSkin',()=>SC.mesh(torso.S,{cell:.0084,fold:torso.fold,bones:5,paint:leopard})),cloth('#ffffff',true,5),upper,bones);
+  if(spots) SC.skin(geo('leopardSkin',()=>SC.mesh(torso.S,{cell:.0092,fold:torso.fold,bones:5,paint:leopard})),cloth('#ffffff',true,5),upper,bones);
   else SC.skin(geo(style+(coat ? 'Coat' : '')+'Skin',()=>SC.mesh(torso.S,{cell:jacked ? .0105 : .0118,fold:torso.fold,bones:bones.length,soft:loose ? .03 : .022,reach:jacked ? .032 : .05,ao:jacked ? .6 : 1,
     paint:jacked || loose ? null : (x,y,z)=>1-.22*SC.step(.05,.0,y)})),loose ? zoned(modern ? style : 'plain',r.jacket,r.panel,GREY,torso.hem) : cloth(jacked ? r.skin : r.jacket,true,jacked ? 24 : 9,jacked ? 0x4a3830 : 0x2a2733),upper,bones);
   if(jacked){
@@ -2000,7 +2015,7 @@ function buildRider(r){
       for(const s of [-1,1]) wear('Racing'+s,[[s*.058,.045,.15],[s*.062,.2,.14],[s*.066,.36,.12],[s*.075,.43,.05]],.0135,stripe,{steps:30}),wear('RacingBack'+s,[[s*.058,.045,-.15],[s*.062,.2,-.14],[s*.066,.33,-.13]],.0135,stripe,{steps:24});
     } else wear('Chest',Array.from({length:19},(_,i)=>{ const a=i*TAU/19; return [Math.sin(a)*.2,.292-.012*Math.cos(a),Math.cos(a)*.14]; }),.0115,lt(r.jacket,.7),{steps:76,lift:.0028,close:true});
   }
-  if(!spots) mk(geo('gaiterWrap',()=>SC.mesh([SC.cap([0,.452,.012],[0,.51,.03],.108,.1,.03),SC.ell([0,.45,.02],[.125,.04,.12],.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
+  if(!spots) mk(geo('gaiterWrap',()=>SC.mesh([SC.cap([0,.462,.006],[0,.51,.022],.1,.096,.03),SC.keep(SC.below(.533),.018),SC.cut(SC.ell([0,.58,.04],[.09,.06,.09]),.015)],
     {cell:.0105,fold:(x,y,z)=>.0048*Math.sin(y*105+2.2*Math.sin(Math.atan2(x,z)*1.5)+x*14)})),cloth(r.gaiter,false,6),0,0,0,upper);
   if(r.extra==='pack' || r.extra==='patrol'){
     const patrol=r.extra==='patrol', main=patrol ? '#c8322b' : '#333a52';

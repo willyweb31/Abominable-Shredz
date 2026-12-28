@@ -95,4 +95,18 @@ const POSES = {rest:[.2,1,0,0,0], ride:[.6,1,0,0,0], deep:[1,1,0,0,0], left:[.6,
     if(process.env.SHOW) console.log('outlaw',name,`fringe ${strands.toFixed(3)} from the thigh line`);
     assert.ok(strands > .085,`Fringe in a leg: ${name}`); }
 }
+{ // Every outfit stays inside the triangle budget, counting only what is drawn.
+  const heavy = [];
+  for(const [style,headgear] of [['shell','helmet'],['hoodie','beanie'],['plain','hood'],['racing','summit'],['jacked','sweatband'],['outlaw','cowboy'],['rockstar','rocker'],['pirate','tricorn']]){
+    const {rider} = dress(style,{headgear,extra:'pack'}); let n = 0;
+    rider.traverseVisible(o => { if(o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)/3; });
+    if(process.env.SHOW) console.log(style,Math.round(n),'triangles');
+    if(n > 75000) heavy.push(`${style} ${Math.round(n)}`);
+  }
+  assert.deepEqual(heavy,[],'Too many triangles');
+}
+{ // Hard gear is not cloth: helmets and boots carry no fabric folds or weave.
+  const {rider} = dress('shell',{headgear:'helmet'}), kinds = {}; rider.traverse(o => { if(o.isMesh && o.name) kinds[o.name] = o.material.userData.kind; });
+  assert.equal(kinds.helmet,'matte'); assert.equal(kinds.boot,'leather'); assert.equal(kinds.goggles,'mirror');
+}
 console.log('Figure checks passed');
