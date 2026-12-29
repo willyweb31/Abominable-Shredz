@@ -19,7 +19,7 @@ function dress(jacketStyle,more={}){
 }
 
 const POSES = {rest:[.2,1,0,0,0], ride:[.6,1,0,0,0], deep:[1,1,0,0,0], left:[.6,1,-1,0,0], right:[.6,1,1,0,0], air:[.45,1,0,1,0], grab:[.7,1,0,1,1]};
-const GRAB = .1974, HEADGEAR = ['helmet','beanie','hood','summit','sweatband','cowboy','rocker','tricorn'];
+const GRAB = .1974, HEADGEAR = ['helmet','beanie','hood','summit','sweatband','cowboy','tricorn'];
 { // Sleeves are sleeves, not tubes, and the folded hood never enters the head.
   const {rider,u,jacket} = dress('hoodie',{headgear:'beanie'}), mid = new THREE.Vector3(), line = new THREE.Line3(); let r = 0;
   const all = points(jacket);
@@ -48,7 +48,7 @@ const GRAB = .1974, HEADGEAR = ['helmet','beanie','hood','summit','sweatband','c
   }
   // Lowered hands stay out of the legs, in every outfit and through a turn.
   const worst = [];
-  for(const style of ['hoodie','shell','plain','jacked','rockstar','pirate']){ const {rider,u} = dress(style), body = u.upper.parent; let near = 9, when = '';
+  for(const style of ['hoodie','shell','plain','jacked','pirate']){ const {rider,u} = dress(style), body = u.upper.parent; let near = 9, when = '';
     for(const cr of [0,.3,.6,1]) for(const turn of [-1,0,1]){ game.pose(u,cr,1,turn); rider.updateMatrixWorld(true);
       for(const {mitten} of u.arms) mitten.traverse(o => { if(o.isMesh) for(const p of points(o)) for(const l of u.legs){ const d = gap(body,l,p); if(d < near){ near = d; when = `crouch ${cr} turn ${turn}`; } } }); }
     if(process.env.SHOW) console.log(style,'hand to thigh',near.toFixed(3),when); if(near < .085) worst.push(`${style} ${near.toFixed(3)} ${when}`); }

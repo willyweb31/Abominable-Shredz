@@ -232,8 +232,8 @@ for(const reduced of [false,true]){
 
   // Every bundle stays in frame on the menu, in Customize and when caught, and mixes with the other pieces.
   game.toMenu();
-  game.window.FLY.store({available:true, status:'idle', message:null, active:null, products:Object.fromEntries(['outlaw','rockstar','captain'].map(k => [k,{owned:true}]))});
-  for(const look of [['outlaw','cowboy','saloon','weeds'],['rockstar','rocker','guitar','fire'],['pirate','tricorn','ship','sea'],['pirate','helmet','guitar','weeds'],['plain','tricorn','solid','fire'],['outlaw','rocker','ship','sea']]){
+  game.window.FLY.store({available:true, status:'idle', message:null, active:null, products:Object.fromEntries(['outlaw','captain'].map(k => [k,{owned:true}]))});
+  for(const look of [['outlaw','cowboy','saloon','weeds'],['pirate','tricorn','ship','sea'],['pirate','helmet','guitar','weeds'],['plain','tricorn','solid','sea'],['outlaw','tricorn','ship','sea']]){
     const actors=game.looks({jacketStyle:look[0],headgear:look[1],boardStyle:look[2],trail:look[3],extra:look[1]==='helmet' ? 'pack' : 'none'},{});
     for(const [W,H] of [[375,667],[430,932]]){ Object.assign(V,{W,H}); game.custom('rider'); tick(); checkFraming(actors.rider); game.toMenu(); tick(); checkFraming(actors.rider); }
     game.startRun(); Object.assign(G,{gap:1,nextThrow:Infinity,mercy:1e9});
@@ -271,7 +271,7 @@ for(const reduced of [false,true]){
           for(const {hip,ankle,knee} of legs){
             assert.ok(Math.abs(hip.distanceTo(knee)-.275)<1e-6);
             assert.ok(Math.abs(ankle.distanceTo(knee)-.275)<1e-6);
-            assert.equal(ankle.y,.205);
+            assert.ok(Math.abs(ankle.y-(actors.rider.userData.model ? .17962 : .205))<1e-5,`ankle at ${ankle.y}`);   // the boots never leave the board
           }
           assert.ok(finite(upper.matrixWorld.elements));
           const feet=actors.yeti.userData.feet;

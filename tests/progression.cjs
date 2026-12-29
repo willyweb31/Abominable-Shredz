@@ -518,7 +518,11 @@ async function suite(reduced){
     assert.equal(game.scene.fog.color.getHex(),summitFog);
     assert.equal(game.$('hSection').hidden,true);
   }
-  console.log('Progression checks passed with Reduce Motion',reduced?'on':'off');
+  { // A save that wears the retired rock star opens in ordinary clothes, and keeps the guitar board, which is now free.
+  const g = load({saved:{tutorialSeen:true, rider:{jacketStyle:'rockstar',headgear:'rocker',trail:'fire',boardStyle:'guitar',jacket:'#6e5bc9'}}, storage:memoryStorage()}), r = g.effective('rider');
+  assert.deepEqual([r.jacketStyle,r.headgear,r.trail,r.boardStyle,r.jacket],['plain','helmet','none','guitar','#6e5bc9']);
+}
+console.log('Progression checks passed with Reduce Motion',reduced?'on':'off');
 }
 
 (async () => { for(const reduced of [false,true]) await suite(reduced); })().catch(err => { console.error(err); process.exit(1); });

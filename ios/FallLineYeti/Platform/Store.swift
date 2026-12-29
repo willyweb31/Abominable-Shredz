@@ -18,7 +18,7 @@ final class Store {
 
     /// Everything for sale. The raw value is the page's name for it (`PACKS` in web/index.html) and must never change.
     enum Item: String, CaseIterable {
-        case firstchair, jacked, husky, outlaw, rockstar, captain
+        case firstchair, jacked, husky, outlaw, captain
 
         var productID: String { "\(Bundle.main.bundleIdentifier ?? "com.example.FallLineYeti").\(rawValue).v1" }
         var name: String {
@@ -27,7 +27,6 @@ final class Store {
             case .jacked: return "Jacked Pack"
             case .husky: return "Husky"
             case .outlaw: return "The Outlaw"
-            case .rockstar: return "Rockstar"
             case .captain: return "Captain Shred"
             }
         }

@@ -270,7 +270,7 @@ async function suite(){
     // Bundles: one tap in a browser puts on the whole set, another takes it off, and the player's own colors survive.
     const {game} = {game:load({storage:memoryStorage(), saved:{tutorialSeen:true, rider:{jacket:'#6e5bc9'}}})};
     game.openCustom(null);
-    for(const key of ['outlaw','rockstar','captain']){
+    for(const key of ['outlaw','captain']){
       game.$('bundle-'+key).click();
       for(const i of game.PACK.filter(i => i.pack === key)) assert.equal(game.S[i.who][i.k],i.v);
       assert.notEqual(game.lookOf('rider').jacket,'#6e5bc9'); assert.equal(game.S.rider.jacket,'#6e5bc9');
@@ -284,7 +284,7 @@ async function suite(){
       for(let i=0;i<900 && G.state === 'run';i++){ G.tx = Math.sin(i/40)*3; if(i%130 === 40) g.jump(); if(i%130 === 55) g.startTrick('spin',1); g.step(1/60); g.render(); if(i%30 === 0) log.push([G.dist,G.x,G.gap,G.flakes,G.bonus].map(v => v.toFixed(6)).join()); }
       return log.join('|');
     };
-    const plain = ride(null); for(const key of ['outlaw','rockstar','captain']) assert.equal(ride(key),plain,key);
+    const plain = ride(null); for(const key of ['outlaw','captain']) assert.equal(ride(key),plain,key);
   }
   {
     // A pet is company only: the same seed and inputs give the same run with and without one.

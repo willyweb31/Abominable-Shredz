@@ -31,7 +31,7 @@ function nativeBridge() {
   return { messages:[], postMessage(m){ this.messages.push(m); }, saves(){ return this.messages.filter(m => m.type === 'save'); } };
 }
 
-function load({reduced = false, saved, storage, native, search = '', navigator, model = !!process.env.MODEL} = {}) {
+function load({reduced = false, saved, storage, native, search = '', navigator, model = !!process.env.MODEL, skins = model === true} = {}) {
   const noop = () => {};
   const drawing = new Proxy({}, {get: (_,key) => key.startsWith('create') ? () => ({addColorStop:noop}) : noop});
   const byId = new Map();
@@ -52,7 +52,7 @@ function load({reduced = false, saved, storage, native, search = '', navigator, 
       click(){ if(listeners.click) return listeners.click({}); }
     };
   };
-  const document = {createElement:element, documentElement:element(), addEventListener:noop, getElementById(id){
+  const document = {head:{asked:[], appendChild(tag){ this.asked.push(tag); }}, createElement:element, documentElement:element(), addEventListener:noop, getElementById(id){
     if(!byId.has(id)){ const e = element(); e.id = id; }
     return byId.get(id);
   }};
@@ -64,6 +64,7 @@ function load({reduced = false, saved, storage, native, search = '', navigator, 
   if(navigator) window.navigator = navigator;
   window.history = {replaced:null, replaceState(_,__,url){ this.replaced = url; }};
   if(native) window.webkit = {messageHandlers:{fly:native}};
+  window.document = document;
   const env = vm.createContext({
     window, document, console, location:{search, pathname:'/web/'},
     THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:() => { window.frames++; },
@@ -73,6 +74,8 @@ function load({reduced = false, saved, storage, native, search = '', navigator, 
   vm.runInContext(read('alpine.js'),env);
   vm.runInContext(read('sculpt.js'),env);
   if(model) vm.runInContext(typeof model === 'string' ? model : read('glacier.js'),env);   // off unless asked for, so the outfits built in code stay covered
+  if(model === true) vm.runInContext(read('yeti.js'),env);
+  if(skins) for(const f of fs.readdirSync(path.join(__dirname,'../web/skins'))) vm.runInContext(read('skins/'+f),env);   // the game would load each one when it is worn
   vm.runInContext(read('audio.js'),env);
   const source = read('index.html').split('<script>')[1].split('</script>')[0];
   // Exercise the game closure without starting the browser's animation loop.
@@ -85,7 +88,7 @@ function load({reduced = false, saved, storage, native, search = '', navigator, 
       startPractice,retryStep,continueLesson,skipLesson,previewItem,dismissPreview,buy,openCustom,buildFields,nextItem,persist,
       sendIt,addFlow,goalAt,GOALS,settleGoals,readGoals,FLOW,SEND,CLOSE,ease,STORE,GC,PACK,PACKS,PET,get pet(){ return pet; },effective,lookOf,frameStats,recordFrame,keepPace,get quality(){ return quality; },finishTrick,frame,get packPreview(){ return packPreview; },
       sectionOf,sectionAt,secIndex,planAttack,launchAttack,startAttack,findEscape,MOVES,LANDMARKS,NUMS,VIEW,PALETTES,HALF,LANE_W,
-      get mountain(){ return mountain; }, get world(){ return world; }, pose, geoCount:() => Object.keys(GEO).length, matCount:() => Object.keys(MAT).length, get strip(){ return strip; }, get ringMat(){ return ringMat; },
+      get mountain(){ return mountain; }, get world(){ return world; }, pose, yetiPose, geoCount:() => Object.keys(GEO).length, matCount:() => Object.keys(MAT).length, get strip(){ return strip; }, get ringMat(){ return ringMat; },
       looks(r,y){
         Object.assign(S.rider,r); Object.assign(S.yeti,y); applyLooks();
         return {rider,yeti};

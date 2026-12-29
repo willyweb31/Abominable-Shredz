@@ -24,7 +24,7 @@ const plain = o => JSON.parse(JSON.stringify(o));
 }
 { // Every headgear goes with both outfits, in real materials with no outline layer, and switching outfits leaks no shapes or materials.
   const game = load({storage:memoryStorage()});
-  const round = () => { for(const jacketStyle of ['hoodie','shell']) for(const headgear of ['helmet','beanie','hood','summit','sweatband','cowboy','rocker','tricorn']) for(const extra of ['none','pack']){
+  const round = () => { for(const jacketStyle of ['hoodie','shell']) for(const headgear of ['helmet','beanie','hood','summit','sweatband','cowboy','tricorn']) for(const extra of ['none','pack']){
     const {rider,yeti} = game.looks({jacketStyle,headgear,extra},{}), all = meshes(rider);
     for(const o of [...all,...meshes(yeti)]){ assert.ok(!o.userData.ink,'No outlines'); assert.ok(!o.material.isMeshToonMaterial,'No flat comic color'); }
     const {thigh} = rider.userData.legs[0], jacket = all.find(o => o.isSkinnedMesh && o.parent === rider.userData.upper && o.skeleton.bones.includes(thigh));

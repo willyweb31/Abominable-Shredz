@@ -32,7 +32,7 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 ## How it's built
 
 - **Plain JavaScript and [Three.js](https://threejs.org/) (r128).** There is no framework and no build step. Three.js and the home screen's font, Josefin Sans, are bundled, so the game makes no calls to outside services.
-- **Mostly generated in code.** The scenery, yeti, other outfits, sound effects and music are all made at runtime. The one imported 3D model is the starting rider, in the hoodie and beanie. It is sculpted in Blender and packed into `web/glacier.js`.
+- **Mostly generated in code.** The scenery, sound effects and music are all made at runtime. The yeti and the rider's outfits are 3D models made in Blender. The yeti is in `web/yeti.js`, and the game keeps a simpler one, built in code, as a stand-in. The starting one is in `web/glacier.js`; each other piece is a file in `web/skins/` that loads the first time it is worn. Outfits built in code stand in if a file is missing.
 - **Seeded courses.** The same seed always builds the same mountain, which is what makes challenge links and replay tests possible.
 - **One codebase, two targets.** The `web/` folder is the whole game. An iOS app in `ios/` wraps the same folder and adds haptics and Game Center. It has not been released.
 
@@ -41,7 +41,7 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 | `web/` | The game, its bundled Three.js and font, and the policy pages |
 | `ios/` | The Swift app that wraps the game |
 | `tests/` | Automated checks that run in Node |
-| `blender/` | The starting rider's Blender files, and `pack.py`, which packs the model for the game |
+| `blender/` | The rider's Blender files, `skins.py`, which builds the outfits, `pack.py`, which packs them for the game, and `yeti.py`, which builds and packs the yeti |
 | `v1-2d-canvas.html` | The first version, a 2D prototype |
 
 ## Run it locally
@@ -57,7 +57,21 @@ To run the iOS app, open `ios/FallLineYeti.xcodeproj` in Xcode, choose your team
 To change the starting rider, export it from Blender over `blender/Glacier-Mobile.glb`, keeping the bone and material names, then pack it again:
 
 ```sh
-/Applications/Blender.app/Contents/MacOS/Blender --background --disable-autoexec --python blender/pack.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --disable-autoexec --python blender/pack.py -- glacier
+```
+
+The other outfits are built by `blender/skins.py`, starting from the clothes in `Glacier-Park.blend`. It writes `Glacier-Skins.blend` afresh each time, so make changes in the script. Then pack the pieces that changed, by file name, or all of them if you name none:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --disable-autoexec --python blender/skins.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --disable-autoexec --python blender/pack.py -- helmet jeans
+```
+
+The yeti is built by `blender/yeti.py` alone. After a change, pack him and then each piece of headwear, since each has its own mane:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/yeti.py -- pack
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/yeti.py -- pack acc=pom
 ```
 
 ## Tests
@@ -75,7 +89,8 @@ The tests need only Node, with nothing to install. They run the real game code w
 | `node tests/figure.cjs` | Rider proportions, and coats staying clear of the legs |
 | `node tests/twirl.cjs` | Customize: turning, tilting and zooming the character |
 | `node tests/park.cjs` | Park rider: sleeves, hood, pockets, lift pass, stance and grab reach |
-| `node tests/model.cjs` | Starting rider's model: colors, fit on the bones and fallback |
+| `node tests/model.cjs` | Rider's models: every mix of pieces, colors, fit on the bones, loading and fallback |
+| `node tests/yeti.cjs` | Yeti's model: every hat and color, poses, loading and fallback |
 | `node tests/release.cjs` | Game Center reporting and cosmetic pack ownership |
 | `node tests/mountain.cjs` | Replays seeded courses through every section and yeti move (slow) |
 

@@ -63,7 +63,7 @@ const POSES = {rest:[.2,1,0,0,0], ride:[.6,1,0,0,0], deep:[1,1,0,0,0], left:[.6,
 }
 { // Long coats hang outside the legs in every pose, with and without a backpack, and stay clear of the pack.
   const bad = [], line = new THREE.Line3(), near = new THREE.Vector3(), from = (a,b,p) => (line.set(a,b),line.closestPointToPoint(p,true,near).distanceTo(p));
-  for(const style of ['rockstar','pirate']) for(const extra of ['none','pack']){
+  for(const style of ['pirate']) for(const extra of ['none','pack']){
     const {rider,u,pants} = dress(style,{extra}), body = u.upper.parent, {skinIndex:bone,skinWeight:pull} = pants.geometry.attributes, face = u.tails.mesh.geometry.attributes.normal;
     for(const [name,p] of Object.entries({...POSES,air2:[.2,1,.6,1,0],swing:[.8,2,-1,.4,0,1]})){
       game.pose(u,...p); rider.updateMatrixWorld(true);
@@ -97,7 +97,7 @@ const POSES = {rest:[.2,1,0,0,0], ride:[.6,1,0,0,0], deep:[1,1,0,0,0], left:[.6,
 }
 { // Every outfit stays inside the triangle budget, counting only what is drawn.
   const heavy = [];
-  for(const [style,headgear] of [['shell','helmet'],['hoodie','beanie'],['plain','hood'],['racing','summit'],['jacked','sweatband'],['outlaw','cowboy'],['rockstar','rocker'],['pirate','tricorn']]){
+  for(const [style,headgear] of [['shell','helmet'],['hoodie','beanie'],['plain','hood'],['racing','summit'],['jacked','sweatband'],['outlaw','cowboy'],['pirate','tricorn']]){
     const {rider} = dress(style,{headgear,extra:'pack'}); let n = 0;
     rider.traverseVisible(o => { if(o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)/3; });
     if(process.env.SHOW) console.log(style,Math.round(n),'triangles');
