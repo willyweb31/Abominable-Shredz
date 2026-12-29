@@ -832,6 +832,7 @@ input[type="text"]{font:inherit;font-weight:700;width:100%;padding:10px 12px;bac
 <script src="vendor/three.min.js"></script>
 <script src="alpine.js"></script>
 <script src="sculpt.js"></script>
+<script src="glacier.js"></script>
 <script src="audio.js"></script>
 <script>
 (() => {
@@ -1690,7 +1691,7 @@ function fitBone(mesh,start,end){
 }
 function bendKnee(leg,waist){
   const {s,ankle,hip,knee,shin,thigh}=leg;
-  hip.copy(waist); hip.x+=s*.092;
+  hip.copy(waist); hip.x+=s*(leg.wide || .092);
   boneDir.subVectors(hip,ankle);
   const half=boneDir.length()*.5;
   boneDir.normalize();
@@ -2039,12 +2040,105 @@ function buildHead(head,r){
   goggles(head,r.lens,r.headgear==='sweatband' || r.headgear==='beanie' ? lt(r.lens,.1) : '#191e33',r.headgear==='sweatband' || r.headgear==='cowboy');
 }
 
+function wreckage(upper,head,big){
+  // Crash leftovers, hidden until needed: loops of caution tape and pine twigs.
+  MAT.tape ||= new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(256,16,(x,w,h) => {
+    x.fillStyle='#ffd21f'; x.fillRect(0,0,w,h); x.fillStyle='#231f30';
+    for(let i=0;i<8;i++){ x.beginPath(); x.moveTo(i*32,h); x.lineTo(i*32+16,h); x.lineTo(i*32+26,0); x.lineTo(i*32+10,0); x.fill(); } })});
+  const tape=group(upper), twigs=group(head);
+  for(const [y,rad,rx,rz] of [[.1,.25,.2,.16],[.21,.28,-.22,-.2],[.32,.31,.14,.24],[.4,.3,-.1,-.3]]){
+    const m=mk(geo('tapeLoop',()=>new THREE.CylinderGeometry(1,1,.07,26,1,true)),MAT.tape,0,y,0,tape); m.scale.set(rad*big,1,rad*.8*big); m.rotation.set(rx,0,rz);
+  }
+  for(let i=0;i<7;i++){ const a=i*.9, m=mk(cone(.035,.2,5),i%2 ? '#2f9a5c' : '#1f7a4c',Math.sin(a)*.12,.12+(i%3)*.03,Math.cos(a)*.1,twigs); m.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9); }
+  tape.visible=twigs.visible=false;
+  return {tape,twigs};
+}
+/* ---------- the park rider's model ---------- */
+// The hoodie and beanie are a sculpted model, packed into glacier.js by blender/pack.py. It hangs on the same bones as the
+// other outfits, so pose() moves both. Other outfits, and this one if the file is missing or damaged, are built in code.
+const GLACIER_UP = .0135;   // lifts the model so its bindings meet the game's board
+const HEM_LIFT = .7;
+let glacierParts;
+function glacierModel(){
+  if(glacierParts !== undefined) return glacierParts;
+  glacierParts = null;
+  try{
+    const M=window.Glacier; if(!M) return null;
+    const text=atob(M.data), bytes=new Uint8Array(text.length); for(let i=0;i<text.length;i++) bytes[i]=text.charCodeAt(i);
+    const names=Object.keys(M.joints), parts=[]; let at=0;
+    const take=(Type,n)=>{ const a=new Type(bytes.buffer,at,n); at+=a.byteLength; return a; };
+    for(const {slot,v,i,uv} of M.parts){
+      const place=take(Uint16Array,v*3), index=take(Uint16Array,i), nor=take(Int8Array,v*3), shade=take(Uint8Array,v), bone=take(Uint8Array,v*2), pull=take(Uint8Array,v); at+=at%2;
+      const pos=new Float32Array(v*3), col=new Float32Array(v*3), si=new Uint8Array(v*4), sw=new Float32Array(v*4);
+      for(let q=0;q<v;q++){
+        for(let k=0;k<3;k++){ pos[q*3+k]=M.lo[k]+(M.hi[k]-M.lo[k])*place[q*3+k]/65535+(k===1 ? GLACIER_UP : 0); col[q*3+k]=Math.min(1,.56+.56*shade[q]/255); }
+        si[q*4]=bone[q*2]; si[q*4+1]=bone[q*2+1]; sw[q*4]=pull[q]/255; sw[q*4+1]=1-pull[q]/255;
+        // The front of the hem lies on the thighs, so it lifts with them in a crouch instead of letting them through.
+        for(const k of [0,1]) if(names[si[q*4+k]]==='Hem'){ const lift=sw[q*4+k]*HEM_LIFT*SC.step(-.02,.09,pos[q*3+2]), left=SC.step(-.07,.07,pos[q*3]);
+          sw[q*4+k]-=lift; si[q*4+2]=names.indexOf('Thigh.R'); sw[q*4+2]+=lift*(1-left); si[q*4+3]=names.indexOf('Thigh.L'); sw[q*4+3]+=lift*left; }
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor).map(n=>n/127),3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setIndex(new THREE.BufferAttribute(index,1));
+      if(uv) g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      if(slot==='lens'){ g.computeBoundingBox(); const {min,max}=g.boundingBox, w=[]; for(let q=0;q<v;q++) w.push((pos[q*3]-min.x)/(max.x-min.x),(pos[q*3+1]-min.y)/(max.y-min.y)); g.setAttribute('uv',new THREE.Float32BufferAttribute(w,2)); }
+      parts.push({slot,g});
+    }
+    const joints={}; for(const n of names) joints[n]=V3(...M.joints[n]).setY(M.joints[n][1]+GLACIER_UP);
+    glacierParts={names,joints,parts};
+  }catch(err){ console.error('Could not read the rider model',err); }
+  return glacierParts;
+}
+const glacierFits = r => r.jacketStyle==='hoodie' && r.headgear==='beanie' && r.extra==='none' && !!glacierModel();
+// What each part is made of: [surface, color].
+const GLACIER = {jacket:r=>['shell',r.jacket], panel:r=>['shell',r.panel], grey:()=>['knit','#a5a9b0'], helmet:r=>['knit',r.helmet], gaiter:r=>['knit',r.gaiter], pants:r=>['shell',r.pants], patch:r=>['shell',lt(r.pants,.22)],
+  boot:()=>['leather','#8f939f'], stitch:()=>['matte','#6a7280'], thread:()=>['knit','#d4dbdf'], dark:()=>['leather','#2f343f'], glove:()=>['leather','#33363f'], black:()=>['matte','#1d2027'], metal:()=>['metal','#aeb8be']};
+function glacierMat(slot,r){
+  if(slot==='lens') return MAT['glacierLens'+r.lens] ||= real('mirror',{map:lensMat(r.lens).map,skinning:true});
+  if(slot==='pass') return MAT.glacierPass ||= real('matte',{side:THREE.DoubleSide,skinning:true,map:canvasTex(128,192,(x,w,h)=>{
+    x.fillStyle='#f4f1ea'; x.fillRect(0,0,w,h); x.fillStyle='#f4531c'; x.fillRect(0,0,w,46); x.fillStyle='#1b2233'; x.font='bold 27px sans-serif'; x.fillText('LIFT 07',10,33);
+    x.fillStyle='#f4531c'; x.beginPath(); x.arc(84,74,18,0,TAU); x.fill();
+    x.fillStyle='#1b2233'; x.beginPath(); x.moveTo(10,102); x.lineTo(36,70); x.lineTo(46,82); x.lineTo(65,56); x.lineTo(88,88); x.lineTo(96,80); x.lineTo(118,102); x.fill();
+    x.font='italic bold 15px sans-serif'; x.fillText('SHREDZ',32,117); for(let i=0,q=9;q<118;i++){ const b=1+(i*7)%3; x.fillRect(q,138,b,34); q+=b+2; } })});
+  const [kind,c]=GLACIER[slot](r);
+  return MAT['glacier'+kind+c] ||= real(kind,{color:c,vertexColors:true,skinning:true,side:THREE.DoubleSide});
+}
+function glacierRider(r,{root,tilt,body,deck}){
+  const {names,joints:J,parts}=glacierModel(), from=(a,b)=>V3().subVectors(J[b],J[a]), upright=new THREE.Quaternion(), lean=new THREE.Quaternion().setFromAxisAngle(V3(1,0,0),-.1309);   // the model stands leaning forward
+  const upper=group(body), hem=group(upper), legs=[], arms=[], bone={Spine:upper,Hem:hem}, S=v=>v.applyQuaternion(lean).toArray();
+  for(const [s,q] of [[-1,'.R'],[1,'.L']]){
+    const ankle=J['Boot'+q].clone(), foot=group(body,...ankle.toArray());
+    legs.push({s,ankle,wide:J['Thigh.L'].x,hip:V3(),knee:V3(),shin:group(body),thigh:group(body)});
+    const a=group(upper,...S(from('Spine','Arm'+q))), elbow=group(a,...V3(s*.157,-.114,.044).setLength(from('Arm'+q,'Elbow'+q).length()).toArray()), cuff=group(elbow,...V3(s*.159,.014,.069).setLength(from('Elbow'+q,'Hand'+q).length()).toArray());
+    cuff.rotation.y=-s*.38; arms.push({a,elbow,s,mitten:group(cuff,s*.058,0,0)});
+    Object.assign(bone,{['Boot'+q]:foot,['Thigh'+q]:legs[legs.length-1].thigh,['Shin'+q]:legs[legs.length-1].shin,['Arm'+q]:a,['Elbow'+q]:elbow,['Hand'+q]:cuff});
+  }
+  const head=group(upper,...S(from('Spine','Head'))), pass=group(body), {tape,twigs}=wreckage(upper,head,1); bone.Head=head; bone.Pass=pass; pass.rotation.order='ZYX';
+  const u=root.userData={tilt,deck,deckGrip:V3(-.152,.035,-.32),upper,legs,arms,head,tape,twigs,tails:null,pass,dip:.142,model:true};   // dip: how far a grab bends down to reach the board
+  // Put the bones in their resting pose, then hang the model on them. Each limb turns the shortest way from where the model holds it.
+  pose(u,.2,0); upper.rotation.set(0,0,0); head.rotation.set(0,0,0); pass.rotation.set(0,0,0); root.updateMatrixWorld(true);
+  const into=body.matrixWorld.clone().invert(), at=(o,v=V3())=>o.localToWorld(v).applyMatrix4(into), home={};
+  const set=(n,to,turn)=>{ home[n]=new THREE.Matrix4().compose(to,turn,V3(1,1,1)).multiply(new THREE.Matrix4().makeTranslation(-J[n].x,-J[n].y,-J[n].z)); return turn; };
+  const swing=(n,next,to,end,turn)=>set(n,to,new THREE.Quaternion().setFromUnitVectors(from(n,next).normalize().applyQuaternion(turn),end.clone().sub(to).normalize()).multiply(turn));
+  set('Spine',at(upper),lean); home.Hem=home.Spine; set('Head',at(head),upright); set('Pass',at(pass),upright);
+  [['.R',0],['.L',1]].forEach(([q,i])=>{
+    const {a,elbow}=arms[i], cuff=bone['Hand'+q], {hip,knee,ankle}=legs[i];
+    const low=swing('Elbow'+q,'Hand'+q,at(elbow),at(cuff),swing('Arm'+q,'Elbow'+q,at(a),at(elbow),lean)); set('Hand'+q,at(cuff),low);
+    swing('Shin'+q,'Boot'+q,knee,ankle,swing('Thigh'+q,'Shin'+q,hip,knee,upright)); set('Boot'+q,ankle,upright);
+  });
+  const bones=names.map(n=>bone[n]), rest=names.map(n=>bone[n].matrixWorld.clone().invert().multiply(body.matrixWorld).multiply(home[n]));
+  const skeleton=new THREE.Skeleton(bones,rest);
+  for(const {slot,g} of parts){ const m=new THREE.SkinnedMesh(g,glacierMat(slot,r)); m.name='glacier-'+slot; m.frustumCulled=false; m.bind(skeleton,new THREE.Matrix4()); body.add(m); }
+  pose(u,.2,0);
+  return root;
+}
 function buildRider(r){
   const root=new THREE.Group(), tilt=group(root), body=group(tilt);
   body.rotation.y=1.61;
   const boardMat=MAT['deck'+r.board] ||= real('gloss',{color:r.board,vertexColors:true});   // its stripes are painted into the shape
   const deck=mk(deckGeometry(['stripe','split','guitar','ship'].includes(r.boardStyle) ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
   boardArt(deck,r.boardStyle,r.board);
+  if(glacierFits(r)) return glacierRider(r,{root,tilt,body,deck});
   const deckGrip=V3(-.152,.035,-.32), jacked=r.jacketStyle==='jacked', modern=MODERN[r.jacketStyle], legs=[], arms=[];
   for(const s of [-1,1]){
     const b=group(body,s*.235,0,0); b.rotation.y=s*.16; b.scale.set(.9,.94,.9); b.position.y=.003; boot(b,s,r);
@@ -2098,16 +2192,7 @@ function buildRider(r){
     for(const s of [-1,1]) wear('Strap'+s,[[s*.105,.33,-.15],[s*.112,.44,-.06],[s*.115,.43,.04],[s*.112,.32,.14],[s*.12,.18,.14],[s*.165,.1,.06]],.018,sh(main,.8),{steps:36,lift:.006,thick:.006});
   }
   const head=group(upper,0,.578,.03); head.scale.setScalar(.71); buildHead(head,r);
-  // Crash leftovers, hidden until needed: loops of caution tape and pine twigs.
-  MAT.tape ||= new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTex(256,16,(x,w,h) => {
-    x.fillStyle='#ffd21f'; x.fillRect(0,0,w,h); x.fillStyle='#231f30';
-    for(let i=0;i<8;i++){ x.beginPath(); x.moveTo(i*32,h); x.lineTo(i*32+16,h); x.lineTo(i*32+26,0); x.lineTo(i*32+10,0); x.fill(); } })});
-  const tape=group(upper), twigs=group(head), big=jacked ? 1.18 : 1;
-  for(const [y,rad,rx,rz] of [[.1,.25,.2,.16],[.21,.28,-.22,-.2],[.32,.31,.14,.24],[.4,.3,-.1,-.3]]){
-    const m=mk(geo('tapeLoop',()=>new THREE.CylinderGeometry(1,1,.07,26,1,true)),MAT.tape,0,y,0,tape); m.scale.set(rad*big,1,rad*.8*big); m.rotation.set(rx,0,rz);
-  }
-  for(let i=0;i<7;i++){ const a=i*.9, m=mk(cone(.035,.2,5),i%2 ? '#2f9a5c' : '#1f7a4c',Math.sin(a)*.12,.12+(i%3)*.03,Math.cos(a)*.1,twigs); m.rotation.set(Math.cos(a)*.9,0,-Math.sin(a)*.9); }
-  tape.visible=twigs.visible=false;
+  const {tape,twigs}=wreckage(upper,head,jacked ? 1.18 : 1);
   if(tails) tails.pack=r.extra==='pack' || r.extra==='patrol';
   // A lift pass clipped at the hip of the free outfits. pose() keeps it outside the leg.
   const pass=loose ? group(body) : null;
@@ -2165,7 +2250,7 @@ function hangPass(u,t,air,sway){
 }
 function pose(u,cr,t,turn=0,air=0,grab=0,lag=turn){
   const swing=RM?0:Math.sin(t*5)*.04, easy=(1-grab)*(1-.75*air)*(1-clamp((cr-.4)/.3,0,1));   // arms hang loose on the snow, open in the air, and a grab reaches as it always has
-  u.upper.position.set(.023+turn*.025,.7-.2*cr-.125*grab,-.058-.084*cr+turn*.052);
+  u.upper.position.set(.023+turn*.025,.7-.2*cr-(u.dip || .125)*grab,-.058-.084*cr+turn*.052);
   u.upper.rotation.set(.125+cr*.53-turn*.1+grab*.32,-.57+turn*.22+lag*.08,-.13-turn*.12-(lag-turn)*.16);
   for(const leg of u.legs) bendKnee(leg,u.upper.position);
   if(u.tails) drapeTails(u,t,air,RM ? 0 : lag-turn);

@@ -31,7 +31,7 @@ function nativeBridge() {
   return { messages:[], postMessage(m){ this.messages.push(m); }, saves(){ return this.messages.filter(m => m.type === 'save'); } };
 }
 
-function load({reduced = false, saved, storage, native, search = '', navigator} = {}) {
+function load({reduced = false, saved, storage, native, search = '', navigator, model = !!process.env.MODEL} = {}) {
   const noop = () => {};
   const drawing = new Proxy({}, {get: (_,key) => key.startsWith('create') ? () => ({addColorStop:noop}) : noop});
   const byId = new Map();
@@ -67,11 +67,12 @@ function load({reduced = false, saved, storage, native, search = '', navigator} 
   const env = vm.createContext({
     window, document, console, location:{search, pathname:'/web/'},
     THREE:{...THREE, WebGLRenderer:TestRenderer}, performance, requestAnimationFrame:() => { window.frames++; },
-    setTimeout:f => timers.push(f), clearTimeout:noop
+    setTimeout:f => timers.push(f), clearTimeout:noop, atob
   });
   if(storage) env.localStorage = storage;
   vm.runInContext(read('alpine.js'),env);
   vm.runInContext(read('sculpt.js'),env);
+  if(model) vm.runInContext(typeof model === 'string' ? model : read('glacier.js'),env);   // off unless asked for, so the outfits built in code stay covered
   vm.runInContext(read('audio.js'),env);
   const source = read('index.html').split('<script>')[1].split('</script>')[0];
   // Exercise the game closure without starting the browser's animation loop.

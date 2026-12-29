@@ -32,7 +32,7 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 ## How it's built
 
 - **Plain JavaScript and [Three.js](https://threejs.org/) (r128).** There is no framework and no build step. Three.js and the home screen's font, Josefin Sans, are bundled, so the game makes no calls to outside services.
-- **Generated in code.** The characters, scenery, sound effects and music are all made at runtime, with no imported 3D models or audio files.
+- **Mostly generated in code.** The scenery, yeti, other outfits, sound effects and music are all made at runtime. The one imported 3D model is the starting rider, in the hoodie and beanie. It is sculpted in Blender and packed into `web/glacier.js`.
 - **Seeded courses.** The same seed always builds the same mountain, which is what makes challenge links and replay tests possible.
 - **One codebase, two targets.** The `web/` folder is the whole game. An iOS app in `ios/` wraps the same folder and adds haptics and Game Center. It has not been released.
 
@@ -41,6 +41,7 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 | `web/` | The game, its bundled Three.js and font, and the policy pages |
 | `ios/` | The Swift app that wraps the game |
 | `tests/` | Automated checks that run in Node |
+| `blender/` | The starting rider's Blender files, and `pack.py`, which packs the model for the game |
 | `v1-2d-canvas.html` | The first version, a 2D prototype |
 
 ## Run it locally
@@ -52,6 +53,12 @@ npx serve web
 Open the address it prints. Add `?debug` to the URL for a performance overlay.
 
 To run the iOS app, open `ios/FallLineYeti.xcodeproj` in Xcode, choose your team under Signing & Capabilities, change the bundle ID and run. The project keeps the game's original name, *Fall Line Yeti*, internally.
+
+To change the starting rider, export it from Blender over `blender/Glacier-Mobile.glb`, keeping the bone and material names, then pack it again:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --disable-autoexec --python blender/pack.py
+```
 
 ## Tests
 
@@ -68,6 +75,7 @@ The tests need only Node, with nothing to install. They run the real game code w
 | `node tests/figure.cjs` | Rider proportions, and coats staying clear of the legs |
 | `node tests/twirl.cjs` | Customize: turning, tilting and zooming the character |
 | `node tests/park.cjs` | Park rider: sleeves, hood, pockets, lift pass, stance and grab reach |
+| `node tests/model.cjs` | Starting rider's model: colors, fit on the bones and fallback |
 | `node tests/release.cjs` | Game Center reporting and cosmetic pack ownership |
 | `node tests/mountain.cjs` | Replays seeded courses through every section and yeti move (slow) |
 
