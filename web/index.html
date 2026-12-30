@@ -901,7 +901,7 @@ const SCHEMA = {
     ['gaiter','color','Gaiter',GAITER],
     ['skin','color','Skin tone',SKIN],
     ['board','color','Board',BOARD],
-    ['boardStyle','chip','Board graphic',[['lines','Line art'],['solid','Solid'],['stripe','Stripes'],['split','Split'],['switchback','Switchback','switchback'],['aurora','Aurora','aurora'],['sunrise','Sunrise','sunriseBoard'],['barbell','Barbell','barbellBoard'],['saloon','Western wood','outlawBoard'],['guitar','Electric guitar'],['ship','Ship plank','plankBoard']]],
+    ['boardStyle','chip','Board graphic',[['lines','Line art'],['solid','Solid'],['stripe','Stripes'],['split','Split'],['switchback','Switchback','switchback'],['aurora','Aurora','aurora'],['sunrise','Sunrise','sunriseBoard'],['barbell','Barbell','barbellBoard'],['saloon','Western wood','outlawBoard'],['guitar','Electric guitar'],['skull','Outlaw skull'],['sighting','Yeti sighted'],['ronin','Red sun'],['ship','Ship plank','plankBoard']]],
     ['trail','chip','Trail',[['none','Snow'],['weeds','Dust & tumbleweeds','tumbleTrail'],['sea','Ocean mist','mistTrail']]],
     ['extra','chip','Extra',[['none','None'],['pack','Backpack'],['patrol','Patrol pack','patrolPack']]],
     ['pet','chip','Pet',[['none','No pet'],['husky','Husky','huskyPet']]]
@@ -938,7 +938,7 @@ const PACKS = {
 const FIXED = {
   jacketStyle:{outlaw:{jacket:'#b0713d',pants:'#41639a',gaiter:'#c8362b'}, pirate:{jacket:'#8f2136',pants:'#2c2b3d',gaiter:'#f5efe4'}},
   headgear:{cowboy:{helmet:'#7d4b2a'}, tricorn:{helmet:'#23212f'}},
-  boardStyle:{saloon:{board:'#a4683a'}, guitar:{board:'#cf2430'}, ship:{board:'#94785c'}}
+  boardStyle:{saloon:{board:'#a4683a'}, guitar:{board:'#cf2430'}, ship:{board:'#94785c'}, skull:{board:'#2a2c34'}, sighting:{board:'#2a2c34'}, ronin:{board:'#2a2c34'}}
 };
 const fixedBy = (look,k) => Object.keys(FIXED).find(f => FIXED[f][look[f]]?.[k]);
 const packOf = id => Object.keys(PACKS).find(k => PACKS[k].items.includes(id));
@@ -1577,6 +1577,7 @@ function deckGeometry(style){
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     g.setIndex(idx); g.computeVertexNormals();
+    g.userData.under=Array.from({length:(n+1)*2},(_,i)=>(i>>1)*DECK_ROW+(i%2)*(DECK_ROW-2));   // both running edges: levelDeck rests them on the snow
     return g;
   });
 }
@@ -1608,7 +1609,137 @@ function deckStroke(key,path,half,sharp,shape){
   });
 }
 const artMat=c=>MAT['art'+c] ||= real('gloss',{color:c,side:THREE.DoubleSide});
+// Printed boards. Each picture is drawn in millimetres on a sheet 1600 long and 360 wide, tail at the left, as you see it facing the rider.
+// The bindings cover about 530-670 and 910-1090.
+function pen(x){
+  // Follows an SVG-style path: M, L, C, Q and Z with absolute points.
+  const trace=d=>{ x.beginPath(); for(const [,c,rest] of d.matchAll(/([MLCQZ])([^MLCQZ]*)/g)){ const n=(rest.match(/-?[\d.]+/g) || []).map(Number), size={M:2,L:2,C:6,Q:4,Z:0}[c]; if(!size) x.closePath(); for(let i=0;size && i<n.length;i+=size) x[{M:'moveTo',L:'lineTo',C:'bezierCurveTo',Q:'quadraticCurveTo'}[c]](...n.slice(i,i+size)); } };
+  const smooth=(p,closed=true)=>{ const n=p.length, at=i=>closed ? p[(i+n)%n] : p[clamp(i,0,n-1)]; x.beginPath(); x.moveTo(...p[0]); for(let i=0;i<(closed ? n : n-1);i++){ const [a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)]; x.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,...c); } if(closed) x.closePath(); };
+  const done=(fill,line,wide=3)=>{ if(fill){ x.fillStyle=fill; x.fill(); } if(line){ x.strokeStyle=line; x.lineWidth=wide; x.stroke(); } };
+  return {
+    shape:(d,fill,line,wide)=>{ trace(d); done(fill,line,wide); },
+    blob:(p,fill,line,wide)=>{ smooth(p); done(fill,line,wide); },
+    line:(p,c,wide=3)=>{ smooth(p,false); done(null,c,wide); },
+    oval:(cx,cy,rx,ry,turn,fill,line,wide)=>{ x.beginPath(); x.ellipse(cx,cy,rx,ry,turn,0,TAU); done(fill,line,wide); },
+    // A stroke that swells and thins like a loaded brush.
+    brush:(p,c,wide)=>{ const n=p.length-1, top=[], low=[]; p.forEach(([a,b],i)=>{ const [q,r]=p[Math.max(0,i-1)], [s,t]=p[Math.min(n,i+1)], l=Math.hypot(s-q,t-r) || 1, w=wide*(1-i/n*.85)/2; top.push([a-(t-r)/l*w,b+(s-q)/l*w]); low.unshift([a+(t-r)/l*w,b-(s-q)/l*w]); }); smooth([...top,...low]); done(c); },
+    at:(cx,cy,turn,sx,sy,f)=>{ x.save(); x.translate(cx,cy); x.rotate(turn); x.scale(sx,sy); f(); x.restore(); },
+    // Block capitals, so a board reads the same whatever fonts a phone has. h: height, w: letter width, b: stroke. No left edge centers it on 0.
+    text:(word,left,top,h,w,b,c)=>{ const r=Math.min(w,h)*.34, g=b/2, R=w-g, B=h-g, M=h*.5, wide=k=>k===' ' ? w*.5 : k==='I' || k==='!' ? b : w; let at=left ?? ([...word].reduce((s,k)=>s+wide(k)+b*.42,0)-b*.42)/-2; x.strokeStyle=c; x.lineWidth=b; x.lineCap='butt'; x.lineJoin='miter';
+      const bowl=`M${R},${h*.3} L${R},${g+r} Q${R},${g} ${R-r},${g} L${g+r},${g} Q${g},${g} ${g},${g+r}`, F={
+        A:`M${g*.9},${h} L${w/2-b*.12},${g*.3} L${w/2+b*.12},${g*.3} L${w-g*.9},${h} M${w*.24},${h*.7} L${w*.76},${h*.7}`, C:`${bowl} L${g},${B-r} Q${g},${B} ${g+r},${B} L${R-r},${B} Q${R},${B} ${R},${B-r} L${R},${h*.7}`,
+        D:`M${g},${g} L${R-r},${g} Q${R},${g} ${R},${g+r} L${R},${B-r} Q${R},${B} ${R-r},${B} L${g},${B} Z`, E:`M${w},${g} L${g},${g} L${g},${B} L${w},${B} M${g},${M} L${w*.88},${M}`, F:`M${w},${g} L${g},${g} L${g},${h} M${g},${M} L${w*.88},${M}`,
+        G:`${bowl} L${g},${B-r} Q${g},${B} ${g+r},${B} L${R-r},${B} Q${R},${B} ${R},${B-r} L${R},${M+g*.6} L${w*.52},${M+g*.6}`, H:`M${g},0 L${g},${h} M${R},0 L${R},${h} M${g},${M} L${R},${M}`, I:`M${g},0 L${g},${h}`, L:`M${g},0 L${g},${B} L${w},${B}`,
+        O:`M${g+r},${g} L${R-r},${g} Q${R},${g} ${R},${g+r} L${R},${B-r} Q${R},${B} ${R-r},${B} L${g+r},${B} Q${g},${B} ${g},${B-r} L${g},${g+r} Q${g},${g} ${g+r},${g} Z`, P:`M${g},${h} L${g},${g} L${R-r},${g} Q${R},${g} ${R},${g+r} L${R},${h*.56-r} Q${R},${h*.56} ${R-r},${h*.56} L${g},${h*.56}`,
+        R:`M${g},${h} L${g},${g} L${R-r},${g} Q${R},${g} ${R},${g+r} L${R},${h*.54-r} Q${R},${h*.54} ${R-r},${h*.54} L${g},${h*.54} M${w*.5},${h*.54} L${R},${h}`, S:`M${R},${h*.3} L${R},${g+r} Q${R},${g} ${R-r},${g} L${g+r},${g} Q${g},${g} ${g},${g+r} C${g},${h*.5} ${R},${h*.46} ${R},${h*.7} L${R},${B-r} Q${R},${B} ${R-r},${B} L${g+r},${B} Q${g},${B} ${g},${B-r} L${g},${h*.7}`,
+        T:`M0,${g} L${w},${g} M${w/2},${g} L${w/2},${h}`, Y:`M${g*.9},0 L${w/2},${h*.54} L${w-g*.9},0 M${w/2},${h*.5} L${w/2},${h}`, '!':`M${g},0 L${g},${h*.68} M${g},${h-b} L${g},${h}`,
+        8:`M${g+r},${g} L${R-r},${g} Q${R},${g} ${R},${g+r} L${R},${M-r} Q${R},${M} ${R-r},${M} Q${R},${M} ${R},${M+r} L${R},${B-r} Q${R},${B} ${R-r},${B} L${g+r},${B} Q${g},${B} ${g},${B-r} L${g},${M+r} Q${g},${M} ${g+r},${M} L${R-r},${M} M${g+r},${M} Q${g},${M} ${g},${M-r} L${g},${g+r} Q${g},${g} ${g+r},${g}`};
+      for(const k of word){ if(k!==' '){ x.save(); x.translate(at,0); x.translate(0,top); trace(F[k]); x.stroke(); x.restore(); } at+=wide(k)+b*.42; } }
+  };
+}
+const PRINTS = {
+  // Aces and eights, a skull that never took its hat off, and a pair of revolvers.
+  skull:x=>{ const P=pen(x), tan='#cdb27c', bone='#ead9b0', ink='#1b1a1e', r=seeded(5);
+    x.fillStyle='#26272d'; x.fillRect(0,0,1600,360);
+    const wire=p=>{ const n=90, C=[]; for(let i=0;i<=n;i++){ const t=i/n, u=1-t; C.push([0,1].map(k=>u*u*u*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t*t*t*p[3][k])); }
+      const off=(i,d)=>{ const a=C[Math.max(0,i-1)], b=C[Math.min(n,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1]); return [C[i][0]-(b[1]-a[1])/l*d,C[i][1]+(b[0]-a[0])/l*d]; };
+      for(const s of [-1,1]) P.line(C.map((_,i)=>off(i,s*7*Math.sin(i/n*Math.PI*5))),s<0 ? '#8f7a50' : tan,3.4);
+      for(let i=9;i<n;i+=18) for(const s of [-1,1]) P.line([off(i-3,-15*s),off(i+3,15*s)],tan,2.8); };
+    wire([[75,150],[95,85],[160,62],[245,66]]); wire([[75,210],[95,275],[160,298],[245,294]]); wire([[1525,150],[1505,85],[1440,62],[1345,70]]); wire([[1525,210],[1505,275],[1440,298],[1345,290]]);
+    P.at(350,180,-Math.PI/2,1.12,1.12,()=>{   // drawn upright, then laid along the board with its hat toward the tail
+      for(const q of [-1,1]) P.at(0,96,q*.62,1,1,()=>{ P.shape('M-122,-8 L122,-8 L122,8 L-122,8 Z',bone,ink,3); for(const e of [-1,1]) for(const f of [-1,1]) P.oval(e*124,f*9,13,11,0,bone); });
+      P.shape('M-60,-8 C-69,20 -63,45 -49,54 C-44,62 -42,68 -39,74 L-35,106 C-20,117 20,117 35,106 L39,74 C42,68 44,62 49,54 C63,45 69,20 60,-8 C30,-20 -30,-20 -60,-8 Z',bone,ink,4);
+      P.shape('M-60,-8 C-69,20 -63,45 -49,54 C-44,62 -42,68 -39,74 L-35,106 L-27,110 C-34,80 -38,62 -48,46 C-56,30 -56,10 -50,-10 Z','#b99f6c'); P.shape('M49,54 C63,45 69,20 60,-8 L52,-10 C56,16 52,36 40,48 Z','#cdb581');
+      for(const q of [-1,1]){ P.oval(q*27,20,19,17.5,q*.35,ink); P.oval(q*25,22,14,12,q*.35,'#0d0c10'); P.line([[q*47,43],[q*36,52],[q*28,64]],'#8d7547',3); }
+      P.shape('M0,38 C-6,44 -13,56 -9,62 C-5,66 -2,60 0,58 C2,60 5,66 9,62 C13,56 6,44 0,38 Z',ink);
+      P.shape('M-33,78 C-15,83 15,83 33,78 L31,99 C15,106 -15,106 -31,99 Z','#f6ebcd',ink,3); P.line([[-32,89],[0,93],[32,89]],ink,3); for(let i=-3;i<=3;i++) P.line([[i*8.6,81],[i*8.2,102]],ink,2.4); P.line([[18,-12],[12,-2],[19,4],[14,12]],'#8d7547',2.4);
+      P.shape('M-20,90 L-66,108 L-62,119 L-17,100 Z','#8a5a34',ink,3); P.shape('M-66,108 L-76,112 L-72,123 L-62,119 Z','#e0482f'); P.line([[-76,112],[-96,92],[-80,66],[-100,38],[-86,10],[-98,-14]],'rgba(214,214,224,.75)',7); P.line([[-76,112],[-88,96],[-74,70],[-92,42],[-80,14]],'rgba(214,214,224,.4)',4);
+      P.shape('M-124,-84 C-114,-52 -70,-28 0,-26 C70,-28 114,-52 124,-84 C134,-46 104,-2 66,6 C30,-8 -30,-8 -66,6 C-104,-2 -134,-46 -124,-84 Z','#b98c52',ink,4); P.shape('M-124,-84 C-114,-52 -70,-28 0,-26 C70,-28 114,-52 124,-84 C122,-56 80,-18 0,-17 C-80,-18 -122,-56 -124,-84 Z','#dcb478');
+      P.shape('M-64,-46 C-70,-90 -60,-134 -46,-148 C-34,-160 -14,-152 0,-138 C14,-152 34,-160 46,-148 C60,-134 70,-90 64,-46 C30,-26 -30,-26 -64,-46 Z','#c99b5e',ink,4); P.shape('M0,-138 C-14,-152 -34,-160 -46,-148 C-60,-134 -70,-90 -64,-46 L-46,-38 C-52,-84 -40,-124 0,-138 Z','#a67a43'); P.shape('M0,-136 C-6,-116 -8,-96 -2,-78 C6,-96 8,-116 0,-136 Z','#8a6232'); P.line([[30,-138],[42,-112],[46,-80]],'#e6c28a',4);
+      P.shape('M-66,-66 C-30,-44 30,-44 66,-66 L64,-46 C30,-26 -30,-26 -64,-46 Z','#4a2f1c',ink,2.5); for(const t of [-44,-22,0,22,44]) P.oval(t,-40-Math.abs(t)*.17,4,4,0,'#e8c56a'); });
+    const suit={spade:'M0,-20 C-5,-10 -19,-2 -19,8 C-19,18 -7,19 -2,12 C-2,18 -5,22 -9,24 L9,24 C5,22 2,18 2,12 C7,19 19,18 19,8 C19,-2 5,-10 0,-20 Z', heart:'M0,22 C-6,10 -20,4 -20,-8 C-20,-20 -5,-21 0,-9 C5,-21 20,-20 20,-8 C20,4 6,10 0,22 Z', diamond:'M0,-23 Q7,-8 16,0 Q7,8 0,23 Q-7,8 -16,0 Q-7,-8 0,-23 Z', club:'M-3,8 C-8,18 -22,14 -20,3 C-19,-5 -11,-7 -7,-4 C-13,-12 -8,-22 0,-22 C8,-22 13,-12 7,-4 C11,-7 19,-5 20,3 C22,14 8,18 3,8 C3,16 5,21 9,23 L-9,23 C-5,21 -3,16 -3,8 Z'};
+    [['8','diamond',-.54],['8','club',-.18],['A','heart',.18],['A','spade',.54]].forEach(([n,k,a])=>P.at(886,180,-Math.PI/2+a,.86,.86,()=>P.at(0,-150,0,1,1,()=>{ const c=k==='spade' || k==='club' ? '#1d1c22' : '#b3262b';
+      P.shape('M-44,-66 Q-52,-66 -52,-58 L-52,58 Q-52,66 -44,66 L44,66 Q52,66 52,58 L52,-58 Q52,-66 44,-66 Z','#f3e8cb','#1b1a1e',3.5); P.shape('M-45,-59 L45,-59 L45,59 L-45,59 Z',null,'#cdb98c',1.6);
+      P.at(0,2,0,1.35,1.35,()=>P.shape(suit[k],c)); for(const s of [0,Math.PI]) P.at(0,0,s,1,1,()=>{ P.text(n,-41,-55,20,13,4,c); P.at(-34.5,-26,0,.30,.30,()=>P.shape(suit[k],c)); }); })));
+    for(const s of [-1,1]) P.at(1206,180+s*60,s*.03,1.12,1.0*s,()=>{   // revolvers, one mirrored
+      const steel='#a9adb4', dark='#5d6068'; P.shape('M16,2 C42,-10 58,2 76,24 C92,42 104,54 100,66 C94,78 74,76 62,64 C46,48 36,30 14,24 Z','#9c6838',ink,3.5); P.line([[44,10],[66,34],[88,60]],'#c8935a',4); P.line([[30,18],[54,42],[72,64]],'#6b4322',2.5); P.oval(58,30,4.5,4.5,0,'#e8c56a');
+      P.shape('M-170,-15 L-40,-15 L-40,1 L-170,1 Z',steel,ink,3.5); P.shape('M-168,-7 L-40,-7 L-40,0 L-168,0 Z',dark); P.shape('M-160,-15 L-160,-23 L-150,-15 Z',steel); P.shape('M-120,1 L-40,1 L-40,9 L-116,9 Z',dark,ink,2.5);
+      P.shape('M-46,-20 C-20,-26 12,-24 26,-12 L34,8 L18,26 L-46,16 Z',steel,ink,3.5); P.shape('M-36,-20 Q-40,-2 -36,16 L6,18 Q10,-2 6,-21 Z','#c9ccd2',ink,3); for(const y of [-11,1,12]) P.shape(`M-33,${y-3} L-8,${y-3} Q-3,${y} -8,${y+3} L-33,${y+3} Z`,dark);
+      P.shape('M22,-14 L40,-30 L46,-24 L34,-6 Z',steel,ink,3); P.shape('M-12,18 C-14,46 22,50 24,24',null,steel,5); P.line([[4,20],[2,30],[8,37]],steel,4.5); });
+    x.globalAlpha=.10; for(let i=0;i<260;i++){ x.fillStyle=i%2 ? '#fff' : '#000'; x.fillRect(r()*1600,r()*360,1+r()*16,.8+r()*1.4); } x.globalAlpha=1;
+  },
+  // A front page, stamped by someone who would rather you had not seen it.
+  sighting:x=>{ const P=pen(x), ink='#2f3036', red='#b0353a', r=seeded(9), rule=(a,b,y,w=3.4)=>{ x.fillStyle=ink; x.globalAlpha=.62; x.fillRect(a,y,b-a,w); x.globalAlpha=1; };
+    x.fillStyle='#eae3d0'; x.fillRect(0,0,1600,360); x.globalAlpha=.06; for(let i=0;i<500;i++){ x.fillStyle=i%3 ? '#7a6a48' : '#fff'; x.fillRect(r()*1600,r()*360,2+r()*12,1+r()*2); } x.globalAlpha=1;
+    P.text('YETI',182,62,76,40,14,ink); P.text('SIGHTED!',182,154,66,33.5,11.5,ink);
+    x.fillStyle='#a9a89f'; x.fillRect(366,62,118,76); P.shape('M366,138 L366,118 L392,92 L408,106 L436,78 L462,108 L472,100 L484,112 L484,138 Z','#7c7d7b'); P.shape('M436,78 L426,88 L434,93 L440,88 L448,92 Z','#d8d6cc'); P.shape('M366,62 L484,62 L484,138 L366,138 Z',null,ink,3);
+    x.fillStyle=ink; x.fillRect(182,236,302,7); for(const y of [256,271,286]){ rule(182,y===286 ? 290 : 322,y); rule(344,y===286 ? 430 : 484,y); } rule(182,300,301); 
+    P.at(786,178,0,1.02,1.34,()=>P.at(-781,-198,0,1,1,()=>{   // mid-stride, looking for snacks
+      P.blob([[800,107],[822,112],[833,131],[829,153],[846,177],[866,189],[882,199],[884,215],[876,221],[869,209],[848,207],[826,198],[815,196],[813,218],[834,234],[840,249],[836,268],[862,271],[879,277],[874,284],[818,284],[812,263],[804,250],[792,240],[778,248],[764,260],[753,272],[757,283],[744,288],[708,279],[708,270],[727,263],[734,246],[744,226],[739,203],[731,201],[722,213],[712,223],[699,231],[683,227],[680,215],[694,208],[705,194],[712,174],[729,150],[755,135],[777,128],[786,112]],ink);
+      for(const [a,b,c,d] of [[728,152,716,160],[714,176,703,182],[706,196,696,199],[742,224,733,231],[735,246,725,251],[838,240,846,246],[852,204,850,214],[826,196,828,206],[813,216,820,224],[786,114,778,118],[756,134,748,133],[770,254,772,264],[716,220,718,229],[836,262,843,266]]) P.shape(`M${a-4},${b-5} L${c},${d} L${a+5},${b+5} Z`,ink); }));
+    rule(1112,1262,58); rule(1112,1236,74); rule(1112,1256,90); rule(1112,1206,262); rule(1112,1206,278); rule(1112,1180,294); rule(1330,1432,66); rule(1330,1410,82);
+    P.at(1172,178,-.155,1,1,()=>{ x.globalAlpha=.92; P.shape('M-262,-54 L262,-54 L262,54 L-262,54 Z',null,red,9); P.shape('M-250,-42 L250,-42 L250,42 L-250,42 Z',null,red,3); P.text('CLASSIFIED',null,-31,62,46.5,13,red); x.globalAlpha=1; });
+    P.at(1362,276,-.05,1,1,()=>{ x.globalAlpha=.92; P.shape('M-86,-21 L86,-21 L86,21 L-86,21 Z',null,red,5); P.text('TOP SECRET',null,-11,22,12.6,4.2,red); x.globalAlpha=1; });
+    x.fillStyle='#eae3d0'; for(let i=0;i<240;i++){ x.globalAlpha=.35+.4*r(); x.fillRect(900+r()*560,30+r()*290,1+r()*7,1+r()*2.2); } x.globalAlpha=1;   // the stamp was running dry
+    x.fillStyle='#34373e'; x.fillRect(0,0,132,360); x.fillRect(1468,0,132,360); x.fillStyle=red; x.fillRect(132,0,6,360); x.fillRect(1462,0,6,360);
+  },
+  // Ink on rice paper: a red sun, a cold ridge and someone walking home.
+  ronin:x=>{ const P=pen(x), ink='#26282e', paper='#eee8d9', red='#c01f33', r=seeded(3);
+    x.fillStyle=paper; x.fillRect(0,0,1600,360); x.globalAlpha=.05; for(let i=0;i<420;i++) P.line([[r()*1600,r()*360]].flatMap(([a,b])=>[[a,b],[a+8+r()*26,b+r()*10-5],[a+20+r()*40,b+r()*16-8]]),'#7d6b45',1); x.globalAlpha=1;
+    P.oval(800,176,122,122,0,red);
+    const ridge=[[318,322],[392,296],[462,268],[500,276],[560,262],[640,246],[682,222],[718,236],[756,206],[797,166],[838,204],[884,228],[926,214],[990,238],[1060,250],[1140,262],[1200,300]];
+    x.beginPath(); x.moveTo(318,360); for(const p of ridge) x.lineTo(...p); x.lineTo(1200,360); x.closePath(); x.fillStyle=paper; x.fill(); x.save(); x.clip(); const g=x.createLinearGradient(0,160,0,330); g.addColorStop(0,'rgba(120,124,132,.34)'); g.addColorStop(1,'rgba(120,124,132,0)'); x.fillStyle=g; x.fillRect(300,150,920,210); x.restore();
+    x.lineJoin='round'; x.beginPath(); ridge.forEach((p,i)=>x[i ? 'lineTo' : 'moveTo'](...p)); x.strokeStyle=ink; x.lineWidth=4; x.stroke();
+    for(const p of [[[797,166],[790,196],[772,214],[780,236],[748,272],[736,296]],[[797,166],[812,200],[806,222],[830,256]],[[682,222],[676,246],[650,268],[640,290]],[[926,214],[912,238],[886,252],[868,282]],[[926,214],[944,244],[970,258]],[[462,268],[446,288],[420,302]]]) P.brush(p,ink,8);
+    // The dark ends: a swept brush edge at the tail, a hillside at the nose.
+    P.shape('M0,0 L380,0 L372,24 C240,34 66,40 62,176 C64,262 150,306 268,338 L268,360 L0,360 Z',ink);
+    P.shape('M1230,0 L1236,24 C1400,30 1500,40 1532,84 C1546,112 1540,134 1514,150 L1470,172 L1436,196 L1396,206 L1364,232 L1312,248 L1250,252 L1196,266 L1130,270 L1060,292 L985,304 L930,360 L1600,360 L1600,0 L1230,0 Z',ink);
+    for(const p of [[[1448,208],[1412,222],[1380,246],[1330,262],[1296,284]],[[1500,196],[1476,220],[1440,238]],[[1240,276],[1190,288],[1160,306]]]) P.brush(p,paper,6);
+    P.brush([[176,34],[232,76],[290,102],[362,124],[452,122],[500,132]],ink,17); P.brush([[232,76],[272,122],[296,168],[314,204]],ink,11); P.brush([[290,102],[334,84],[384,72]],ink,7); P.brush([[362,124],[404,146],[434,170]],ink,6); P.brush([[272,122],[312,132],[338,150]],ink,5); P.brush([[334,84],[352,64],[372,54]],ink,4);
+    const petal=(a,b,t,s=1)=>P.at(a,b,t,s,s,()=>{ P.shape('M-13,0 C-7,-10 7,-9 14,0 C7,8 -7,9 -13,0 Z',red); P.line([[-9,0],[8,0]],'#8c1424',1.4); }), bloom=(a,b,s=1)=>{ for(let i=0;i<5;i++) P.at(a,b,i*TAU/5+.4,s,s,()=>P.oval(8,0,8,5.4,0,red)); P.oval(a,b,3.4*s,3.4*s,0,'#f2cf74'); };
+    for(const q of [[334,86,1],[268,128,1.1],[404,122,.95],[300,170,.8],[384,70,.75],[436,168,.75],[338,150,.65],[452,120,.7]]) bloom(...q); for(const q of [[158,150,.6],[196,236,-.5],[418,206,.9,.9],[372,250,-.3],[470,66,.5,.9],[1420,112,-.6],[1372,72,.4,.8],[1462,136,.8,.7],[1120,92,.3,.8]]) petal(...q);
+    P.at(1246,164,0,1.14,1.36,()=>P.at(-1245,-165,0,1,1,()=>{
+      P.shape('M1183,112 C1204,104 1222,92 1234,86 C1248,92 1262,102 1280,108 C1254,117 1208,118 1183,112 Z',ink); P.shape('M1222,112 L1246,112 L1246,126 L1222,126 Z',ink);
+      P.shape('M1218,121 C1228,117 1254,117 1266,123 C1276,130 1280,146 1274,160 C1276,176 1288,196 1296,216 C1284,222 1272,218 1266,222 L1270,238 L1254,239 L1250,221 L1238,223 L1238,241 L1221,241 L1223,220 C1213,214 1215,190 1216,170 L1204,162 C1202,148 1208,130 1218,121 Z',ink);
+      P.shape('M1212,154 L1217,160 L1152,214 L1148,211 Z',ink); P.shape('M1262,158 L1318,180 L1316,185 L1260,166 Z',ink); P.shape('M1213,147 L1224,160 L1220,163 L1209,151 Z',ink); P.line([[1218,164],[1244,170],[1274,162]],paper,2.4); P.line([[1244,172],[1240,196],[1243,216]],paper,1.6); }));
+  }
+};
+// The printed sheet follows the deck, just inside its beveled edge.
+const printSheet = () => geo('printSheet',()=>{
+  const pos=[], uv=[], idx=[], n=96;
+  for(let i=0;i<=n;i++){ const u=i/n*2-1, z=(.8*Math.sin(u*Math.PI/2)*.55+.8*u*.45)*.9965, {y,w}=deckTop(z), e=Math.max(0,w-.0075); for(const x of [-e,e]){ pos.push(x,y+.003,z); uv.push(.5-z/1.6,.5-x/.36); } if(i) idx.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+});
+const printMat = style => MAT['print'+style] ||= (()=>{ const map=canvasTex(2048,512,(x,w,h)=>{ x.setTransform(w/1600,0,0,h/360,0,0); PRINTS[style](x); }); map.anisotropy=8; return real('gloss',{color:'#ffffff',map}); })();
+// The guitar comes from Blender (blender/boards.py). Its black part holds the base, so that one is the deck.
+const GUITAR_MAT = {lacquer:r=>['gloss',r.board], black:()=>['gloss','#1d1b26'], chrome:()=>['metal','#d9dde8'], cream:()=>['gloss','#f8f4ea'], maple:()=>['gloss','#e0ad6c'], rosewood:()=>['matte','#6b3f2a'], gold:()=>['metal','#ffcf4a']};
+const woodGrain = () => MAT.woodGrain ||= canvasTex(256,1024,(x,w,h)=>{ const r=seeded(23); x.fillStyle='#f2ece4'; x.fillRect(0,0,w,h); for(let i=0;i<420;i++){ x.fillStyle=i%3 ? '#5a4630' : '#fff'; x.globalAlpha=.05+.13*r(); x.fillRect(r()*w,r()*h-120,.8+r()*2.6,120+r()*420); } x.globalAlpha=1; });
+function guitarMat(part,r){
+  const [kind,c]=GUITAR_MAT[part](r), wood=part==='maple' || part==='rosewood';
+  return MAT['guitar'+part+c] ||= real(kind,{color:c,vertexColors:true,...(wood ? {map:woodGrain()} : {})});
+}
+function readBoard(M){
+  const {parts}=readYeti(M);
+  for(const {g} of parts){ const at=g.attributes.position, uv=[]; for(let i=0;i<at.count;i++) uv.push(at.getX(i)*3+.5,at.getZ(i)/1.6+.5); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); }
+  const base=parts[0].g, at=base.attributes.position; base.userData.under=[];   // the points levelDeck rests on the snow
+  for(let i=0;i<at.count;i++) if(at.getY(i)<deckTop(at.getZ(i),'guitar').y-.0397) base.userData.under.push(i);
+  if(!base.userData.under.length) throw new Error('This board has no base');
+  return parts;
+}
+function buildDeck(r,tilt){
+  const parts=r.boardStyle==='guitar' && skinModel('board-guitar',readBoard);   // until it has loaded, the version built in code is ridden
+  if(parts){
+    let deck=null; for(const {on,mat,g} of parts){ const m=mk(g,guitarMat(mat,r),0,0,0,on==='deck' ? tilt : deck); m.name='board-guitar-'+mat; if(on==='deck') deck=m; }
+    return deck;
+  }
+  const boardMat=MAT['deck'+r.board] ||= real('gloss',{color:r.board,vertexColors:true});   // its stripes are painted into the shape
+  const deck=mk(deckGeometry(['stripe','split','guitar','ship'].includes(r.boardStyle) ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
+  boardArt(deck,r.boardStyle,r.board); return deck;
+}
+// Where the yeti's hand closes on the board. The guitar is held by its slim neck.
+const gripOf = style => style==='guitar' ? V3(-.070,.035,-.32) : V3(-.152,.035,-.32);
 function boardArt(deck,style,board){
+  if(PRINTS[style]){ mk(printSheet(),printMat(style),0,0,0,deck).name='board-'+style; return; }
   if(style==='lines'){
     // Fine line art: a ridge line at each end and long thin lines between the bindings.
     const c=new THREE.Color(board).getHSL({}).l>.5 ? '#2a2c34' : '#8fcbd6', put=(k,path,half,sharp)=>mk(deckStroke('ln'+k,path,half,sharp),artMat(c),0,0,0,deck);
@@ -2121,7 +2252,7 @@ function glacierRider(r,parts,{root,tilt,body,deck}){
     Object.assign(bone,{['Boot'+q]:foot,['Thigh'+q]:legs[legs.length-1].thigh,['Shin'+q]:legs[legs.length-1].shin,['Arm'+q]:a,['Elbow'+q]:elbow,['Hand'+q]:cuff});
   }
   const head=group(upper,...S(from('Spine','Head'))), pass=group(body), {tape,twigs}=wreckage(upper,head,r.jacketStyle==='jacked' ? 1.18 : 1); bone.Head=head; bone.Pass=pass; pass.rotation.order='ZYX';
-  const u=root.userData={tilt,deck,deckGrip:V3(-.152,.035,-.32),upper,legs,arms,head,tape,twigs,tails:null,pass,dip:.142,model:true};   // dip: how far a grab bends down to reach the board
+  const u=root.userData={tilt,deck,deckGrip:gripOf(r.boardStyle),upper,legs,arms,head,tape,twigs,tails:null,pass,dip:.142,model:true};   // dip: how far a grab bends down to reach the board
   // Put the bones in their resting pose, then hang the model on them. Each limb turns the shortest way from where the model holds it.
   pose(u,.2,0); upper.rotation.set(0,0,0); head.rotation.set(0,0,0); pass.rotation.set(0,0,0); root.updateMatrixWorld(true);
   const into=body.matrixWorld.clone().invert(), at=(o,v=V3())=>o.localToWorld(v).applyMatrix4(into), home={};
@@ -2145,11 +2276,9 @@ function glacierRider(r,parts,{root,tilt,body,deck}){
 function buildRider(r){
   const root=new THREE.Group(), tilt=group(root), body=group(tilt);
   body.rotation.y=1.61;
-  const boardMat=MAT['deck'+r.board] ||= real('gloss',{color:r.board,vertexColors:true});   // its stripes are painted into the shape
-  const deck=mk(deckGeometry(['stripe','split','guitar','ship'].includes(r.boardStyle) ? r.boardStyle : 'solid'),boardMat,0,0,0,tilt);
-  boardArt(deck,r.boardStyle,r.board);
+  const deck=buildDeck(r,tilt);
   const pieces=glacierOutfit(r); if(pieces) return glacierRider(r,pieces,{root,tilt,body,deck});
-  const deckGrip=V3(-.152,.035,-.32), jacked=r.jacketStyle==='jacked', modern=MODERN[r.jacketStyle], legs=[], arms=[];
+  const deckGrip=gripOf(r.boardStyle), jacked=r.jacketStyle==='jacked', modern=MODERN[r.jacketStyle], legs=[], arms=[];
   for(const s of [-1,1]){
     const b=group(body,s*.235,0,0); b.rotation.y=s*.16; b.scale.set(.9,.94,.9); b.position.y=.003; boot(b,s,r);
     legs.push({s,ankle:V3(s*.235,.205,-.026),hip:V3(),knee:V3(),shin:group(body),thigh:group(body)});
@@ -4266,19 +4395,17 @@ function step(dt){
 /* ---------- render ---------- */
 const posedPoint=V3();
 function levelDeck({deck,tilt},ramp){
-  // Check both running edges against the snow beneath them, including the ramp.
+  // Check the underside against the snow beneath it, including the ramp.
   const base=deck.geometry.attributes.position;
   let lowest=Infinity;
-  for(let i=0;i<base.count;i+=DECK_ROW){
-    for(let j=0;j<=DECK_ROW-2;j+=DECK_ROW-2){
-      posedPoint.fromBufferAttribute(base,i+j).applyQuaternion(tilt.quaternion);
-      if(ramp){
-        posedPoint.applyQuaternion(rider.quaternion);
-        const snowHeight=rampHeightAt(posedPoint.z-ramp.z,G.x+posedPoint.x-ramp.x);
-        posedPoint.y+=rider.position.y-Math.max(G.jy,snowHeight);
-      }
-      lowest=Math.min(lowest,posedPoint.y);
+  for(const i of deck.geometry.userData.under){
+    posedPoint.fromBufferAttribute(base,i).applyQuaternion(tilt.quaternion);
+    if(ramp){
+      posedPoint.applyQuaternion(rider.quaternion);
+      const snowHeight=rampHeightAt(posedPoint.z-ramp.z,G.x+posedPoint.x-ramp.x);
+      posedPoint.y+=rider.position.y-Math.max(G.jy,snowHeight);
     }
+    lowest=Math.min(lowest,posedPoint.y);
   }
   tilt.position.y=.015-lowest;
 }

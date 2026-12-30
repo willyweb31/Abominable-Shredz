@@ -41,7 +41,7 @@ Abominable Shredz is a 3D endless snowboard runner. Dodge trees and snowballs, h
 | `web/` | The game, its bundled Three.js and font, and the policy pages |
 | `ios/` | The Swift app that wraps the game |
 | `tests/` | Automated checks that run in Node |
-| `blender/` | The rider's Blender files, `skins.py`, which builds the outfits, `pack.py`, which packs them for the game, and `yeti.py`, which builds and packs the yeti |
+| `blender/` | The rider's Blender files, `skins.py`, which builds the outfits, `pack.py`, which packs them for the game, `yeti.py`, which builds and packs the yeti, and `boards.py`, which builds and packs the guitar board |
 | `v1-2d-canvas.html` | The first version, a 2D prototype |
 
 ## Run it locally
@@ -74,6 +74,15 @@ The yeti is built by `blender/yeti.py` alone. After a change, pack him and then 
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/yeti.py -- pack acc=pom
 ```
 
+The guitar board is built by `blender/boards.py`. Name one board, then `pack` to write it for the game, or a file prefix and views to photograph it. The script will not start while another Blender is running in the background, because several at once can use up a Mac's memory:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/boards.py -- guitar pack
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/boards.py -- guitar images/boards/guitar- three body
+```
+
+The printed boards (Outlaw skull, Yeti sighted and Red sun) are drawn in `web/index.html`, under `PRINTS`.
+
 ## Tests
 
 The tests need only Node, with nothing to install. They run the real game code with the graphics stubbed out, so rendering and frame rate still need checking on a device.
@@ -91,6 +100,7 @@ The tests need only Node, with nothing to install. They run the real game code w
 | `node tests/park.cjs` | Park rider: sleeves, hood, pockets, lift pass, stance and grab reach |
 | `node tests/model.cjs` | Rider's models: every mix of pieces, colors, fit on the bones, loading and fallback |
 | `node tests/yeti.cjs` | Yeti's model: every hat and color, poses, loading and fallback |
+| `node tests/boards.cjs` | Boards: the guitar's model, prints, height on the snow, the yeti's grip, loading and fallback |
 | `node tests/release.cjs` | Game Center reporting and cosmetic pack ownership |
 | `node tests/mountain.cjs` | Replays seeded courses through every section and yeti move (slow) |
 
